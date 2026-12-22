@@ -1,7 +1,9 @@
 import { host } from './host.ts';
 
-export function pictureUrl(id: string) {
-  return 'https://pictures.calendar.example/' + id + '.jpg';
+export function pictureUrl(id: string, google = false) {
+  return (
+    (google ? 'https://album.calendar.example/' : 'https://pictures.calendar.example/') + id + '.jpg'
+  );
 }
 
 export function foodUrl(name: string) {
@@ -52,12 +54,12 @@ export async function preparePicture(file: File) {
   }
 }
 
-export async function saveJpeg(jpeg: Blob) {
+export async function saveJpeg(jpeg: Blob, google = false) {
   const content = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve((reader.result as string).split(',')[1]);
     reader.onerror = () => reject(new Error('This picture could not be read.'));
     reader.readAsDataURL(jpeg);
   });
-  return host('picture', { content });
+  return google ? host('stageGooglePhoto', { google: { content } }) : host('picture', { content });
 }

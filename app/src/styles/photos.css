@@ -131,3 +131,16 @@
     opacity: 1;
   }
 }
+.photo-list button {
+  position: relative;
+}
+.photo-origin {
+  position: absolute;
+  bottom: 0.52em;
+  left: 0.58em;
+  color: white;
+  padding: 0.3em 0.65em;
+  background: #302b24cc;
+  font-size: 0.76em;
+  border-radius: 1em;
+}

@@ -1,26 +1,28 @@
 # Warm Modern family dashboard
 
-Open family-wall.html in Edge to try the approved design offline. In T3 Code on the Fujitsu, open the extracted folder and paste the following prompt.
-
-> Read START-HERE.md and inspect family-wall.html. Build the first working Windows version in a new app folder, preserving the reference. Start with the local milestone below. Test it and tell me what still needs checking by touch on this machine.
+Open **Family Calendar** from the Windows desktop or Start menu. For installation, see the [Windows guide](app/README.md). For the first connection, follow [Google setup](app/GOOGLE.md). The application lives in `app/`. Preserve [family-wall.html](family-wall.html) as the approved visual reference.
 
 ## Target
 
-The Fujitsu LIFEBOOK T937 running Windows is both the development computer and the eventual countertop display. Preserve Windows. Check the actual Windows edition, display scaling, touch keyboard and installed development tools before choosing the kiosk setup. Keep the normal development desktop accessible during the build.
+The Fujitsu LIFEBOOK T937 is the landscape countertop display and development PC. Open full screen by default, allow the family to opt out, and leave the ordinary Windows desktop available with F11 or Esc. Windows sign-in, startup and power settings remain separate decisions.
 
-## Local milestone
+## What the household can do
 
-- Match the approved 16:9 Warm Modern design with cream backgrounds, terracotta accents, rounded controls, clear sans-serif type and illustrated next-meal card. Make touch targets usable on the 13.3-inch display.
-- Use the real local date and time and clearly marked demo data. Keep edits locally across restarts. Test calendar month boundaries, shared chore completion, meal selection and restart recovery.
-- Preserve Home, Calendar, Lists, Meals, Family and Photos. Keep the month grid, timed weekly columns, split agenda and expandable wall view. Home should show the next planned meal. When none is planned, try the illustration with a Plan a meal action.
-- Use sample photos initially. After two idle minutes, show a slideshow. One tap dismisses it without activating anything underneath. Avoid interrupting an unfinished edit.
+- Use Home, Calendar, Lists, Meals, Family and Photos. Keep the cream and terracotta palette, illustrated next-meal card, month grid, timed weekly columns, split agenda and expandable wall view. The 13.3-inch screen needs generous touch targets.
+- Sign in with several Google accounts and choose personal or shared calendars. New appointments and edits go directly to Google Calendar. Each calendar can be view-only. A complete offline copy remains readable through a temporary outage. Earlier PC-only events and the separate Demo calendar are view-only.
+- Identify who an event is for independently of the calendar that holds it. A clear name in the title takes priority over the calendar default. Correct a display label without sending invitations or moving a Google appointment.
+- Keep household chores, lists, meal plans, recipes and cookbook pages on this PC. Send reviewed ingredients to groceries. Back up the household separately from connected accounts.
+- Choose pictures from Google Photos or local files for offline slideshows. Select again for new Google pictures. The frame opens after two idle minutes by default, waits for editors to close and consumes the first tap when returning to the dashboard.
 
-## Later integrations
+## Acceptance on the display
 
-- Google Calendar is the two-way calendar source. Support multiple calendars, color coding, touch creation and editing. Respect read-only calendars.
-- Apple Photos and Google Photos mostly duplicate one another because Google backs up the iPhone. Start with a curated album and local cache. Choose a sync method after checking the available devices.
-- Keep physical cookbook titles and page numbers alongside digital recipes. Support phone entry, page photos, scans and reviewed transcription. Connect meal planning to shared groceries and keep individual family to-dos.
-- After testing, make Windows launch the dashboard automatically, recover from crashes and follow configurable display hours. Verify wake, tablet mode, Wi-Fi recovery and reboot on this machine.
+Use the [Windows checks](app/TESTING.md) for sample accounts, offline recovery and launch behavior. Verify live Google consent, changes from a second device and the photo selection with the account owners. Confirm physical touch, touch keyboard behavior, Wi-Fi recovery and the screen's wake behavior on the Fujitsu.
+
+## Later work
+
+- Evaluate automatic photo updates if Google grants access for ambient displays. Keep the current selection process available for households that prefer it.
+- Consider phone entry and reviewed transcription of cookbook pages.
+- After on-device checks, decide whether to launch at Windows sign-in and recover automatically from crashes.
 
 ## What the reference does
 

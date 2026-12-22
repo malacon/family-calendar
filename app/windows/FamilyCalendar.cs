@@ -15,7 +15,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Family Calendar")]
 [assembly: AssemblyProduct("Family Calendar")]
 [assembly: AssemblyDescription("Warm Modern family dashboard")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
 #if TEST_BUILD
 [assembly: AssemblyConfiguration("Test")]
 #else
@@ -86,6 +86,8 @@ namespace WarmModern
         public string key { get; set; }
         public string[] keys { get; set; }
         public bool value { get; set; }
+        public GoogleCommand google { get; set; }
+        public bool? launchFullscreen { get; set; }
 #if TEST_BUILD
         public bool inFront { get; set; }
         public bool pluggedIn { get; set; }
@@ -98,6 +100,7 @@ namespace WarmModern
         const string Page = Origin + "/index.html";
         readonly string root;
         readonly LocalStore store;
+        readonly GoogleService google;
         WebView2 view;
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 };
         bool fullscreen;
@@ -116,6 +119,7 @@ namespace WarmModern
         {
             this.root = root;
             this.store = store;
+            google = new GoogleService(root);
             Text = "Family Calendar";
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             BackColor = Color.FromArgb(247,239,223);
@@ -130,12 +134,14 @@ namespace WarmModern
             Location = new Point(-4000, 0);
             ClientSize = new Size(1366, 768);
 #endif
+            // Choose the native frame before Application.Run can show a title bar.
+            if (store.LaunchFullscreen) SetFullscreen(true);
             Shown += (s, e) => Open();
             FormClosing += BeforeClose;
             Activated += (s, e) => { active = true; UpdateDisplay(); };
             Deactivate += (s, e) => { active = false; UpdateDisplay(); };
             Resize += (s, e) => UpdateDisplay();
-            FormClosed += (s, e) => { requestDisplay = false; UpdateDisplay(); };
+            FormClosed += (s, e) => { google.Cancel(); requestDisplay = false; UpdateDisplay(); };
         }
 
         // This power request belongs to the UI thread. Never change power plans or wake a sleeping PC.
@@ -206,6 +212,28 @@ namespace WarmModern
                 var core = view.CoreWebView2;
                 core.SetVirtualHostNameToFolderMapping("calendar.example", site, CoreWebView2HostResourceAccessKind.Deny);
                 core.SetVirtualHostNameToFolderMapping("pictures.calendar.example", store.Pictures, CoreWebView2HostResourceAccessKind.DenyCors);
+                const string album = "https://album.calendar.example/";
+                core.AddWebResourceRequestedFilter(album + "*", CoreWebView2WebResourceContext.All);
+                core.WebResourceRequested += async (s, args) =>
+                {
+                    var uri = args.Request.Uri;
+                    if (!uri.StartsWith(album, StringComparison.Ordinal)) return;
+                    var pending = args.GetDeferral();
+                    try
+                    {
+                        byte[] image = null;
+                        if (args.Request.Method == "GET" && store.Active == "family" && uri.Length == album.Length + 68 &&
+                            uri.EndsWith(".jpg", StringComparison.Ordinal))
+                            image = await Task.Run(() => google.ReadPhoto(uri.Substring(album.Length, 64)));
+                        if (IsDisposed || view != current) return;
+                        args.Response = environment.CreateWebResourceResponse(
+                            image == null ? null : new MemoryStream(image, false),
+                            image == null ? 404 : 200, image == null ? "Not found" : "OK",
+                            "Content-Type: image/jpeg\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff");
+                    }
+                    catch (ObjectDisposedException) {}
+                    finally { try { pending.Complete(); } catch (Exception) {} }
+                };
                 core.Settings.AreDefaultContextMenusEnabled = false;
                 core.Settings.AreBrowserAcceleratorKeysEnabled = false;
                 core.Settings.AreDevToolsEnabled = false;
@@ -253,6 +281,7 @@ namespace WarmModern
         void RecoverDisplay(WebView2 previous)
         {
             if (IsDisposed || Disposing || view != previous) return;
+            google.Cancel();
             interrupted = dirty;
             dirty = false;
             requestDisplay = false;
@@ -299,13 +328,14 @@ namespace WarmModern
             fullscreen = value;
             if (value)
             {
-                Rectangle screen = Screen.FromControl(this).Bounds;
+                Rectangle screen = (IsHandleCreated ? Screen.FromControl(this) : Screen.PrimaryScreen).Bounds;
 #if TEST_BUILD
                 screen.X = -4000;
 #endif
                 oldState = WindowState;
                 oldBounds = RestoreBounds;
                 WindowState = FormWindowState.Normal;
+                StartPosition = FormStartPosition.Manual;
                 FormBorderStyle = FormBorderStyle.None;
                 Bounds = screen;
             }
@@ -316,7 +346,7 @@ namespace WarmModern
                 WindowState = oldState;
             }
             UpdateDisplay();
-            view.Focus();
+            if (view != null) view.Focus();
         }
 
         // Schedule native dialogs outside the WebView2 message callback, which must not be re-entered.
@@ -341,7 +371,7 @@ namespace WarmModern
                 switch (request.action)
                 {
                     case "status":
-                        result = new { workspace = store.Active, fullscreen = fullscreen, version = "0.1.0", interrupted = interrupted };
+                        result = new { workspace = store.Active, fullscreen = fullscreen, launchFullscreen = store.LaunchFullscreen, version = "0.2.0", interrupted = interrupted };
                         interrupted = false;
                         break;
                     case "open":
@@ -358,7 +388,10 @@ namespace WarmModern
                         break;
                     case "save":
                         saving = true;
-                        try { store.Save(request.workspace, request.content); }
+                        try {
+                            store.Save(request.workspace, request.content);
+                            if (request.launchFullscreen.HasValue) store.LaunchFullscreen = request.launchFullscreen.Value;
+                        }
                         finally { saving = false; }
                         break;
                     case "editing":
@@ -372,6 +405,34 @@ namespace WarmModern
                         requestDisplay = request.value;
                         UpdateDisplay();
                         result = holdingDisplay;
+                        break;
+                    case "cancelGoogle":
+                        google.Cancel();
+                        break;
+                    case "pickGooglePhotos":
+                    case "downloadGooglePhoto":
+                    case "stageGooglePhoto":
+                    case "endGooglePhotos":
+                    case "google":
+                        if (store.Active != "family" || request.google == null)
+                            throw new InvalidDataException("Open your household to use Google.");
+                        if (request.action != "google") request.google.action = request.action;
+                        string clientFile = null;
+                        if (request.google.action == "configure")
+                        {
+#if TEST_BUILD
+                            clientFile = Path.Combine(root, "google-client.json");
+#else
+                            using (var dialog = new OpenFileDialog {
+                                Title = "Choose the Google Desktop app client file",
+                                Filter = "Google client file (*.json)|*.json",
+                                CheckFileExists = true, RestoreDirectory = true })
+                            {
+                                if (dialog.ShowDialog(this) == DialogResult.OK) clientFile = dialog.FileName;
+                            }
+#endif
+                        }
+                        result = await Task.Run(() => google.Run(request.google, clientFile));
                         break;
                     case "picture":
                         result = store.AddPicture(Convert.FromBase64String(request.content));

@@ -46,10 +46,16 @@ try {
     $loader = "$sdk\runtimes\win-x64\native\WebView2Loader.dll"
 
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    # Compile separately. A WebView process can hold the previous file
+    # briefly, even after the test window has closed.
+    $staging = Join-Path $cache ([Guid]::NewGuid().ToString('N'))
+    $candidate = Join-Path $staging 'Family Calendar.exe'
+    $program = Join-Path $out 'Family Calendar.exe'
     $options = @('/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',
-        "/out:$out\Family Calendar.exe", '/win32manifest:windows\FamilyCalendar.manifest',
+        "/out:$candidate", '/win32manifest:windows\FamilyCalendar.manifest',
         '/win32icon:windows\FamilyCalendar.ico', "/reference:$core", "/reference:$forms",
-        '/reference:System.Web.Extensions.dll','/reference:System.IO.Compression.dll',
+        '/reference:System.Net.Http.dll','/reference:System.Web.dll',
+        '/reference:System.Security.dll','/reference:System.Web.Extensions.dll','/reference:System.IO.Compression.dll',
         '/reference:System.Drawing.dll','/reference:System.Windows.Forms.dll')
     if ($TestBuild) { $options += '/define:TEST_BUILD' }
     # Keep both the single executable and the ZIP on an explicit file list.
@@ -70,8 +76,19 @@ try {
         $item = Get-Item -LiteralPath $resources[$name]
         $options += "/resource:$($item.FullName),$name"
     }
-    & $compiler @options windows\FamilyCalendar.cs windows\LocalStore.cs windows\Bundle.cs
-    if ($LASTEXITCODE -ne 0) { throw 'Windows build failed.' }
+    [void][IO.Directory]::CreateDirectory($staging)
+    try {
+        & $compiler @options windows\FamilyCalendar.cs windows\LocalStore.cs windows\Bundle.cs windows\GoogleStore.cs windows\GoogleTransport.cs windows\GoogleCalendars.cs windows\GoogleEvents.cs windows\GoogleChanges.cs windows\GooglePhotos.cs
+        if ($LASTEXITCODE -ne 0) { throw 'Windows build failed.' }
+        if ([IO.File]::Exists($program)) {
+            [IO.File]::Replace($candidate, $program, [System.Management.Automation.Language.NullString]::Value)
+        } else {
+            [IO.File]::Move($candidate, $program)
+        }
+    } finally {
+        if ([IO.File]::Exists($candidate)) { [IO.File]::Delete($candidate) }
+        [IO.Directory]::Delete($staging)
+    }
     Write-Output "Built $out\Family Calendar.exe"
     if (-not $TestBuild) {
         $archive = Join-Path $root 'release\Family-Calendar-Windows-x64.zip'

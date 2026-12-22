@@ -1,9 +1,11 @@
+import { CalendarStatus } from './Google.tsx';
+import { AddEvent } from './GoogleEvent.tsx';
 import { useApp } from '../context.ts';
 import { clock, dayNumber, fmt, isDay, relativeDay, weekDays } from '../domain/dates.ts';
 import { due, homeChores, mealName, nextMeal, suggestedDinner } from '../domain/planner.ts';
 import { Button, DemoMark, Empty } from '../ui.tsx';
 import { Icon } from '../icons.tsx';
-import { EventEditor, EventRows } from './Events.tsx';
+import { EventRows } from './Events.tsx';
 import { ChoreLine } from './Family.tsx';
 import { Settings } from './Settings.tsx';
 import { MealEditor } from './Meals.tsx';
@@ -83,6 +85,8 @@ export function Home() {
         </div>
         <div class="toolbar">
           {workspace === 'demo' && <SampleWeather />}
+          <CalendarStatus />
+          <AddEvent day={today} />
           <Button
             kind="text"
             label={fullscreen ? 'Exit full screen' : 'Full screen'}
@@ -90,9 +94,6 @@ export function Home() {
             onClick={toggleFullscreen}
           />
           <Button kind="text" icon="settings" label="Settings" onClick={() => open(<Settings />)} />
-          <Button kind="primary" icon="plus" onClick={() => open(<EventEditor day={today} />)}>
-            Event
-          </Button>
         </div>
       </header>
       <main class="home-grid">

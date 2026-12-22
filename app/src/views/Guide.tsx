@@ -25,7 +25,19 @@ const topics: Topic[] = [
     tips: [
       'Tap the month or date range to jump to a date. Swipe the calendar sideways to change months or weeks. Tap Today to return.',
       'Tap a name below the calendar to see their events plus shared events. Everyone shows only shared events. Show all clears the filter.',
-      'Use the magnifying glass to search across people, places and notes. Tap an event to edit it. For a repeating event, choose one occurrence or the entire series.',
+      'The magnifying glass searches people, places and notes. Tap an event for details. For writable Google calendars, tap Edit event. Repeating events change one occurrence at a time. To edit a whole series use Google Calendar.',
+    ],
+  },
+  {
+    icon: 'repeat',
+    title: 'Google',
+    heading: 'Connect Google calendars',
+    tips: [
+      'Open your household on Home. Tap Settings, then Google calendars. Set up the Google client once on this PC. Each person signs in through their browser.',
+      'Tap Add by a calendar, pick a family member or Everyone, and choose whether anyone at the display can edit it. Tap Manage to change those choices or stop showing it.',
+      'Names in a title take priority. “Dentist appointment Claire” shows for Claire alone, even on a parent’s calendar. Tap the event and choose Show for to correct the label without changing the Google event.',
+      'Tap + Event to create an appointment. Choose a calendar, then Save to Google. Check Google calendars to refresh or reconnect. If offline, you can still read the last complete copy. An unsaved draft stays in the open form.',
+      'Google checks for updates every ten minutes. The schedule covers the last twelve months and the next eighteen. Earlier appointments saved only on this PC are available in Settings under Earlier on this PC.',
     ],
   },
   {
@@ -34,7 +46,7 @@ const topics: Topic[] = [
     page: 'Family',
     heading: 'Share chores',
     tips: [
-      'Tap Family members to add a person or change a calendar color. With more than three people, use the arrows or scroll sideways.',
+      'Tap Family members to add a person, set their calendar color or enter other names such as Mom for matching Google event titles. With more than three people, use the arrows or scroll sideways.',
       'Tap Chore, choose a person, and set a due date or repeat pattern. Pin a chore to show it on Home on days it’s due.',
       'The checkmark is shared between Home and Family. Recurring chores start fresh each day they’re due. Use All chores to find upcoming and completed chores.',
     ],
@@ -68,6 +80,7 @@ const topics: Topic[] = [
     heading: 'Choose your slideshow',
     tips: [
       'In Settings, tap Photo album to add JPEG, PNG or WebP images. Tap a photo to change its caption or remove it from the album.',
+      'For Google Photos, choose pictures in the browser. Choose again to add more or replace the Google selection. The slideshow uses protected copies. Removing a picture here leaves the Google original alone.',
       'The first personal photo turns off the sample landscapes. Pictures fit the screen by default. To fill the frame, turn on cropping in Photo album.',
       'By default, the slideshow starts after two idle minutes. Tap once to return. Open editors pause the timer. In manual Photos, swipe to change pictures or tap the picture to leave.',
     ],
@@ -77,8 +90,8 @@ const topics: Topic[] = [
     title: 'Wall display',
     heading: 'Use the landscape screen',
     tips: [
-      'Tap the full-screen icon on Home or press F11. Expand on Calendar hides the bottom menu. Tap Show menu or press Esc to bring it back.',
-      'In Settings, open Wall display to choose the opening view and optional awake hours. The app can keep a plugged-in screen awake while it is in front and full screen.',
+      'The display opens full screen by default. Tap the full-screen icon on Home or press F11. Expand on Calendar hides the bottom menu. Tap Show menu or press Esc to bring it back.',
+      'Settings → Wall display controls full-screen launch across Demo and your household. It also lets you choose a starting view and awake hours. The app can keep a plugged-in screen awake while it is in front and full screen.',
       'Windows still controls sign-in and sleep. The app cannot wake a sleeping computer. Press F1 from a dashboard view to return to this guide.',
     ],
   },
@@ -87,9 +100,9 @@ const topics: Topic[] = [
     title: 'Backups',
     heading: 'Keep a second copy',
     tips: [
-      'Saved changes stay in this Windows profile. To take them to another computer, open Settings, then Backup & recovery, then Save backup.',
-      'The backup includes your calendar, chores, lists, meals, recipes and pictures. Keep it somewhere private. It is not password protected.',
-      'To undo a change, review a previous save or daily copy. Restoring replaces the entire selected calendar. Keep a fresh backup first.',
+      'To copy household data to another computer, open Settings, then Backup & recovery, then Save backup.',
+      'The backup includes chores, lists, meals, recipes, pictures added from files and earlier local events. It has no password. Keep it private.',
+      'Restoring a backup replaces those household items. Your Google calendars and Google Photos selection stay separate. Connect them again on a new PC.',
     ],
   },
 ];

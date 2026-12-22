@@ -1,3 +1,4 @@
+import type { GoogleOrigin } from './google-calendar.ts';
 import * as v from 'valibot';
 import { isDay } from './dates.ts';
 
@@ -39,6 +40,7 @@ const count = (max: number) => v.pipe(v.number(), v.integer(), v.minValue(1), v.
 const memberSchema = v.strictObject({
   id,
   name: name(32),
+  aliases: v.optional(v.pipe(v.array(name(32)), v.maxLength(8))),
   color: v.picklist(colors),
 });
 
@@ -119,13 +121,14 @@ const preferencesSchema = v.strictObject({
   fillPhotos: v.optional(v.boolean(), false),
   startView: v.optional(v.picklist(['Home', 'Month', 'Week', 'Agenda']), 'Home'),
   startExpanded: v.optional(v.boolean(), false),
-  startFullscreen: v.optional(v.boolean(), false),
+  // Kept for older backups. Windows now opens the frame before loading a profile.
+  startFullscreen: v.optional(v.boolean(), true),
   keepAwake: v.optional(v.boolean(), false),
   displayHours: v.optional(v.nullable(v.strictObject({ start: time, end: time })), null),
 });
 
 export type Member = v.InferOutput<typeof memberSchema>;
-export type CalendarEvent = v.InferOutput<typeof eventSchema>;
+export type CalendarEvent = v.InferOutput<typeof eventSchema> & { google?: GoogleOrigin };
 export type Chore = v.InferOutput<typeof choreSchema>;
 export type ListItem = v.InferOutput<typeof itemSchema>;
 export type SharedList = v.InferOutput<typeof listSchema>;

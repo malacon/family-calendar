@@ -5,6 +5,29 @@ import path from 'node:path';
 import { test, expect, button, action, top, field, nav, freeze } from './fixtures.ts';
 import { launchNative } from '../native.ts';
 
+test('a new display opens full screen, and a deliberate windowed choice survives restart', async ({
+  calendar,
+}) => {
+  const p = calendar.page;
+  await expect(button(p, 'Exit full screen')).toBeVisible({ timeout: 2200 });
+  expect(await p.evaluate(() => innerWidth === screen.width && innerHeight === screen.height)).toBe(
+    true,
+  );
+  await p.keyboard.press('Escape');
+  await expect(button(p, 'Full screen')).toBeVisible();
+  await button(p, 'Settings').click();
+  await top(p).getByText('Wall display').click();
+  const pref = field(p, 'Open in full screen');
+  await expect(pref).toBeChecked();
+  await pref.uncheck();
+  await action(p, 'Save').click();
+  await expect(top(p)).toHaveAccessibleName('Settings');
+  const next = await calendar.restart();
+  await expect(button(next, 'Full screen')).toBeVisible();
+  await next.keyboard.press('F11');
+  await expect(button(next, 'Exit full screen')).toBeVisible();
+});
+
 test('a single executable starts in an empty folder and restores its files without changing saved data', async ({
   folder,
 }) => {
@@ -74,16 +97,17 @@ test('launching a second copy signals the first without losing a draft', async (
   folder,
 }) => {
   const p = calendar.page;
-  await button(p, 'Event').click();
-  await field(p, 'Event name').fill('Existing window');
+  await nav(p, 'Lists');
+  await button(p, 'List').click();
+  await field(p, 'List name').fill('Existing window');
   await promisify(execFile)(path.resolve('.test-build', 'Family Calendar.exe'), [], {
     env: { ...process.env, FAMILY_CALENDAR_TEST_DATA: folder },
     timeout: 7000,
     windowsHide: true,
   });
-  await expect(field(p, 'Event name')).toHaveValue('Existing window');
-  await action(p, 'Add event').click();
-  await expect(p.locator('.event-rows')).toContainText('Existing window');
+  await expect(field(p, 'List name')).toHaveValue('Existing window');
+  await action(p, 'Create list').click();
+  await expect(p.getByText('Existing window').first()).toBeVisible();
 });
 
 test('display hours span midnight and release the request on battery, background and windowed use', async ({
@@ -127,7 +151,7 @@ test('display hours span midnight and release the request on battery, background
   await action(p, 'Save').click();
   await expect(top(p)).toHaveAccessibleName('Settings');
   await action(p, 'Close').click();
-  await button(p, 'Full screen').click();
+  await expect(button(p, 'Exit full screen')).toBeVisible();
   await p.clock.runFor(100);
   await expect.poll(() => power()).toEqual(off);
   await p.clock.fastForward(60_000);

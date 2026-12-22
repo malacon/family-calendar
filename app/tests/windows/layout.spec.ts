@@ -1,3 +1,4 @@
+import { connectedTest } from '../google.ts';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { action, button, expect, freeze, nav, test, top } from './fixtures.ts';
@@ -23,9 +24,9 @@ test('all six views, calendar modes and main editing dialogs pass automated acce
   const p = calendar.page;
   await p.setViewportSize({ width: 1366, height: 685 });
   await checkScreen(p, 'Home');
-  await button(p, 'Event').click();
-  await checkScreen(p, 'New event');
-  await action(p, 'Cancel').click();
+  await p.locator('.event-row').first().click();
+  await checkScreen(p, 'Read-only event');
+  await action(p, 'Close').click();
   await button(p, 'Settings').click();
   await checkScreen(p, 'Settings');
   await action(p, 'Quick guide').click();
@@ -110,6 +111,7 @@ test('F1 opens the right offline guide section and each on-screen topic fits in 
   for (const topic of [
     'Home',
     'Calendar',
+    'Google',
     'Family',
     'Lists',
     'Meals',
@@ -257,16 +259,40 @@ test('six calendar rows fit above navigation at increased landscape scaling', as
   }
 });
 
-test('the keyboard can traverse a form, escape it, and return to the opener', async ({ calendar }) => {
-  const p = calendar.page;
-  await button(p, 'Event').focus();
-  await p.keyboard.press('Enter');
-  await expect(top(p)).toHaveAccessibleName('New event');
-  for (let i = 0; i < 15; i++) {
-    await p.keyboard.press('Tab');
-    expect(await p.evaluate(() => !!document.activeElement?.closest('dialog[open]'))).toBe(true);
-  }
-  await p.keyboard.press('Escape');
-  await expect(p.locator('dialog')).toHaveCount(0);
-  await expect(button(p, 'Event')).toBeFocused();
-});
+connectedTest(
+  'the keyboard can traverse a form, escape it, and return to the opener',
+  async ({ calendar }) => {
+    const p = calendar.page;
+    await button(p, 'Add event').focus();
+    await p.keyboard.press('Enter');
+    await expect(top(p)).toHaveAccessibleName('New Google event');
+    for (let i = 0; i < 15; i++) {
+      await p.keyboard.press('Tab');
+      expect(await p.evaluate(() => !!document.activeElement?.closest('dialog[open]'))).toBe(true);
+    }
+    await p.keyboard.press('Escape');
+    await expect(p.locator('dialog')).toHaveCount(0);
+    await expect(button(p, 'Add event')).toBeFocused();
+  },
+);
+
+connectedTest(
+  'Google-connected landscape views and controls pass automated accessibility checks',
+  async ({ calendar }) => {
+    const p = calendar.page;
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await button(p, 'Google calendars').click();
+    await checkScreen(p, 'Google calendars');
+    await action(p, 'Manage Alex’s calendar').click();
+    await checkScreen(p, 'Calendar setup');
+    await action(p, 'Cancel').click();
+    await action(p, 'Close').click();
+    await button(p, 'Add event').click();
+    await checkScreen(p, 'New Google event');
+    await action(p, 'Cancel').click();
+    await nav(p, 'Photos');
+    await action(p, 'Manage album').click();
+    await action(p, 'Google Photos').click();
+    await checkScreen(p, 'Google Photos');
+  },
+);

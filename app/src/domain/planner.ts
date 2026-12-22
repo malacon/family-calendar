@@ -1,3 +1,4 @@
+import { displayLabel } from './event-people.ts';
 import { addDays, dayNumber, timeKey, weekday, type Day } from './dates.ts';
 import {
   groceryId,
@@ -29,25 +30,37 @@ export function belongsOn(event: CalendarEvent, day: Day) {
   }
 }
 
+export function forMember(event: CalendarEvent, person: string) {
+  return event.personId === person || !!event.google?.people.includes(person);
+}
+
 export function eventsOn(d: Dashboard, day: Day, person?: string | null) {
-  return d.events
+  const start = (e: CalendarEvent) => (e.time && e.google && e.day < day ? '00:00' : (e.time ?? ''));
+  const events: CalendarEvent[] = d.events;
+  return events
     .filter(
-      (e) => (person === undefined || e.personId === null || e.personId === person) && belongsOn(e, day),
+      (e) =>
+        (person === undefined || e.personId === null || (person !== null && forMember(e, person))) &&
+        belongsOn(e, day),
     )
-    .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '') || a.title.localeCompare(b.title));
+    .sort((a, b) => start(a).localeCompare(start(b)) || a.title.localeCompare(b.title));
 }
 
 // Events are sorted by start time. Ongoing appointments stay in view until
 // the end, while a point-in-time reminder lasts for its scheduled minute.
-export function currentOrNext(events: CalendarEvent[], time: string) {
-  return events.find((event) => event.time && (event.end ? event.end > time : event.time >= time));
+export function currentOrNext(events: CalendarEvent[], time: string, day?: Day) {
+  return events.find(
+    (event) =>
+      event.time &&
+      ((day && event.google && event.google.endDay > day) ||
+        (event.end ? event.end > time : event.time >= time)),
+  );
 }
 
 export function eventMember(d: Dashboard, event: CalendarEvent) {
   const member = d.members.find((p) => p.id === event.personId);
-  return member
-    ? { name: member.name, color: palette[member.color] }
-    : { name: 'Everyone', color: palette.Teal };
+  const ids = event.google?.people ?? (member ? [member.id] : []);
+  return { name: displayLabel(d.members, ids), color: member ? palette[member.color] : palette.Teal };
 }
 
 // Detach just one occurrence from a repeating event. The exception stays attached

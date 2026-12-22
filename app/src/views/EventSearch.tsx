@@ -5,12 +5,13 @@ import { eventMember } from '../domain/planner.ts';
 import { findEvents, type SearchMatch } from '../domain/search.ts';
 import { Icon } from '../icons.tsx';
 import { Button, Modal, Segments, TextField } from '../ui.tsx';
-import { EditEvent, eventTime } from './Events.tsx';
+import { EventDetails, eventTime } from './Events.tsx';
 
 const periods = ['From today', 'Earlier'] as const;
 
-export function EventSearch() {
-  const { data, today, calendar, setCalendar, replace } = useApp();
+export function EventSearch({ archive = false }: { archive?: boolean }) {
+  const { data: household, schedule, workspace, today, calendar, setCalendar, replace, open } = useApp();
+  const data = archive ? household : schedule;
   const [term, setTerm] = useState('');
   const [period, setPeriod] = useState<(typeof periods)[number]>('From today');
   const [count, setCount] = useState(25);
@@ -19,11 +20,19 @@ export function EventSearch() {
     [data, term, today, period],
   );
   const choose = ({ event, day }: SearchMatch) => {
+    if (archive) return open(<EventDetails day={day} event={event} />);
     setCalendar({ ...calendar, day, preferredDay: dayNumber(day), mode: 'Agenda', person: undefined });
-    replace(<EditEvent day={day} event={event} />);
+    replace(<EventDetails day={day} event={event} />);
   };
   return (
-    <Modal title="Find an event" className="event-search" wide>
+    <Modal
+      title={archive ? 'Earlier on this PC' : 'Find an event'}
+      subtitle={
+        archive ? 'For reference only. These events are separate from Google Calendar.' : undefined
+      }
+      className="event-search"
+      wide
+    >
       <div class="search-bar">
         <TextField
           label="Search all events"
@@ -50,7 +59,9 @@ export function EventSearch() {
         {results.length
           ? results.length +
             (results.length === 1 ? ' event' : ' events') +
-            ' · One date per repeating series'
+            (archive || workspace === 'demo'
+              ? ' · One date per repeating series'
+              : ' · Google Calendar occurrences')
           : 'No matching events ' + (period === 'Earlier' ? 'before today.' : 'from today onward.')}
       </small>
       {!!results.length && (
@@ -70,7 +81,8 @@ export function EventSearch() {
                 <span>
                   <strong>{event.title}</strong>
                   <small>
-                    {fmt(day, 'shortYear')} · {eventTime(event, data.preferences.use24h)} · {member.name}
+                    {fmt(day, 'shortYear')} · {eventTime(event, data.preferences.use24h, day)} ·{' '}
+                    {member.name}
                     {event.location && ' · ' + event.location}
                   </small>
                 </span>

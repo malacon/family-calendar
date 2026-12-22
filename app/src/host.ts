@@ -1,18 +1,26 @@
+import type { GoogleCommand, Connections } from './google.ts';
 export type Workspace = 'family' | 'demo';
 export type HostStatus = {
   workspace: Workspace;
   fullscreen: boolean;
+  launchFullscreen: boolean;
   version: string;
   interrupted: boolean;
 };
 export type Snapshot = { key: string; updated: string };
 
 type RequestMap = {
+  pickGooglePhotos: [{ google: { limit: number } }, { count: number; skipped: number }];
+  downloadGooglePhoto: [{ google: { index: number } }, string];
+  stageGooglePhoto: [{ google: { content: string } }, string];
+  endGooglePhotos: [{ google: Record<string, never> }, null];
+  cancelGoogle: [undefined, null];
+  google: [{ google: GoogleCommand }, Connections];
   status: [undefined, HostStatus];
   open: [{ workspace: Workspace; key?: string }, string | null];
   exists: [{ workspace: Workspace }, boolean];
   history: [{ workspace: Workspace }, Snapshot[]];
-  save: [{ workspace: Workspace; content: string }, null];
+  save: [{ workspace: Workspace; content: string; launchFullscreen?: boolean }, null];
   activate: [{ workspace: Workspace }, null];
   editing: [{ value: boolean }, null];
   fullscreen: [{ value: boolean }, boolean];
@@ -48,7 +56,7 @@ export function host<K extends keyof RequestMap>(
 ): Promise<RequestMap[K][1]> {
   return new Promise((resolve, reject) => {
     if (!bridge) {
-      reject(new Error('Open Family Calendar.exe to use your local calendar.'));
+      reject(new Error('Open Family Calendar.exe to use your household dashboard.'));
       return;
     }
     const id = ++requestId;

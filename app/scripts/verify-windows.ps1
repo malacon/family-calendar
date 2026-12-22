@@ -21,6 +21,13 @@ if ($TestInstall) {
     $desktop = [Environment]::GetFolderPath('DesktopDirectory')
 }
 
+$shell = New-Object -ComObject WScript.Shell
+$menuLink = Join-Path $menu 'Family Calendar.lnk'
+$id = (Get-FileHash -LiteralPath (Join-Path $source 'Family Calendar.exe')).Hash
+$version = Join-Path $folder "Versions\$id"
+if ([IO.File]::Exists($menuLink) -and $shell.CreateShortcut($menuLink).TargetPath -eq (Join-Path $version 'Family Calendar.exe')) {
+    $folder = $version
+}
 $exe = Join-Path $folder 'Family Calendar.exe'
 $files = @('Family Calendar.exe','Read me.txt','Notices\Preact.txt','Notices\Valibot.txt',
     'Notices\WebView2-LICENSE.txt','Notices\WebView2-NOTICE.txt')
@@ -30,7 +37,6 @@ foreach ($file in $files) {
         throw "Installed file differs from the local release: $file"
     }
 }
-$shell = New-Object -ComObject WScript.Shell
 foreach ($dir in $menu, $desktop) {
     $path = Join-Path $dir 'Family Calendar.lnk'
     if (-not [IO.File]::Exists($path)) { throw "Shortcut missing: $path" }

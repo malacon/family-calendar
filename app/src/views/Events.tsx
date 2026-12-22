@@ -1,29 +1,27 @@
+import { displayLabel } from '../domain/event-people.ts';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../context.ts';
-import { clock, dayNumber, fmt, isDay, weekday, type Day } from '../domain/dates.ts';
-import { newId, put, without, type CalendarEvent } from '../domain/model.ts';
-import {
-  belongsOn,
-  currentOrNext,
-  eventMember,
-  eventsOn,
-  occurrence,
-  skipOccurrence,
-} from '../domain/planner.ts';
-import { Button, Check, Choice, Confirm, Empty, Field, FormActions, Modal, TextField } from '../ui.tsx';
-import { DayField, TimeField } from './Pickers.tsx';
+import { clock, fmt, type Day } from '../domain/dates.ts';
+import type { CalendarEvent } from '../domain/model.ts';
+import { currentOrNext, eventMember, eventsOn } from '../domain/planner.ts';
+import { Button, Check, Empty, FormActions, Modal } from '../ui.tsx';
+import type { GoogleOrigin } from '../domain/google-calendar.ts';
+import { AddEvent, GoogleEventEditor } from './GoogleEvent.tsx';
+import { GoogleCalendars } from './Google.tsx';
 import { Icon } from '../icons.tsx';
 
-export function eventTime(event: CalendarEvent, use24h: boolean) {
+export function eventTime(event: CalendarEvent, use24h: boolean, day = event.day) {
+  if (event.google && event.time && event.day < day)
+    return event.end && event.google.endDay === day ? 'Until ' + clock(event.end, use24h) : 'Ongoing';
   return event.time ? clock(event.time, use24h) : 'All day';
 }
 
 export function EventRows({ day, compact = false }: { day: Day; compact?: boolean }) {
-  const { data, open, page, calendar, time: now } = useApp();
+  const { google, workspace, schedule: data, open, page, calendar, time: now } = useApp();
   const person = page === 'Calendar' ? calendar.person : undefined;
   const events = eventsOn(data, day, person);
   const longSchedule = compact && events.length > 4;
-  const next = longSchedule ? currentOrNext(events, now) : undefined;
+  const next = longSchedule ? currentOrNext(events, now, day) : undefined;
   const anchor = next?.id ?? (longSchedule ? events.at(-1)?.id : undefined);
   const container = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -48,9 +46,13 @@ export function EventRows({ day, compact = false }: { day: Day; compact?: boolea
       <Empty
         icon="Calendar"
         action={
-          <Button kind="text" icon="plus" onClick={() => open(<EventEditor day={day} />)}>
-            Add an event
-          </Button>
+          compact &&
+          workspace === 'family' &&
+          !google.sources.length && (
+            <Button kind="quiet" icon="Calendar" onClick={() => open(<GoogleCalendars />)}>
+              Connect Google Calendar
+            </Button>
+          )
         }
       >
         {person === undefined ? 'No events planned' : 'No events for this filter'}
@@ -61,19 +63,23 @@ export function EventRows({ day, compact = false }: { day: Day; compact?: boolea
     <div class="event-rows scroll" key={day} ref={container}>
       {events.map((event) => {
         const member = eventMember(data, event);
-        const time = eventTime(event, data.preferences.use24h);
+        const time = eventTime(event, data.preferences.use24h, day);
         return (
           <button
             key={event.id}
             type="button"
             class="event-row"
             style={{ '--member': member.color }}
-            onClick={() => open(<EditEvent event={event} day={day} />)}
+            onClick={() => open(<EventDetails event={event} day={day} />)}
           >
             <time>
               {time}
-              {event === next && <small class="up-next">{event.time! <= now ? 'Now' : 'Up next'}</small>}
-              {!compact && event.end && <small>{clock(event.end, data.preferences.use24h)}</small>}
+              {event === next && !(event.google && event.day < day) && (
+                <small class="up-next">{event.time! <= now ? 'Now' : 'Up next'}</small>
+              )}
+              {!compact && event.end && (!event.google || event.google.endDay === event.day) && (
+                <small>{clock(event.end, data.preferences.use24h)}</small>
+              )}
             </time>
             <span class="event-stripe" />
             <span class="event-name">
@@ -88,275 +94,145 @@ export function EventRows({ day, compact = false }: { day: Day; compact?: boolea
   );
 }
 
-export function EditEvent({ event, day }: { event: CalendarEvent; day: Day }) {
-  const { replace } = useApp();
-  if (event.repeat === 'once') return <EventEditor event={event} day={day} />;
+const matchReason = {
+  title: 'Name in title',
+  similar: 'Similar name in title',
+  default: 'Calendar default',
+  chosen: 'Chosen on this display',
+};
+
+function ShowFor({ origin }: { origin: GoogleOrigin }) {
+  const { data, task, google, close } = useApp();
+  const [chosen, setChosen] = useState<string[] | null>(
+    origin.reason === 'chosen' ? origin.people : null,
+  );
+  const automatic = displayLabel(data.members, origin.automatic);
+  const save = () =>
+    task(async () => {
+      await google.run({
+        action: 'labelEvent',
+        sourceKey: origin.source,
+        eventId: origin.id,
+        memberIds: chosen,
+      });
+      close();
+    });
   return (
-    <Modal title={event.title} subtitle={fmt(day, 'fullYear')}>
-      <p>This event repeats. Which dates would you like to edit?</p>
-      <Button kind="primary" onClick={() => replace(<EventEditor event={event} day={day} single />)}>
-        Just this event
-      </Button>
-      <Button kind="quiet" onClick={() => replace(<EventEditor event={event} day={day} />)}>
-        Entire series
-      </Button>
+    <Modal title="Who is this for?" onSave={save} footer={<FormActions save="Apply to display" />}>
+      <p>
+        This changes the label for {origin.recurring ? 'this occurrence' : 'this event'} on this display
+        only. The Google event and its guests stay the same.
+      </p>
+      <Check checked={chosen === null} onChange={(on) => setChosen(on ? null : [...origin.automatic])}>
+        Automatic · {automatic}
+      </Check>
+      <Check checked={chosen?.length === 0} onChange={(on) => setChosen(on ? [] : null)}>
+        Everyone
+      </Check>
+      {data.members.map((member) => (
+        <Check
+          key={member.id}
+          checked={chosen?.includes(member.id) ?? false}
+          onChange={(on) => {
+            const next = on
+              ? [...(chosen ?? []), member.id]
+              : (chosen ?? []).filter((id) => id !== member.id);
+            setChosen(next.length ? next : null);
+          }}
+        >
+          {member.name}
+        </Check>
+      ))}
     </Modal>
   );
 }
 
-function initialEvent(day: Day, today: Day, time: string): CalendarEvent {
-  const hour = day === today ? Math.min(23, Number(time.slice(0, 2)) + 1) : 12;
-  return {
-    id: newId(),
-    title: '',
-    day,
-    time: String(hour).padStart(2, '0') + ':00',
-    end: null,
-    lastDay: null,
-    personId: null,
-    location: '',
-    notes: '',
-    repeat: 'once',
-    until: null,
-    skip: [],
-  };
-}
-
-const repeats = [
-  { value: 'once', name: 'Does not repeat' },
-  { value: 'daily', name: 'Every day' },
-  { value: 'weekdays', name: 'Every weekday' },
-  { value: 'weekly', name: 'Every week' },
-  { value: 'monthly', name: 'Every month' },
-  { value: 'yearly', name: 'Every year' },
-] as const;
-
-export function EventEditor({
-  day,
-  event,
-  single = false,
-}: {
-  day: Day;
-  event?: CalendarEvent;
-  single?: boolean;
-}) {
-  const { data, today, time, change, open, close, setError, page, setCalendar, calendar } = useApp();
-  const [draft, set] = useState<CalendarEvent>(() =>
-    event
-      ? single
-        ? occurrence(event, day)
-        : event
-      : {
-          ...initialEvent(day, today, time),
-          personId: page === 'Calendar' ? (calendar.person ?? null) : null,
-        },
-  );
-  const [timedStart, setTimedStart] = useState(draft.time ?? '12:00');
-  const [timedEnd, setTimedEnd] = useState(draft.end);
-  const update = (changes: Partial<CalendarEvent>) => set((prev) => ({ ...prev, ...changes }));
-  const allDay = draft.time === null;
-  const series = !!event && !single && event.repeat !== 'once';
-  const spansDays = !!event?.lastDay && event.lastDay !== event.day;
-  const save = async () => {
-    if (!draft.title.trim()) return setError('Enter an event name.');
-    if (!isDay(draft.day)) return setError('Choose the event date.');
-    if (!allDay && (!draft.time || (draft.end && draft.end <= draft.time))) {
-      return setError('Choose an end time after the start time, or leave the end blank.');
-    }
-    if (draft.repeat === 'weekdays' && [0, 6].includes(weekday(draft.day))) {
-      return setError('Choose a weekday as the first date.');
-    }
-    if (draft.until && draft.until < draft.day)
-      return setError('The last repeat must be on or after the first date.');
-    if (draft.lastDay && draft.lastDay < draft.day)
-      return setError('The last day must be on or after the first date.');
-    if (
-      await change(
-        (d) => {
-          if (single && event) skipOccurrence(d, event.id, day);
-          put(d.events, {
-            ...draft,
-            title: draft.title.trim(),
-            location: draft.location.trim(),
-            notes: draft.notes.trim(),
-            skip: draft.repeat === 'once' ? [] : draft.skip,
-          });
-        },
-        event ? 'Event updated' : 'Event added',
-      )
-    ) {
-      if (page === 'Calendar') {
-        // Keep the date the family tapped, even when the trip started in another month.
-        const selected =
-          event && !single && draft.day === event.day && belongsOn(draft, day) ? day : draft.day;
-        const person =
-          draft.personId !== null && draft.personId !== calendar.person ? undefined : calendar.person;
-        setCalendar({ ...calendar, day: selected, preferredDay: dayNumber(selected), person });
-      }
-      close();
-    }
-  };
-  const remove = () =>
-    open(
-      <Confirm
-        title={
-          series
-            ? 'Delete the entire series?'
-            : spansDays
-              ? 'Delete all days of this event?'
-              : 'Delete this event?'
-        }
-        onConfirm={async () => {
-          if (
-            await change((d) => {
-              if (single && event) skipOccurrence(d, event.id, day);
-              else d.events = without(d.events, draft.id);
-            }, 'Event deleted')
-          )
-            close(2);
-        }}
-      >
-        {series
-          ? 'All dates in this series will be removed. Individually changed events will stay on the calendar.'
-          : spansDays && event?.lastDay
-            ? '“' +
-              event.title +
-              '” will be removed from ' +
-              fmt(event.day, 'shortYear') +
-              ' through ' +
-              fmt(event.lastDay, 'shortYear') +
-              '.'
-            : '“' + event?.title + '” will be removed from ' + fmt(day, 'fullYear') + '.'}
-      </Confirm>,
+export function EventDetails({ event: opened, day }: { event: CalendarEvent; day: Day }) {
+  const { data, schedule, workspace, replace, open } = useApp();
+  const event: CalendarEvent | undefined = opened.google
+    ? schedule.events.find((e) => e.id === opened.id)
+    : opened;
+  if (!event)
+    return (
+      <Modal title="Event unavailable">
+        <p>This event is no longer on the display.</p>
+      </Modal>
     );
-  const people = [
-    { value: '', name: 'Everyone' },
-    ...data.members.map((p) => ({ value: p.id, name: p.name })),
-  ];
+  const person = eventMember(data, event);
+  const origin = event.google;
+  const when =
+    eventTime(event, data.preferences.use24h) +
+    (event.end ? ' – ' + clock(event.end, data.preferences.use24h) : '');
+  const last = event.google?.endDay ?? event.lastDay;
+  const date =
+    last && last !== event.day
+      ? fmt(event.day, 'shortYear') + ' – ' + fmt(last, 'shortYear')
+      : fmt(day, 'fullYear');
   return (
     <Modal
-      wide
-      title={!event ? 'New event' : series ? 'Edit series' : 'Edit event'}
-      onSave={save}
+      title={event.title}
       footer={
-        <FormActions onDelete={event ? remove : undefined} save={event ? 'Save changes' : 'Add event'} />
+        event.google?.editable && (
+          <Button
+            kind="primary"
+            icon="edit"
+            onClick={() => replace(<GoogleEventEditor day={day} event={event} />)}
+          >
+            Edit event
+          </Button>
+        )
+      }
+      subtitle={
+        (event.google?.editable ? 'Google Calendar · ' : 'View only · ') +
+        (event.google?.label ?? (workspace === 'demo' ? 'Demo' : 'Earlier on this PC'))
       }
     >
-      <TextField
-        label="Event name"
-        required
-        maxLength={100}
-        value={draft.title}
-        placeholder="What’s happening?"
-        onValue={(title) => update({ title })}
-      />
-      <div class="field-row">
-        <DayField
-          label={series ? 'First date' : 'Date'}
-          value={draft.day}
-          onValue={(day) => update({ day })}
-        />
-        <Choice
-          label="Who"
-          value={draft.personId ?? ''}
-          choices={people}
-          onValue={(id) => update({ personId: id || null })}
-        />
-      </div>
-      <div class="event-time-fields">
-        <Check
-          checked={allDay}
-          onChange={(value) =>
-            update(
-              value
-                ? { time: null, end: null }
-                : { time: timedStart || '12:00', end: timedEnd, lastDay: null },
-            )
-          }
-        >
-          All day
-        </Check>
-        {allDay ? (
-          draft.repeat === 'once' && (
-            <DayField
-              label="Last day (optional)"
-              value={draft.lastDay || ''}
-              min={draft.day}
-              required={false}
-              onValue={(day) => update({ lastDay: day || null })}
-            />
-          )
-        ) : (
-          <>
-            <TimeField
-              label="Start time"
-              required
-              value={draft.time ?? ''}
-              onValue={(time) => {
-                setTimedStart(time);
-                update({ time });
-              }}
-            />
-            <TimeField
-              label="End time (optional)"
-              after={draft.time ?? undefined}
-              value={draft.end || ''}
-              onValue={(end) => {
-                setTimedEnd(end || null);
-                update({ end: end || null });
-              }}
-            />
-          </>
-        )}
-      </div>
-      {!single && (
-        <div class="field-row">
-          <Choice<CalendarEvent['repeat']>
-            label="Repeat"
-            value={draft.repeat}
-            choices={[...repeats]}
-            onValue={(repeat) =>
-              update({
-                repeat,
-                until: repeat === 'once' ? null : draft.until,
-                lastDay: repeat !== 'once' ? null : draft.lastDay,
-              })
-            }
-          />
-          {draft.repeat !== 'once' && (
-            <DayField
-              label="Repeat until (optional)"
-              value={draft.until || ''}
-              required={false}
-              min={draft.day}
-              onValue={(until) => update({ until: until || null })}
-            />
+      <div class="event-details">
+        <div>
+          <Icon name="Calendar" />
+          <span>
+            {date}
+            <strong>{when}</strong>
+          </span>
+        </div>
+        <div>
+          <Icon name="Family" />
+          <span>
+            {person.name}
+            {origin && <small class="match-reason">{matchReason[origin.reason]}</small>}
+          </span>
+          {origin && (
+            <Button kind="quiet" onClick={() => open(<ShowFor origin={origin} />)}>
+              Show for
+            </Button>
           )}
         </div>
-      )}
-      {draft.repeat === 'monthly' && dayNumber(draft.day) > 28 && (
-        <small>Months without this day will be skipped.</small>
-      )}
-      <TextField
-        label="Location (optional)"
-        maxLength={160}
-        value={draft.location}
-        onValue={(location) => update({ location })}
-      />
-      <Field label="Notes (optional)">
-        <textarea
-          rows={2}
-          maxLength={2000}
-          value={draft.notes}
-          onInput={(e) => update({ notes: e.currentTarget.value })}
-        />
-      </Field>
+        {event.google?.recurring && (
+          <div>
+            <Icon name="repeat" />
+            <span>Repeating event · This occurrence only</span>
+          </div>
+        )}
+        {event.repeat !== 'once' && (
+          <div>
+            <Icon name="repeat" />
+            <span>Repeats {event.repeat}</span>
+          </div>
+        )}
+        {event.location && (
+          <div>
+            <Icon name="pin" />
+            <span>{event.location}</span>
+          </div>
+        )}
+        {event.notes && <p>{event.notes}</p>}
+      </div>
     </Modal>
   );
 }
 
 export function DayAgenda({ day }: { day: Day }) {
-  const { open, go, calendar, data } = useApp();
+  const { go, calendar, data } = useApp();
   const filter =
     calendar.person === null
       ? 'Shared events only'
@@ -373,10 +249,7 @@ export function DayAgenda({ day }: { day: Day }) {
           <Button kind="text" onClick={() => go('Calendar', { mode: 'Agenda', day })}>
             Agenda <Icon name="next" />
           </Button>
-          <span class="push" />
-          <Button kind="primary" icon="plus" onClick={() => open(<EventEditor day={day} />)}>
-            Event
-          </Button>
+          <AddEvent day={day} />
         </>
       }
     >

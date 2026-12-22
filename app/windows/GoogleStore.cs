@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Web.Script.Serialization;
+
+namespace WarmModern
+{
+    internal sealed class GoogleCommand
+    {
+        public GoogleChange change { get; set; }
+        public string sourceKey { get; set; }
+        public string eventId { get; set; }
+        public string[] memberIds { get; set; }
+        public bool replace { get; set; }
+        public string[] keys { get; set; }
+        public int index { get; set; }
+        public int limit { get; set; }
+        public string content { get; set; }
+        public string key { get; set; }
+        public string personId { get; set; }
+        public bool editable { get; set; }
+        public string action { get; set; }
+    }
+
+    internal sealed class GoogleClient
+    {
+        public string client_id { get; set; }
+        public string client_secret { get; set; }
+    }
+
+    internal sealed class GoogleData
+    {
+        public List<CalendarAccount> accounts { get; set; }
+        public List<AlbumPhoto> photos { get; set; }
+        public GoogleData() { accounts = new List<CalendarAccount>(); photos = new List<AlbumPhoto>(); }
+        public GoogleClient client { get; set; }
+    }
+
+    // Only the native host can read the desktop client and the account grants.
+    // Keep these files outside Data so backups and recovery never contain them.
+    internal sealed partial class GoogleService
+    {
+        readonly string root;
+        readonly string file;
+        readonly object gate = new object();
+        readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 24 * 1024 * 1024 };
+
+        public GoogleService(string root)
+        {
+            this.root = root;
+            file = Path.Combine(root, "Google", "connections.bin");
+        }
+
+        sealed class DesktopFile { public GoogleClient installed { get; set; } }
+
+        GoogleClient ReadClient(string path)
+        {
+            try
+            {
+                var info = new FileInfo(path);
+                if (info.Exists && info.Length <= 65536)
+                {
+                    var client = json.Deserialize<DesktopFile>(File.ReadAllText(path)).installed;
+                    if (client != null && client.client_id != null &&
+                        Regex.IsMatch(client.client_id, @"\A[A-Za-z0-9_-]{1,200}\.apps\.googleusercontent\.com\z") &&
+                        !String.IsNullOrWhiteSpace(client.client_secret) && client.client_secret.Length <= 512)
+                        return client;
+                }
+            }
+            catch (Exception) { /* Do not echo a path, JSON or secret in an error. */ }
+            throw new InvalidDataException("Choose the JSON file for a Google OAuth client of type Desktop app.");
+        }
+
+        GoogleData Read()
+        {
+            if (!File.Exists(file)) return new GoogleData();
+            try
+            {
+                if (new FileInfo(file).Length > 32 * 1024 * 1024) throw new InvalidDataException();
+                var bytes = ProtectedData.Unprotect(File.ReadAllBytes(file), null, DataProtectionScope.CurrentUser);
+                return json.Deserialize<GoogleData>(Encoding.UTF8.GetString(bytes));
+            }
+            catch (Exception)
+            {
+                throw new InvalidDataException("Windows could not unlock the Google connections. Check your Windows account.");
+            }
+        }
+
+        void Save(GoogleData data)
+        {
+            try
+            {
+                var plain = Encoding.UTF8.GetBytes(json.Serialize(data));
+                if (plain.Length > 24 * 1024 * 1024) throw new InvalidDataException();
+                var bytes = ProtectedData.Protect(plain, null, DataProtectionScope.CurrentUser);
+                Directory.CreateDirectory(Path.GetDirectoryName(file));
+                LocalStore.Replace(file, null, output => output.Write(bytes, 0, bytes.Length));
+            }
+            catch (Exception)
+            {
+                throw new InvalidDataException("Windows could not save the protected Google data. Check disk space and try again.");
+            }
+        }
+
+        CancellationTokenSource current;
+        public void Cancel()
+        {
+            var active = Interlocked.CompareExchange(ref current, null, null);
+            try { if (active != null) active.Cancel(); } catch (ObjectDisposedException) {}
+        }
+
+        public object Run(GoogleCommand command, string clientFile)
+        {
+            lock (gate)
+            using (var stop = new CancellationTokenSource())
+            {
+                Interlocked.Exchange(ref current, stop);
+                try { return Execute(command, clientFile, stop.Token); }
+                catch (GoogleFailure) { throw; }
+                catch (InvalidDataException) { throw; }
+                catch (OperationCanceledException) { throw new InvalidDataException("Google connection canceled."); }
+                catch (Exception) { throw new InvalidDataException("Google could not connect. Check your settings and try again."); }
+                finally { Interlocked.Exchange(ref current, null); }
+            }
+        }
+
+        object Execute(GoogleCommand command, string clientFile, CancellationToken cancel)
+        {
+            if (command.action == "downloadGooglePhoto") return DownloadPhoto(command.index, cancel);
+            if (command.action == "stageGooglePhoto") return StagePhoto(command.content);
+            var data = Read();
+            switch (command.action)
+            {
+                case "status": ReconcilePhotos(data); break;
+                case "setupPage": OpenGoogleHelp(command.key); break;
+                case "pickGooglePhotos": return PickPhotos(data, command.limit, cancel);
+                case "captionPhoto":
+                case "removePhoto": EditPhoto(data, command); break;
+                case "finishPhotos": CommitPhotos(data, command); break;
+                case "endGooglePhotos": EndSelection(data); return null;
+                case "refresh": Refresh(data, cancel); break;
+                case "delete":
+                case "update":
+                case "create": return SubmitChange(data, command, cancel);
+                case "disconnect":
+                    data.accounts.RemoveAll(a => a.key == command.key);
+                    Save(data);
+                    access.Remove(command.key);
+                    break;
+                case "labelEvent": LabelEvent(data, command); break;
+                case "reassign":
+                    foreach (var account in data.accounts)
+                        foreach (var source in account.calendars)
+                            if (source.selected) Reassign(source, command.key, command.personId);
+                    Save(data);
+                    break;
+                case "hide": Hide(data, command.key); break;
+                case "show": Show(data, command, cancel); break;
+                case "connect": Connect(data, command, cancel); break;
+                case "configure":
+                    if (data.accounts.Count > 0) throw new InvalidDataException("Disconnect your accounts first.");
+                    if (clientFile != null)
+                    {
+                        data.client = ReadClient(clientFile);
+                        Save(data);
+                    }
+                    break;
+                default: throw new InvalidDataException("Unknown Google action.");
+            }
+            return Connections(data);
+        }
+    }
+}

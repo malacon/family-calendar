@@ -4,6 +4,7 @@ import {
   useEffect,
   useErrorBoundary,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'preact/hooks';
@@ -15,6 +16,8 @@ import {
   type PlannerView,
   type Session,
 } from './context.ts';
+import { googleEvents } from './domain/google-calendar.ts';
+import { useGoogle } from './google.ts';
 import { useClock, useIdle } from './clock.ts';
 import { dayNumber, duringHours } from './domain/dates.ts';
 import { groceryId, parseCalendar, validated, type Dashboard, type Mutation } from './domain/model.ts';
@@ -67,9 +70,6 @@ function Root() {
       workspace = requested ?? status.workspace;
       const data = await load(workspace);
       if (status.workspace !== workspace) await host('activate', { workspace });
-      if (!requested && data.preferences.startFullscreen && !status.fullscreen) {
-        status.fullscreen = await host('fullscreen', { value: true });
-      }
       setSession({ ...status, workspace, data });
       setFailure(undefined);
     } catch (reason) {
@@ -124,6 +124,12 @@ function DashboardApp({
 }) {
   const { workspace, data } = session;
   const { day: today, time } = useClock();
+  const google = useGoogle(workspace);
+  const schedule = useMemo(
+    () =>
+      workspace === 'demo' ? data : { ...data, events: googleEvents(google.sources, data.members) },
+    [workspace, data, google.sources],
+  );
   const { startView, startExpanded, keepAwake, displayHours } = data.preferences;
   const [page, setPage] = useState<Page>(startView === 'Home' ? 'Home' : 'Calendar');
   const [calendar, setCalendar] = useState<CalendarView>({
@@ -213,14 +219,18 @@ function DashboardApp({
     }
   };
 
-  const change = (mutate: Mutation, message?: string) =>
+  const change = (mutate: Mutation, message?: string, launchFullscreen?: boolean) =>
     task(async () => {
       // The UI only acknowledges a save after Windows has committed the file.
       const draft = structuredClone(data);
       mutate(draft);
       const next = validated(draft);
-      await host('save', { workspace, content: JSON.stringify(next) });
-      setSession({ ...session, data: next });
+      await host('save', { workspace, content: JSON.stringify(next), launchFullscreen });
+      setSession({
+        ...session,
+        data: next,
+        launchFullscreen: launchFullscreen ?? session.launchFullscreen,
+      });
       if (message) notify(message);
     });
 
@@ -315,6 +325,14 @@ function DashboardApp({
 
   const value: ActiveApp = {
     ...session,
+    google,
+    album: [
+      ...data.photos,
+      ...google.photos
+        .filter((item) => !data.photos.some((p) => p.id === item.id))
+        .map((p) => ({ ...p, google: true })),
+    ],
+    schedule,
     today,
     time,
     page,

@@ -8,6 +8,8 @@ import { Button, Check, Choice, Confirm, FormActions, Modal, TextField } from '.
 import { TimeField } from './Pickers.tsx';
 import { People } from './Family.tsx';
 import { Album } from './Photos.tsx';
+import { EventSearch } from './EventSearch.tsx';
+import { GoogleCalendars } from './Google.tsx';
 import { Guide } from './Guide.tsx';
 import { backupLabel, describeCalendar, previewCopy } from './Recovery.tsx';
 
@@ -36,7 +38,7 @@ function Setting({
 }
 
 export function Settings() {
-  const { data, workspace, version, task, switchTo, open, today, fullscreen, toggleFullscreen } =
+  const { data, album, workspace, version, task, switchTo, open, today, fullscreen, toggleFullscreen } =
     useApp();
   const demo = workspace === 'demo';
   const choose = () =>
@@ -47,12 +49,12 @@ export function Settings() {
       else await switchTo('family');
     });
   return (
-    <Modal title="Settings" subtitle={data.household + (demo ? ' · Demo' : ' · Saved on this PC')}>
+    <Modal title="Settings" subtitle={data.household + (demo ? ' · Demo' : ' · Household')}>
       <div class="profile-box">
         <p>
           {demo
             ? 'You’re trying sample data. Your own household has a separate calendar, lists and meals.'
-            : 'Your household is saved locally. Use the demo to experiment without changing your calendar.'}
+            : 'Events come from Google Calendar. Chores, lists, meals and the photo album stay on this PC.'}
         </p>
         <Button kind="primary" onClick={choose}>
           {demo ? 'Use my household' : 'Switch to demo'}
@@ -62,6 +64,14 @@ export function Settings() {
         </Button>
       </div>
       <div>
+        {!demo && (
+          <Setting
+            icon="Calendar"
+            title="Google calendars"
+            description="Accounts, calendars and editing access"
+            onClick={() => open(<GoogleCalendars />)}
+          />
+        )}
         <Setting
           icon="Family"
           title="Family members"
@@ -84,12 +94,20 @@ export function Settings() {
           icon="Photos"
           title="Photo album"
           description={
-            data.photos.length
-              ? data.photos.length + (data.photos.length === 1 ? ' photo' : ' photos') + ' on this PC'
+            album.length
+              ? album.length + (album.length === 1 ? ' photo' : ' photos') + ' on this PC'
               : 'Sample landscapes'
           }
           onClick={() => open(<Album />)}
         />
+        {!demo && data.events.length > 0 && (
+          <Setting
+            icon="history"
+            title="Earlier on this PC"
+            description="View events saved before Google Calendar"
+            onClick={() => open(<EventSearch archive />)}
+          />
+        )}
         <Setting
           icon="history"
           title="Backup & recovery"
@@ -122,7 +140,7 @@ export function Settings() {
           />
         )}
       </div>
-      <small>Family Calendar {version} · Local only</small>
+      <small>Family Calendar {version}</small>
     </Modal>
   );
 }
@@ -146,7 +164,7 @@ function Setup() {
   return (
     <Modal
       title="Set up your household"
-      subtitle="Start with an empty calendar. You can return to the demo anytime."
+      subtitle="You can connect Google calendars after adding your family members."
       onSave={create}
       footer={<FormActions save="Create household" />}
     >
@@ -254,8 +272,8 @@ function DisplaySettings() {
 }
 
 function WallSettings() {
-  const { data, change, close, setError } = useApp();
-  const [prefs, set] = useState(data.preferences);
+  const { data, change, close, setError, launchFullscreen } = useApp();
+  const [prefs, set] = useState({ ...data.preferences, startFullscreen: launchFullscreen });
   const patch = (value: Partial<Preferences>) => set((old) => ({ ...old, ...value }));
   const hours = prefs.displayHours;
   const save = async () => {
@@ -263,9 +281,13 @@ function WallSettings() {
       return setError('Choose different start and end times.');
     }
     if (
-      await change((d) => {
-        d.preferences = prefs;
-      })
+      await change(
+        (d) => {
+          d.preferences = prefs;
+        },
+        undefined,
+        prefs.startFullscreen,
+      )
     )
       close();
   };
@@ -294,7 +316,10 @@ function WallSettings() {
         >
           Open in full screen
         </Check>
-        <small>Use F11 or the full-screen button on Home to switch back. Windows starts normally.</small>
+        <small>
+          This applies to the whole PC display, including Demo. F11 or Esc changes only the current
+          window.
+        </small>
       </div>
       <div>
         <Check checked={prefs.keepAwake} onChange={(keepAwake) => patch({ keepAwake })}>
@@ -373,8 +398,9 @@ function useRestore(workspace: Workspace, setup = false) {
             <p>This creates your household from the backup. Your demo calendar will stay separate.</p>
           ) : (
             <p>
-              This replaces the current {workspace === 'demo' ? 'demo' : 'household'} calendar. A
-              recovery copy of the current version will be kept on this PC.
+              This replaces the current {workspace === 'demo' ? 'demo' : 'household'} data. Google
+              connections, events and selected Google photos stay as they are. This PC keeps a recovery
+              copy.
             </p>
           )}
         </Confirm>,
@@ -398,8 +424,8 @@ function Backups() {
   return (
     <Modal title="Backup & recovery" subtitle={workspace === 'demo' ? 'Demo data only' : data.household}>
       <p>
-        Save a backup of this calendar, including recipes and personal photos. Keep a copy somewhere
-        private outside this PC.
+        Back up your household, including recipes and pictures added from files. Google accounts, events
+        and Google Photos stay out of backups. Keep your copy private.
       </p>
       <div class="backup-actions">
         <Button kind="primary" icon="download" onClick={saveCopy} disabled={busy}>

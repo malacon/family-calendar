@@ -1,3 +1,4 @@
+import { GoogleExample, sampleEvent, showSeededCalendar } from './google.ts';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -23,25 +24,27 @@ d.chores.push({
   doneOn: null,
   pinned: true,
 });
-const lesson = {
-  id: 'lesson',
-  title: 'Afternoon lesson',
-  day: start,
-  personId: null,
-  repeat: 'daily' as const,
-  lastDay: null,
-  until: null,
-  skip: [],
-  location: '',
-  notes: '',
-  time: '16:45',
-  end: '17:30',
-};
-d.events.push(
-  lesson,
-  { ...lesson, id: 'end', title: 'Only on the 31st', day: '2027-01-31', repeat: 'monthly' },
-  { ...lesson, id: 'leap', title: 'Leap day', day: '2024-02-29', repeat: 'yearly' },
-);
+const google = new GoogleExample();
+google.events[google.account] = [];
+for (let i = 0; i < days; i++) {
+  const day = addDays(start, i);
+  const lesson = sampleEvent('Afternoon lesson', day, 16.75, 'abc' + i);
+  google.events[google.account].push({ ...lesson, recurringEventId: 'abc' });
+  if (day.endsWith('-31'))
+    google.events[google.account].push({
+      ...lesson,
+      id: 'bcd' + i,
+      summary: 'Only on the 31st',
+      recurringEventId: 'bcd',
+    });
+  if (day.endsWith('-02-29'))
+    google.events[google.account].push({
+      ...lesson,
+      id: 'cde' + i,
+      summary: 'Leap day',
+      recurringEventId: 'cde',
+    });
+}
 for (let i = 0; i < days; i++)
   d.meals.push({
     day: addDays(start, i),
@@ -58,9 +61,14 @@ try {
   await mkdir(root);
   const file = path.join(root, 'family.json');
   await writeFile(file, JSON.stringify(validated(d)));
+  await google.start(folder);
+  // The app fetches a 30-month interval. Keep the whole simulated run inside it.
+  await google.setSyncDay(addDays(start, Math.min(330, Math.floor(days / 2))));
   app = await launchNative(folder);
   const p = app.page;
+  await showSeededCalendar(p, 'Home');
   await freeze(p, start + 'T12:00:00');
+  await p.locator('.today-panel .event-rows').waitFor();
   const frame = p.getByRole('dialog', { name: 'Idle slideshow' });
   const modeNames = ['Home', 'Month', 'Week', 'Agenda'];
   let current = 'Home',
@@ -162,5 +170,6 @@ try {
   );
 } finally {
   await app?.close();
+  await google.stop();
   await clearTestFolder(folder);
 }

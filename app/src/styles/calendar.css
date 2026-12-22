@@ -403,3 +403,35 @@ button[aria-pressed='true'] .dots i {
     filter: brightness(0.96);
   }
 }
+
+.event-details {
+  display: grid;
+  gap: 0.95em;
+  overflow-wrap: anywhere;
+}
+.event-details > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8em;
+}
+.event-details .icon {
+  color: var(--accent);
+  flex: none;
+}
+.event-details .match-reason {
+  display: block;
+  margin-top: 0.24em;
+}
+.event-details button {
+  margin-left: auto;
+  flex: none;
+}
+.event-details strong {
+  display: block;
+  margin-top: 0.24em;
+}
+.event-details p {
+  white-space: pre-wrap;
+  border-top: 1px solid var(--divider);
+  padding-top: 0.9em;
+}

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import path from 'node:path';
 import { launchNative } from '../native.ts';
-import { test, expect, button, field } from './fixtures.ts';
+import { test, expect, button, field, nav } from './fixtures.ts';
 
 // Connect only to the replacement WebView of the throwaway Windows profile.
 // Its process and debugging port may both change after a runtime failure.
@@ -42,9 +42,10 @@ for (const target of ['Page', 'Browser'] as const) {
         const p = app.page;
         await p.getByRole('checkbox', { name: /Unload dishwasher/ }).check();
         await expect(p.locator('.home-chores')).toContainText('2 of 3 done');
-        await button(p, 'Event').click();
-        await field(p, 'Event name').fill('Unsaved change');
-        await field(p, 'Location (optional)').fill('Draft location');
+        await nav(p, 'Lists');
+        await button(p, 'List').click();
+        await field(p, 'List name').fill('Unsaved change');
+        await field(p, 'Family note (optional)').fill('Draft location');
         const file = path.join(folder, 'Data', 'demo.json');
         const saved = await readFile(file, 'utf8');
         // This inspector is attached to only our isolated test application.

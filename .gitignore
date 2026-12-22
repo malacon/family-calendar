@@ -10,3 +10,8 @@ app/*.tsbuildinfo
 *.familycalendar
 Thumbs.db
 Desktop.ini
+client_secret*.json
+credentials.json
+google-client.json
+.env
+.env.*

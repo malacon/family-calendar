@@ -97,3 +97,90 @@
 .recovery p[role='alert'] {
   color: var(--danger);
 }
+.google-refresh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+.google-refresh .btn {
+  flex: none;
+}
+.calendar-status {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0 0.68em;
+  white-space: nowrap;
+  color: var(--muted);
+  border-radius: 1em;
+  font-size: var(--small);
+}
+.calendar-status i {
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: var(--green);
+}
+.calendar-status.needs-refresh,
+.option-row .sync-message,
+.sync-message {
+  color: var(--accent-dark);
+}
+.calendar-status.needs-refresh {
+  background: var(--accent-soft);
+}
+.calendar-status.needs-refresh i {
+  background: var(--accent);
+}
+.account-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+.account-title h3 {
+  font-size: 1.07em;
+  overflow-wrap: anywhere;
+}
+.google-box {
+  display: grid;
+  gap: 0.75em;
+  justify-items: start;
+  line-height: 1.35;
+}
+.google-box .btn {
+  margin: 0;
+}
+.google-box .btn.plain {
+  background: var(--paper);
+  border: 1px solid var(--divider);
+}
+.google-box ul {
+  margin: 0;
+  padding-left: 1.35em;
+  overflow-wrap: anywhere;
+}
+.google-box h3 {
+  font-size: 1.12em;
+}
+.google-box .check {
+  min-height: 44px;
+}
+.calendar-source {
+  position: relative;
+  align-items: center;
+}
+.calendar-source > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.calendar-source .btn {
+  flex-shrink: 0;
+}
+.calendar-source .btn::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}

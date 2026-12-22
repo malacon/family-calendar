@@ -1,0 +1,3 @@
+# Keep selected Google Photos on the display
+
+Use the [Google Photos Picker](https://developers.google.com/photos/picker/guides/sessions) to let each person choose pictures for offline slideshow playback. A new selection can update those pictures without touching other album entries or originals, while continuous album access would require acceptance into the [Ambient API partner program](https://developers.google.com/photos/partner-program/overview). Keep the selected copies and their captions protected for this Windows user, separate from household backups, so moving a backup to another display requires a fresh selection.

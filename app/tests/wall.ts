@@ -1,3 +1,4 @@
+import { GoogleExample, sampleEvent, showSeededCalendar } from './google.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -13,6 +14,7 @@ import { button, nav, tap } from './windows/fixtures.ts';
 // timers, a separate household, a local album, normal restarts and touch wake.
 const cycles = Number(process.argv[2] || 12);
 assert.ok(Number.isInteger(cycles) && cycles > 0);
+const google = new GoogleExample();
 const root = await testFolder();
 const binary = path.join(root, 'Family Calendar.exe');
 const pictures = path.join(root, 'Data', 'Pictures');
@@ -42,20 +44,10 @@ try {
     doneOn: null,
     pinned: true,
   });
-  household.events.push({
-    id: 'daily',
-    title: 'Household schedule',
-    day: addDays(day, -2),
-    time: '17:00',
-    end: '17:30',
-    personId: null,
-    lastDay: null,
-    repeat: 'daily',
-    skip: [],
-    until: null,
-    location: '',
-    notes: '',
-  });
+  await google.start(root);
+  google.events[google.account] = Array.from({ length: 21 }, (_, i) =>
+    sampleEvent('Household schedule', addDays(day, i - 7), 17, 'abc' + i),
+  );
   for (const name of ['lake', 'peaks', 'forest']) {
     const photo = await readFile(path.resolve('assets', name + '.jpg'));
     const id = createHash('sha256').update(photo).digest('hex');
@@ -72,6 +64,8 @@ try {
     }
     const p = app.page;
     await button(p, 'Show menu').waitFor();
+    if (cycle === 1) await showSeededCalendar(p, 'Week');
+    await p.locator('.week-tag').first().waitFor();
     assert.equal(await p.locator('.week-tag').count(), 7);
     assert.equal(await p.locator('.demo-mark').count(), 0);
     const heading = await p.locator('h1').innerText();
@@ -134,5 +128,6 @@ try {
   );
 } finally {
   await app?.close();
+  await google.stop();
   await clearTestFolder(root);
 }

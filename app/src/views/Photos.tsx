@@ -1,3 +1,4 @@
+import { GooglePhotos } from './GooglePhotos.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../context.ts';
 import { clock, fmt } from '../domain/dates.ts';
@@ -13,14 +14,18 @@ const samples = [
 ];
 
 export function PhotoFrame({ idle, dismiss }: { idle: boolean; dismiss: () => void }) {
-  const { data, time, today, go, open, workspace, fullscreen, toggleFullscreen } = useApp();
+  const { album, data, time, today, go, open, workspace, fullscreen, toggleFullscreen } = useApp();
   const { showSamples, slideSeconds, use24h, fillPhotos } = data.preferences;
   const dialog = useRef<HTMLDialogElement>(null);
   const [paused, setPaused] = useState(false);
   const [current, setCurrent] = useState(0);
   const [broken, setBroken] = useState<string[]>([]);
-  const available = data.photos
-    .map((p) => ({ src: pictureUrl(p.id), caption: p.caption, alt: p.caption || 'Family photo' }))
+  const available = album
+    .map((p) => ({
+      src: pictureUrl(p.id, p.google),
+      caption: p.caption,
+      alt: p.caption || 'Family photo',
+    }))
     .filter((p) => !broken.includes(p.src));
   const slides =
     showSamples || !available.length
@@ -167,7 +172,13 @@ export function PhotoFrame({ idle, dismiss }: { idle: boolean; dismiss: () => vo
   );
 }
 
-function AlbumPicture({ photo, preview = false }: { photo: Photo; preview?: boolean }) {
+function AlbumPicture({
+  photo,
+  preview = false,
+}: {
+  photo: Photo & { google?: boolean };
+  preview?: boolean;
+}) {
   const [missing, setMissing] = useState(false);
   const className = preview ? 'picture-preview' : '';
   return missing ? (
@@ -175,7 +186,7 @@ function AlbumPicture({ photo, preview = false }: { photo: Photo; preview?: bool
   ) : (
     <img
       class={className}
-      src={pictureUrl(photo.id)}
+      src={pictureUrl(photo.id, photo.google)}
       alt={photo.caption || 'Family photo'}
       loading={preview ? 'eager' : 'lazy'}
       onError={() => setMissing(true)}
@@ -183,8 +194,8 @@ function AlbumPicture({ photo, preview = false }: { photo: Photo; preview?: bool
   );
 }
 
-function EditPhoto({ photo }: { photo: Photo }) {
-  const { open, close, change } = useApp();
+function EditPhoto({ photo }: { photo: Photo & { google?: boolean } }) {
+  const { open, close, change, task, google } = useApp();
   const [caption, setCaption] = useState(photo.caption);
   const remove = () =>
     open(
@@ -192,22 +203,43 @@ function EditPhoto({ photo }: { photo: Photo }) {
         title="Remove photo?"
         action="Remove"
         onConfirm={async () => {
+          if (photo.google) {
+            if (
+              await task(async () => {
+                await google.run({ action: 'removePhoto', key: photo.id });
+              })
+            )
+              close(2);
+            return;
+          }
           if (
             await change((d) => {
               d.photos = without(d.photos, photo.id);
-              if (!d.photos.length) d.preferences.showSamples = true;
+              if (!d.photos.length && !google.photos.length) d.preferences.showSamples = true;
             })
           )
             close(2);
         }}
       >
-        This removes the picture from the slideshow. Your original file stays where it is.
+        {photo.google
+          ? 'Remove the protected copy and caption from this PC. Your original in Google Photos stays where it is.'
+          : 'This removes the picture from the slideshow. Your original file stays where it is.'}
       </Confirm>,
     );
   return (
     <Modal
       title="Edit photo"
+      subtitle={photo.google ? 'Google Photos · These changes apply only to this display.' : undefined}
       onSave={async () => {
+        if (photo.google) {
+          if (
+            await task(async () => {
+              await google.run({ action: 'captionPhoto', key: photo.id, content: caption });
+            })
+          )
+            close();
+          return;
+        }
         if (
           await change((d) => {
             d.photos.find((p) => p.id === photo.id)!.caption = caption.trim();
@@ -224,7 +256,7 @@ function EditPhoto({ photo }: { photo: Photo }) {
 }
 
 export function Album() {
-  const { data, open, change, task, busy, setError, closeAll, go } = useApp();
+  const { album, workspace, open, change, task, busy, setError, closeAll, go, data } = useApp();
   const [status, setStatus] = useState('');
   const [skipped, setSkipped] = useState<{ name: string; reason: string }[]>([]);
   const [revision, refresh] = useState(0);
@@ -233,9 +265,9 @@ export function Album() {
     if (!files.length) return;
     setStatus('');
     setSkipped([]);
-    if (data.photos.length + files.length > maxPhotos)
-      return setError('Choose up to ' + (maxPhotos - data.photos.length) + ' more photos.');
-    const ids = new Set(data.photos.map((p) => p.id));
+    if (album.length + files.length > maxPhotos)
+      return setError('Choose up to ' + (maxPhotos - album.length) + ' more photos.');
+    const ids = new Set(album.map((p) => p.id));
     const additions: Photo[] = [];
     const unreadable: typeof skipped = [];
     let duplicates = 0;
@@ -299,7 +331,7 @@ export function Album() {
     <Modal
       title="Photo album"
       wide
-      subtitle={data.photos.length + ' of ' + maxPhotos + ' local photos'}
+      subtitle={album.length + ' of ' + maxPhotos + ' photos on this PC'}
       footer={
         <>
           <Button
@@ -313,10 +345,29 @@ export function Album() {
             Play slideshow
           </Button>
           <span class="push" />
+          {workspace === 'family' && (
+            <Button
+              kind="quiet"
+              disabled={busy}
+              onClick={() =>
+                open(
+                  <GooglePhotos
+                    report={(message) => {
+                      setStatus(message);
+                      setSkipped([]);
+                      refresh((n) => n + 1);
+                    }}
+                  />,
+                )
+              }
+            >
+              Google Photos
+            </Button>
+          )}
           <Button
             kind="primary"
             icon="plus"
-            disabled={busy || data.photos.length === maxPhotos}
+            disabled={busy || album.length >= maxPhotos}
             onClick={() => input.current?.click()}
           >
             Add photos
@@ -367,19 +418,20 @@ export function Album() {
         </Button>
       )}
       <div class="photo-list">
-        {data.photos.map((p) => (
+        {album.map((p) => (
           <button
             type="button"
             key={p.id}
             disabled={busy}
-            aria-label={'Edit ' + (p.caption || 'photo')}
+            aria-label={'Edit ' + (p.caption || (p.google ? 'Google photo' : 'photo'))}
             onClick={() => open(<EditPhoto photo={p} />)}
           >
             <AlbumPicture key={revision} photo={p} />
+            {p.google && <small class="photo-origin">Google Photos</small>}
           </button>
         ))}
       </div>
-      {!!data.photos.length && (
+      {!!album.length && (
         <Check
           checked={data.preferences.fillPhotos}
           disabled={busy}
@@ -393,8 +445,8 @@ export function Album() {
         </Check>
       )}
       <Check
-        checked={data.preferences.showSamples || !data.photos.length}
-        disabled={busy || !data.photos.length}
+        checked={data.preferences.showSamples || !album.length}
+        disabled={busy || !album.length}
         onChange={(value) =>
           change((d) => {
             d.preferences.showSamples = value;

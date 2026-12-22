@@ -1,0 +1,172 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+
+namespace WarmModern
+{
+    // Store only fields the dashboard shows or needs to edit an individual
+    // occurrence. Keep participant names, online meeting links and attachments out.
+    internal sealed class EventTime
+    {
+        public string date { get; set; }
+        public string dateTime { get; set; }
+    }
+
+    internal sealed class GoogleEvent
+    {
+        public string id { get; set; }
+        public string etag { get; set; }
+        public string summary { get; set; }
+        public string location { get; set; }
+        public string description { get; set; }
+        public EventTime start { get; set; }
+        public EventTime end { get; set; }
+        public string recurringEventId { get; set; }
+        public string eventType { get; set; }
+        public bool locked { get; set; }
+        public string status { get; set; }
+        public Participant organizer { get; set; }
+        public Participant[] attendees { get; set; }
+        public sealed class Participant
+        {
+            public bool self { get; set; }
+            public string responseStatus { get; set; }
+        }
+    }
+
+    internal sealed partial class GoogleService
+    {
+        const string EventFields = "id,etag,status,eventType,summary,location,description,start(date,dateTime),end(date,dateTime)," +
+            "locked,recurringEventId,organizer(self),attendees(self,responseStatus)";
+
+        sealed class EventsPage
+        {
+            public string nextPageToken { get; set; }
+            public string accessRole { get; set; }
+            public List<GoogleEvent> items { get; set; }
+        }
+
+        static string EventsEndpoint(CalendarSource calendar)
+        {
+            return CalendarApi + "calendars/" + Q(calendar.id) + "/events";
+        }
+
+        static bool ValidTimeRange(GoogleEvent item)
+        {
+            if (item.start == null || item.end == null) return false;
+            if (item.start.date != null || item.end.date != null)
+            {
+                DateTime start, end;
+                return item.start.dateTime == null && item.end.dateTime == null &&
+                    DateTime.TryParseExact(item.start.date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out start) &&
+                    DateTime.TryParseExact(item.end.date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out end) &&
+                    end > start;
+            }
+            DateTimeOffset first, last;
+            return GoogleInstant(item.start.dateTime, out first) && GoogleInstant(item.end.dateTime, out last) && last >= first;
+        }
+
+        static bool GoogleInstant(string value, out DateTimeOffset instant)
+        {
+            instant = default(DateTimeOffset);
+            return value != null && System.Text.RegularExpressions.Regex.IsMatch(value,
+                @"\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)\z") &&
+                DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out instant);
+        }
+
+        CalendarSource Download(CalendarSource source, string token, CancellationToken cancel)
+        {
+            DateTime today = DateTime.UtcNow.Date;
+#if TEST_BUILD
+            // Use the same interval as a test that advances the display clock.
+            string dayFile = Path.Combine(root, "google-test.day");
+            if (File.Exists(dayFile))
+                today = DateTime.ParseExact(File.ReadAllText(dayFile), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+#endif
+            string from = today.AddMonths(-12).AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            string until = today.AddMonths(18).AddDays(2).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            string url = EventsEndpoint(source) + "?singleEvents=true&showDeleted=false&orderBy=startTime&timeZone=UTC" +
+                "&maxResults=500&timeMin=" + from + "T00:00:00Z&timeMax=" + until + "T00:00:00Z" +
+                "&fields=" + Q("nextPageToken,accessRole,items(" + EventFields + ")");
+            string pageToken = null;
+            var pages = new HashSet<string>();
+            var events = new Dictionary<string,GoogleEvent>();
+            string role = source.role;
+            do
+            {
+                if (!pages.Add(pageToken) || pages.Count > 100)
+                    throw new GoogleFailure(0, "The calendar is too large to refresh completely.");
+                var page = Decode<EventsPage>(Send("GET", url + (pageToken == null ? "" : "&pageToken=" + Q(pageToken)),
+                    token, null, cancel));
+                if (page.items == null) throw new GoogleFailure(0, "Google returned an incomplete schedule.");
+                if (page.accessRole != null) role = page.accessRole;
+                if (role != "owner" && role != "writer" && role != "reader")
+                    throw new GoogleFailure(403, "You no longer have access to this calendar.");
+                foreach (var item in page.items)
+                {
+                    if (item == null) throw new GoogleFailure(0, "Google returned an incomplete event.");
+                    if (item.status == "cancelled" || (item.attendees != null &&
+                        item.attendees.Any(person => person.self && person.responseStatus == "declined"))) continue;
+                    if (String.IsNullOrWhiteSpace(item.id) || !ValidTimeRange(item))
+                        throw new GoogleFailure(0, "Google returned an incomplete event.");
+                    events[item.id] = item;
+                }
+                pageToken = page.nextPageToken;
+            } while (!String.IsNullOrEmpty(pageToken));
+
+            // Commit to the snapshot only after every page arrived.
+            source.events = events.Values.ToList();
+            if (source.labels != null)
+                foreach (var id in source.labels.Keys.Where(id => !events.ContainsKey(id)).ToArray())
+                    source.labels.Remove(id);
+            source.issue = null;
+            source.role = role;
+            source.lastSync = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+            if (!CanEdit(role)) source.allowEdits = false;
+            return source;
+        }
+
+        static bool CanEdit(string role) { return role == "owner" || role == "writer"; }
+
+        void LabelEvent(GoogleData data, GoogleCommand command)
+        {
+            var source = data.accounts.SelectMany(a => a.calendars).FirstOrDefault(c => c.key == command.sourceKey && c.selected);
+            if (source == null || source.events == null || !source.events.Any(e => e.id == command.eventId))
+                throw new InvalidDataException("This event is no longer on the display.");
+            if (source.labels == null) source.labels = new Dictionary<string, string[]>();
+            if (command.memberIds == null) source.labels.Remove(command.eventId);
+            else
+            {
+                if (command.memberIds.Length > 12 || command.memberIds.Any(id => !System.Text.RegularExpressions.Regex.IsMatch(id ?? "", @"\A[A-Za-z0-9_-]{1,64}\z")))
+                    throw new InvalidDataException("Choose a family member.");
+                source.labels[command.eventId] = command.memberIds.Distinct().ToArray();
+            }
+            Save(data);
+        }
+
+        static void Reassign(CalendarSource source, string from, string to)
+        {
+            if (source.personId == from) source.personId = to;
+            if (source.labels != null)
+                foreach (var id in source.labels.Keys.ToArray())
+                    source.labels[id] = source.labels[id].Select(person => person == from ? to : person).Distinct().ToArray();
+        }
+
+        void Show(GoogleData data, GoogleCommand command, CancellationToken cancel)
+        {
+            var account = data.accounts.FirstOrDefault(a => a.calendars.Any(c => c.key == command.key));
+            if (account == null) throw new InvalidDataException("Choose a connected Google calendar.");
+            var source = account.calendars.First(c => c.key == command.key);
+            if (data.accounts.SelectMany(a => a.calendars).Any(c => c.id == source.id && c.key != source.key && c.selected))
+                throw new InvalidDataException("This calendar is already shown.");
+            source.allowEdits = command.editable && account.editAccess && CanEdit(source.role);
+            source.personId = command.personId;
+            if (!source.selected) Authorized(data, account, cancel, token => Download(source, token, cancel));
+            source.selected = true;
+            Save(data);
+        }
+    }
+}

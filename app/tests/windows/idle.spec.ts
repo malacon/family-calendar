@@ -22,10 +22,11 @@ test('two real idle minutes, slideshow advance, single wake tap and edit protect
   await expect(p.getByRole('checkbox', { name: /Unload dishwasher/ })).not.toBeChecked();
   await tap(p, x, y);
   await expect(p.locator('.home-chores')).toContainText('2 of 3 done');
-  await button(p, 'Event').click();
-  await field(p, 'Event name').fill('Keep this draft');
+  await nav(p, 'Lists');
+  await button(p, 'List').click();
+  await field(p, 'List name').fill('Keep this draft');
   await p.waitForTimeout(125_000);
-  await expect(field(p, 'Event name')).toHaveValue('Keep this draft');
+  await expect(field(p, 'List name')).toHaveValue('Keep this draft');
   await expect(frame).toHaveCount(0);
   await action(p, 'Cancel').click();
 });
@@ -77,15 +78,16 @@ test('a closed mealtime menu and a focused checklist item allow idle photos', as
   await expect(checkbox).not.toBeChecked();
 });
 
-test('an unfinished event resists idle for an hour and the timer restarts on cancel', async ({
+test('an unfinished list resists idle for an hour and the timer restarts on cancel', async ({
   calendar,
 }) => {
   const p = calendar.page;
   await freeze(p);
-  await button(p, 'Event').click();
-  await field(p, 'Event name').fill('In progress');
+  await nav(p, 'Lists');
+  await button(p, 'List').click();
+  await field(p, 'List name').fill('In progress');
   await p.clock.fastForward(3600_000);
-  await expect(field(p, 'Event name')).toHaveValue('In progress');
+  await expect(field(p, 'List name')).toHaveValue('In progress');
   await action(p, 'Cancel').click();
   // Let Preact run the after-paint effect that starts the new inactivity timer.
   await p.clock.runFor(100);

@@ -80,9 +80,9 @@ test('a full house can reach the next event, final family member, last chore and
   await p.locator('.month-cell[aria-current=date]').click();
   await expect(top(p).locator('.event-row')).toHaveCount(27);
   await top(p).locator('.event-row').last().click();
-  await action(p, 'Just this event').click();
-  await expect(top(p).getByLabel('Event name')).toHaveValue(d.events[26].title);
-  await action(p, 'Cancel').click();
+  await expect(top(p)).toHaveAccessibleName(d.events[26].title);
+  await expect(top(p)).toContainText('View only');
+  await action(p, 'Close').click();
   await action(p, 'Close').click();
   await nav(p, 'Lists');
   await p.getByRole('checkbox', { name: /number 59 / }).check();

@@ -33,7 +33,6 @@ test('a tall photo fits the landscape frame, and a crop preference survives rest
   await expect(top(p).locator('.slide')).toHaveCSS('object-fit', 'contain');
   await expect(top(p).locator('.slide-mat')).toBeVisible();
   await expect(action(p, 'Next photo')).toHaveCount(0);
-  await action(p, 'Full screen').click();
   await expect(action(p, 'Exit full screen')).toBeVisible();
   await p.keyboard.press('F11');
   await expect(action(p, 'Full screen')).toBeVisible();
@@ -119,7 +118,7 @@ test('a damaged photo is skipped and can be removed without getting stuck', asyn
   await action(p, 'Edit photo').click();
   await action(p, 'Delete').click();
   await action(p, 'Remove').click();
-  await expect(top(p)).toContainText('0 of 100 local photos');
+  await expect(top(p)).toContainText('0 of 100 photos on this PC');
   await action(p, 'Play slideshow').click();
   await expect(top(p).locator('.slide')).toHaveAttribute('src', /assets\/lake/);
   await expect(top(p).getByText('Some photos are unavailable')).toHaveCount(0);

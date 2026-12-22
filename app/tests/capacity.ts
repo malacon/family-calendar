@@ -98,13 +98,15 @@ try {
   p.setDefaultTimeout(60000);
   await p.getByRole('navigation').waitFor();
   log('Opened household');
-  await nav(p, 'Calendar');
-  await button(p, 'Find an event').click();
+  await button(p, 'Settings').click();
+  await top(p)
+    .getByRole('button', { name: /Earlier on this PC/ })
+    .click();
   await field(p, 'Search all events').fill('Appointment 4499');
   await top(p).getByText('Appointment 4499', { exact: true }).waitFor();
   await action(p, 'Close').click();
-  await nav(p, 'Home');
-  log('Found the last appointment');
+  await action(p, 'Close').click();
+  log('Found the last archived appointment');
   const saveStart = Date.now();
   await p.getByRole('checkbox', { name: /Water the plants/ }).check();
   await p.locator('.home-chores').getByText('1 of 1 done').waitFor();

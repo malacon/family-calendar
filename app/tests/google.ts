@@ -1,0 +1,447 @@
+import { createHash } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
+import { createServer, type IncomingMessage } from 'node:http';
+import { once } from 'node:events';
+import path from 'node:path';
+import { expect, type Page } from '@playwright/test';
+import { test as windows, action, button, household, top } from './windows/fixtures.ts';
+
+export const client = {
+  installed: {
+    client_id: '1234567890-fake123.apps.googleusercontent.com',
+    client_secret: 'TEST-ONLY-NATIVE-SECRET',
+    redirect_uris: ['http://localhost'],
+    auth_uri: 'https://not-google.invalid/',
+    token_uri: 'https://not-google.invalid/',
+  },
+};
+
+export type GoogleRequest = {
+  url: URL;
+  method: string;
+  headers: IncomingMessage['headers'];
+  body: string;
+};
+export type GoogleResponse = { status?: number; data?: unknown };
+const scope = 'https://www.googleapis.com/auth/';
+
+// The isolated TEST_BUILD translates Google HTTPS requests to this loopback
+// server. Native browser redirects, PKCE, consent and API requests otherwise
+// follow the same code paths. All accounts and answers here are fictional.
+export class GoogleExample {
+  events: Record<string, SampleEvent[]> = {};
+  failPage: Record<string, number> = {};
+  expandedSeries: SampleEvent[] = [];
+  failWrite = 0;
+  holdRefresh?: Promise<void>;
+  holdWrite?: Promise<void>;
+  holdForest?: Promise<void>;
+  listFailure: GoogleResponse | undefined;
+  revoke = false;
+  incomplete: 'calendar' | 'time' | undefined;
+  signIn: 'approve' | 'deny' | 'wait' | 'wrong-state' = 'approve';
+  expired = 0;
+  personalRole: 'owner' | 'reader' | 'writer' = 'owner';
+  photoNames = ['lake', 'video', 'forest', 'lake'];
+  pickCount = 0;
+  completedPick = false;
+  account = 'alex@example.test';
+  scopes = '';
+  requests: GoogleRequest[] = [];
+  private failures: string[] = [];
+  private grant?: URLSearchParams;
+  private accountScopes = new Map<string, string>();
+  private server = createServer(async (req, res) => {
+    try {
+      const data: Buffer[] = [];
+      for await (const chunk of req) data.push(chunk);
+      const request: GoogleRequest = {
+        url: new URL('https:/' + req.url!),
+        method: req.method!,
+        headers: req.headers,
+        body: Buffer.concat(data).toString(),
+      };
+      this.requests.push(request);
+      const result = await this.answer(request);
+      if (!result)
+        throw Error(
+          'Unexpected Google request ' +
+            request.method +
+            ' ' +
+            request.url.origin +
+            request.url.pathname,
+        );
+      if (Buffer.isBuffer(result.data)) {
+        res.writeHead(200, { 'Content-Type': 'image/jpeg' });
+        res.end(result.data);
+        return;
+      }
+      res.writeHead(result.status ?? 200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(result.data ?? {}));
+    } catch (e) {
+      this.failures.push(String(e));
+      res.writeHead(500);
+      res.end('{}');
+    }
+  });
+
+  // Playwright controls the display clock. Fixed-date scenarios also need
+  // the native Google request to cover the same dates on future test runs.
+  private folder!: string;
+  private syncDay?: string;
+  async setSyncDay(day: string) {
+    this.syncDay = day;
+    await writeFile(path.join(this.folder, 'google-test.day'), day);
+  }
+
+  async start(folder: string) {
+    this.folder = folder;
+    this.server.listen(0, '127.0.0.1');
+    await once(this.server, 'listening');
+    const port = (this.server.address() as { port: number }).port;
+    await writeFile(path.join(folder, 'google-test.port'), String(port));
+    await writeFile(path.join(folder, 'google-client.json'), JSON.stringify(client));
+  }
+  async stop() {
+    this.server.closeAllConnections();
+    await new Promise<void>((resolve) => this.server.close(() => resolve()));
+    expect(this.failures).toEqual([]);
+  }
+
+  async answer({ url, headers, method, body }: GoogleRequest): Promise<GoogleResponse | undefined> {
+    const route = url.host + url.pathname;
+    if (url.host === 'console.cloud.google.com' || url.host === 'myaccount.google.com') {
+      expect(headers.authorization).toBeUndefined();
+      expect(method).toBe('GET');
+      expect(url.search).toBe('');
+      return {};
+    }
+    if (route === 'accounts.google.com/o/oauth2/v2/auth') {
+      const query = url.searchParams;
+      expect(query.get('client_id')).toBe(client.installed.client_id);
+      expect(query.get('response_type')).toBe('code');
+      expect(query.get('code_challenge_method')).toBe('S256');
+      expect(query.get('state')!.length).toBeGreaterThan(30);
+      expect(query.get('redirect_uri')).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
+      expect(query.get('access_type')).toBe(query.get('scope') === photosScope ? 'online' : 'offline');
+      this.grant = query;
+      this.scopes = query.get('scope')!;
+      const redirect = new URL(query.get('redirect_uri')!);
+      redirect.searchParams.set('state', query.get('state')!);
+      if (this.signIn === 'wait') return {};
+      if (this.signIn === 'wrong-state') {
+        const altered = new URL(redirect);
+        altered.searchParams.set('state', 'unrelated-tab');
+        altered.searchParams.set('code', 'wrong-code');
+        expect((await fetch(altered)).status).toBe(400);
+      }
+      if (this.signIn === 'deny') redirect.searchParams.set('error', 'access_denied');
+      else redirect.searchParams.set('code', '4/test+code=');
+      const response = await fetch(redirect);
+      expect(response.ok).toBeTruthy();
+      return {};
+    }
+    if (route === 'oauth2.googleapis.com/token') {
+      expect(method).toBe('POST');
+      const form = new URLSearchParams(body);
+      expect(form.get('client_id')).toBe(client.installed.client_id);
+      expect(form.get('client_secret')).toBe(client.installed.client_secret);
+      if (form.get('grant_type') === 'refresh_token') {
+        if (this.revoke) return { status: 400, data: { error: 'invalid_grant' } };
+        const id = form.get('refresh_token')?.replace(/^fake-refresh-/, '');
+        const granted = id && this.accountScopes.get(id);
+        if (!granted) return { status: 400, data: { error: 'invalid_grant' } };
+        return {
+          data: {
+            access_token: 'fake-access-' + id,
+            token_type: 'Bearer',
+            expires_in: 3600,
+            scope: granted,
+          },
+        };
+      }
+      expect(form.get('grant_type')).toBe('authorization_code');
+      expect(form.get('code')).toBe('4/test+code=');
+      expect(form.get('redirect_uri')).toBe(this.grant!.get('redirect_uri'));
+      expect(createHash('sha256').update(form.get('code_verifier')!).digest('base64url')).toBe(
+        this.grant!.get('code_challenge'),
+      );
+      if (this.scopes !== photosScope) this.accountScopes.set(this.account, this.scopes);
+      return {
+        data: {
+          access_token: 'fake-access-' + this.account,
+          expires_in: 3599,
+          refresh_token: this.scopes === photosScope ? undefined : 'fake-refresh-' + this.account,
+          token_type: 'Bearer',
+          scope: this.scopes,
+        },
+      };
+    }
+    if (route === 'photos.google.com/picker/selection') {
+      expect(headers.authorization).toBeUndefined();
+      this.completedPick = true;
+      return {};
+    }
+    if (url.host === 'photospicker.googleapis.com' || url.host === 'lh3.googleusercontent.com') {
+      expect(headers.authorization).toBe('Bearer fake-access-' + this.account);
+      const id = 'pick-id';
+      if (route === 'photospicker.googleapis.com/v1/sessions' && method === 'POST') {
+        this.pickCount++;
+        this.completedPick = false;
+        expect(Number(JSON.parse(body).pickingConfig.maxItemCount)).toBeLessThanOrEqual(100);
+        return {
+          data: {
+            id,
+            pickerUri: 'https://photos.google.com/picker/selection',
+            pollingConfig: { pollInterval: '0.25s', timeoutIn: '30s' },
+          },
+        };
+      }
+      if (route === 'photospicker.googleapis.com/v1/sessions/pick-id') {
+        if (method === 'DELETE') return { data: {} };
+        expect(method).toBe('GET');
+        return {
+          data: {
+            id,
+            mediaItemsSet: this.completedPick,
+            pollingConfig: { pollInterval: '0.25s', timeoutIn: '25s' },
+          },
+        };
+      }
+      if (route === 'photospicker.googleapis.com/v1/mediaItems') {
+        expect(url.searchParams.get('sessionId')).toBe(id);
+        const items = this.photoNames.map((n, i) => ({
+          id: 'item' + i,
+          type: n === 'video' ? 'VIDEO' : 'PHOTO',
+          mediaFile: {
+            baseUrl: 'https://lh3.googleusercontent.com/' + n,
+            mimeType: n === 'video' ? 'video/mp4' : 'image/jpeg',
+            filename: 'personal-original.jpg',
+          },
+        }));
+        return {
+          data:
+            url.searchParams.get('pageToken') === 'next+photos'
+              ? { mediaItems: items.slice(1) }
+              : {
+                  mediaItems: items.slice(0, 1),
+                  nextPageToken: items.length > 1 ? 'next+photos' : undefined,
+                },
+        };
+      }
+      if (route === 'lh3.googleusercontent.com/unavailable=w2300-h2300') return { status: 503 };
+      const media = route.match(/^lh3\.googleusercontent\.com\/(lake|forest|peaks)=w2300-h2300$/);
+      if (media?.[1] === 'forest') await this.holdForest;
+      if (media) return { data: await readFile('assets/' + media[1] + '.jpg') };
+    }
+    if (url.host === 'www.googleapis.com' && this.expired > 0) {
+      this.expired--;
+      return {
+        status: 401,
+        data: { error: { code: 401, errors: [{ reason: 'authError', domain: 'global' }] } },
+      };
+    }
+    const identity = headers.authorization?.replace(/^Bearer fake-access-/, '');
+    if (route === 'www.googleapis.com/calendar/v3/users/me/calendarList') {
+      expect(method).toBe('GET');
+      expect(identity).toMatch(/@example\.test$/);
+      await this.holdRefresh;
+      if (this.listFailure) return this.listFailure;
+      return {
+        data:
+          url.searchParams.get('pageToken') === 'second/page'
+            ? {
+                items: [
+                  {
+                    id: 'school@group.calendar.google.com',
+                    summary: 'School calendar',
+                    accessRole: 'reader',
+                  },
+                ],
+              }
+            : {
+                items: [
+                  {
+                    id: this.incomplete === 'calendar' ? undefined : identity,
+                    summary: 'Personal',
+                    summaryOverride:
+                      identity === 'alex@example.test' ? 'Alex’s calendar' : 'Devon’s calendar',
+                    primary: true,
+                    accessRole: this.personalRole,
+                  },
+                ],
+                nextPageToken: 'second/page',
+              },
+      };
+    }
+    const instance = route.match(
+      /^www\.googleapis\.com\/calendar\/v3\/calendars\/([^/]+)\/events\/([^/]+)$/,
+    );
+    if (instance) {
+      const id = decodeURIComponent(instance[1]);
+      expect(identity).toBe(id);
+      const entries = this.events[id];
+      const index = entries.findIndex((e) => e.id === decodeURIComponent(instance[2]));
+      const event = entries[index];
+      if (!event) return { status: 404 };
+      if (headers['if-match'] !== event.etag) return { status: 412 };
+      if (method === 'DELETE') {
+        entries.splice(index, 1);
+        return { status: 204 };
+      }
+      if (method === 'PATCH') {
+        const changed = { ...event, ...JSON.parse(body), etag: '"7702"' };
+        entries[index] = changed;
+        return { data: changed };
+      }
+    }
+    const eventPath = route.match(/^www\.googleapis\.com\/calendar\/v3\/calendars\/([^/]+)\/events$/);
+    if (eventPath) {
+      const id = decodeURIComponent(eventPath[1]);
+      const school = id === 'school@group.calendar.google.com';
+      if (!school) expect(identity).toBe(id);
+      if (method === 'POST') {
+        if (school) return { status: 403 };
+        await this.holdWrite;
+        if (this.failWrite) return { status: this.failWrite };
+        const created = {
+          ...JSON.parse(body),
+          etag: '"1001"',
+          status: 'confirmed',
+          eventType: 'default',
+          organizer: { self: true },
+        };
+        if (this.events[id]?.some((e) => e.id === created.id)) return { status: 409 };
+        if (created.recurrence)
+          (this.events[id] ??= []).push(
+            ...this.expandedSeries.map((e) => ({ ...e, recurringEventId: created.id })),
+          );
+        else (this.events[id] ??= []).push(created);
+        return { data: created };
+      }
+      expect(method).toBe('GET');
+      expect(url.searchParams.get('singleEvents')).toBe('true');
+      expect(url.searchParams.get('orderBy')).toBe('startTime');
+      const from = Date.parse(url.searchParams.get('timeMin')!);
+      const until = Date.parse(url.searchParams.get('timeMax')!);
+      const today = this.syncDay ? Date.parse(this.syncDay) : Date.now();
+      expect(from).toBeLessThan(today);
+      expect(until).toBeGreaterThan(today);
+      const items = (this.events[id] ?? []).filter(
+        (event) =>
+          Date.parse(event.end.dateTime ?? event.end.date!) > from &&
+          Date.parse(event.start.dateTime ?? event.start.date!) < until,
+      );
+      const token = url.searchParams.get('pageToken');
+      if (token && this.failPage[id]) return { status: this.failPage[id] };
+      const page = token ? items.slice(1) : items.slice(0, 1);
+      return {
+        data: {
+          accessRole: school ? 'reader' : this.personalRole,
+          items:
+            this.incomplete === 'time' ? page.map((event) => ({ ...event, start: {}, end: {} })) : page,
+          nextPageToken: items.length > 1 && !token ? 'more+events=' : undefined,
+        },
+      };
+    }
+  }
+}
+
+export type SampleEvent = {
+  id: string;
+  etag: string;
+  summary: string;
+  status: string;
+  eventType: string;
+  organizer: { self: boolean };
+  start: { date?: string; dateTime?: string };
+  end: { date?: string; dateTime?: string };
+  location?: string;
+  description?: string;
+  locked?: boolean;
+  recurringEventId?: string;
+  attendees?: { self?: boolean; responseStatus?: string }[];
+};
+
+export function sampleEvent(summary: string, day: string, hour?: number, id = 'abc123'): SampleEvent {
+  const startDate = new Date(day + 'T00:00:00');
+  const tomorrow = new Date(startDate);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const endDay = [
+    tomorrow.getFullYear(),
+    String(tomorrow.getMonth() + 1).padStart(2, '0'),
+    String(tomorrow.getDate()).padStart(2, '0'),
+  ].join('-');
+  const instant = (h: number) => {
+    const time = new Date(startDate);
+    time.setMinutes(Math.round(h * 60));
+    return time.toISOString();
+  };
+  return {
+    id,
+    etag: '"7701"',
+    summary,
+    status: 'confirmed',
+    eventType: 'default',
+    organizer: { self: true },
+    start: hour === undefined ? { date: day } : { dateTime: instant(hour) },
+    end: hour === undefined ? { date: endDay } : { dateTime: instant(hour + 1) },
+  };
+}
+
+export const test = windows.extend<{ google: GoogleExample }>({
+  google: async ({ folder }, use) => {
+    const sample = new GoogleExample();
+    await sample.start(folder);
+    try {
+      await use(sample);
+    } finally {
+      await sample.stop();
+    }
+  },
+});
+
+export async function configure(p: Page) {
+  await household(p);
+  await button(p, 'Connect Google Calendar').click();
+  await action(p, 'Choose client file').click();
+  await expect(action(p, 'Connect a Google account')).toBeEnabled();
+}
+
+export const photosScope = scope + 'photospicker.mediaitems.readonly';
+export const calendarScopes = [scope + 'calendar.calendarlist.readonly', scope + 'calendar.events'];
+
+export async function showCalendar(p: Page, name: string, person = 'Everyone') {
+  await action(p, 'Add ' + name).click();
+  await top(p).getByLabel('Show events for', { exact: true }).selectOption({ label: person });
+  await action(p, 'Show calendar').click();
+  await expect(top(p)).toHaveAccessibleName('Google calendars');
+}
+
+export async function connectCalendar(p: Page) {
+  await configure(p);
+  await action(p, 'Connect a Google account').click();
+  await showCalendar(p, 'Alex’s calendar', 'Alex');
+  await action(p, 'Close').click();
+}
+
+export const connectedTest = test.extend<{ connected: void }>({
+  connected: [
+    async ({ calendar, google }, use) => {
+      // Start the Google boundary before the app opens the native client file.
+      expect(google.requests).toHaveLength(0);
+      await connectCalendar(calendar.page);
+      await use();
+    },
+    { auto: true },
+  ],
+});
+
+export async function showSeededCalendar(p: Page, opening: 'Home' | 'Week') {
+  if (opening === 'Home') await button(p, 'Connect Google Calendar').click();
+  else await p.getByRole('button', { name: /Google calendars/ }).click();
+  await action(p, 'Choose client file').click();
+  await action(p, 'Connect a Google account').click();
+  await showCalendar(p, 'Alex’s calendar');
+  await action(p, 'Close').click();
+}

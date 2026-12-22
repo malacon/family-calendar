@@ -1,12 +1,19 @@
 import { useRef, useState } from 'preact/hooks';
 import { useApp } from '../context.ts';
-import { clock, fmt } from '../domain/dates.ts';
+import { fmt } from '../domain/dates.ts';
 import { colors, newId, palette, put, without, type Chore, type Member } from '../domain/model.ts';
-import { currentOrNext, due, eventsOn, removeMember, toggleChore } from '../domain/planner.ts';
+import {
+  currentOrNext,
+  due,
+  eventsOn,
+  forMember,
+  removeMember,
+  toggleChore,
+} from '../domain/planner.ts';
 import { Button, Check, Choice, Confirm, Empty, FormActions, Header, Modal, TextField } from '../ui.tsx';
 import { DayField } from './Pickers.tsx';
 import { Icon } from '../icons.tsx';
-import { EditEvent } from './Events.tsx';
+import { EventDetails, eventTime } from './Events.tsx';
 
 const choreChoices = [
   { value: 'once', name: 'Once' },
@@ -174,13 +181,24 @@ function AllChores() {
 }
 
 export function MemberEditor({ person }: { person?: Member }) {
-  const { data, open, close, change, setError } = useApp();
+  const { data, open, close, change, setError, workspace } = useApp();
   const [name, setName] = useState(person?.name ?? '');
+  const [otherNames, setOtherNames] = useState(person?.aliases?.join(', ') ?? '');
   const [color, setColor] = useState(
     person?.color ?? colors.find((c) => !data.members.some((m) => m.color === c)) ?? colors[0],
   );
   const save = async () => {
     if (!name.trim()) return setError('Enter a name.');
+    const aliases = [
+      ...new Set(
+        otherNames
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ),
+    ];
+    if (aliases.length > 8 || aliases.some((alias) => alias.length > 32))
+      return setError('Use up to eight other names, each at most 32 characters.');
     if (
       data.members.some((p) => p.id !== person?.id && p.name.toLowerCase() === name.trim().toLowerCase())
     ) {
@@ -188,7 +206,13 @@ export function MemberEditor({ person }: { person?: Member }) {
     }
     if (
       await change(
-        (d) => put(d.members, { id: person?.id ?? newId(), name: name.trim(), color }),
+        (d) =>
+          put(d.members, {
+            id: person?.id ?? newId(),
+            name: name.trim(),
+            color,
+            ...(aliases.length ? { aliases } : {}),
+          }),
         person ? 'Member updated' : 'Member added',
       )
     )
@@ -208,6 +232,18 @@ export function MemberEditor({ person }: { person?: Member }) {
       }
     >
       <TextField label="Name" required value={name} maxLength={32} onValue={setName} />
+      {workspace === 'family' && (
+        <div>
+          <TextField
+            label="Other names (optional)"
+            value={otherNames}
+            onValue={setOtherNames}
+            maxLength={270}
+            placeholder="Mom, Mama"
+          />
+          <small>Names to recognize in Google event titles. Separate them with commas.</small>
+        </div>
+      )}
       <div role="group" aria-label="Calendar color" class="swatches">
         {colors.map((tone) => (
           <button
@@ -228,7 +264,11 @@ export function MemberEditor({ person }: { person?: Member }) {
 }
 
 function Reassign({ person }: { person: Member }) {
-  const { data, close, change } = useApp();
+  const { data, close, change, google, task, notify, setError } = useApp();
+  const connected = google.sources.some(
+    (s) =>
+      s.personId === person.id || Object.values(s.labels ?? {}).some((ids) => ids.includes(person.id)),
+  );
   const choices = data.members
     .filter((p) => p.id !== person.id)
     .map((p) => ({ value: p.id, name: p.name }));
@@ -238,15 +278,32 @@ function Reassign({ person }: { person: Member }) {
       title={'Remove ' + person.name + '?'}
       action="Remove member"
       onConfirm={async () => {
-        if (await change((d) => removeMember(d, person.id, recipient), 'Member removed')) close(2);
+        if (!(await change((d) => removeMember(d, person.id, recipient)))) return;
+        const transferred =
+          !connected ||
+          (await task(async () => {
+            await google.run({ action: 'reassign', key: person.id, personId: recipient });
+          }));
+        close(2);
+        if (transferred) notify('Member removed');
+        else
+          setError(
+            'Member removed, but the calendar labels could not be transferred. Check calendar defaults and individual event labels.',
+          );
       }}
     >
       <Choice
-        label="Move their events and chores to"
+        label="Show their events and chores under"
         value={recipient}
         choices={choices}
         onValue={setRecipient}
       />
+      {!!google.sources.length && (
+        <p>
+          Calendar defaults and manual labels transfer to the chosen person. Titles will be matched again
+          using the remaining family names. Google calendars and guests stay unchanged.
+        </p>
+      )}
     </Confirm>
   );
 }
@@ -288,12 +345,12 @@ export function People() {
 }
 
 function FamilyCard({ person }: { person: Member }) {
-  const { data, today, open, time, go } = useApp();
+  const { schedule: data, today, open, time, go } = useApp();
   const chores = data.chores.filter((c) => c.personId === person.id && due(c, today));
   const done = chores.filter((c) => c.doneOn === today).length;
-  const appointments = eventsOn(data, today).filter((e) => e.personId === person.id);
+  const appointments = eventsOn(data, today).filter((e) => forMember(e, person.id));
   const event =
-    currentOrNext(appointments, time) ?? appointments.find((e) => !e.time) ?? appointments.at(-1);
+    currentOrNext(appointments, time, today) ?? appointments.find((e) => !e.time) ?? appointments.at(-1);
   return (
     <section class="panel person" aria-label={person.name} style={{ '--member': palette[person.color] }}>
       <button
@@ -333,13 +390,11 @@ function FamilyCard({ person }: { person: Member }) {
         class="note"
         onClick={() =>
           event
-            ? open(<EditEvent event={event} day={today} />)
+            ? open(<EventDetails event={event} day={today} />)
             : go('Calendar', { day: today, mode: 'Agenda' })
         }
       >
-        <strong>
-          {event ? (event.time ? clock(event.time, data.preferences.use24h) : 'All day') : 'Today'}
-        </strong>
+        <strong>{event ? eventTime(event, data.preferences.use24h, today) : 'Today'}</strong>
         <span class="cut">{event?.title ?? 'No personal events'}</span>
       </button>
     </section>

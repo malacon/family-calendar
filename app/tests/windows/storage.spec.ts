@@ -12,17 +12,18 @@ test('a blocked write keeps the draft and the original file, then recovers on re
   const before = await readFile(file, 'utf8');
   const blocker = path.join(folder, 'Data', 'Recovery', 'demo-previous.json');
   await mkdir(blocker);
-  await button(p, 'Event').click();
-  await field(p, 'Event name').fill('Recover this event');
-  await action(p, 'Add event').click();
+  await nav(p, 'Lists');
+  await button(p, 'List').click();
+  await field(p, 'List name').fill('Recover this list');
+  await action(p, 'Create list').click();
   await expect(top(p).getByRole('alert')).toBeVisible();
-  await expect(field(p, 'Event name')).toHaveValue('Recover this event');
+  await expect(field(p, 'List name')).toHaveValue('Recover this list');
   expect(await readFile(file, 'utf8')).toBe(before);
   await rmdir(blocker);
-  await action(p, 'Add event').click();
+  await action(p, 'Create list').click();
   await expect(p.locator('dialog')).toHaveCount(0);
   const restored = parseCalendar(await readFile(file, 'utf8'));
-  expect(restored.events.filter((e) => e.title === 'Recover this event')).toHaveLength(1);
+  expect(restored.lists.filter((e) => e.name === 'Recover this list')).toHaveLength(1);
   expect(await readFile(blocker, 'utf8')).toBe(before);
   expect((await readdir(path.dirname(file))).some((name) => name.endsWith('.tmp'))).toBe(false);
 });
@@ -33,10 +34,12 @@ test('a damaged calendar never silently reseeds and can recover from the last go
 }) => {
   let p = calendar.page;
   const file = path.join(folder, 'Data', 'demo.json');
-  await button(p, 'Event').click();
-  await field(p, 'Event name').fill('Keep this appointment');
-  await action(p, 'Add event').click();
+  await nav(p, 'Lists');
+  await button(p, 'List').click();
+  await field(p, 'List name').fill('Keep this list');
+  await action(p, 'Create list').click();
   await expect(p.locator('dialog')).toHaveCount(0);
+  await nav(p, 'Home');
   await p.getByRole('checkbox', { name: /Unload dishwasher/ }).click();
   await expect(p.locator('.home-chores')).toContainText('2 of 3 done');
   await writeFile(file, '{"broken data":"');
@@ -47,7 +50,7 @@ test('a damaged calendar never silently reseeds and can recover from the last go
   await button(p, 'Replace with this copy').click();
   await expect(p.getByRole('navigation')).toBeVisible();
   const restored = parseCalendar(await readFile(file, 'utf8'));
-  expect(restored.events.some((e) => e.title === 'Keep this appointment')).toBe(true);
+  expect(restored.lists.some((e) => e.name === 'Keep this list')).toBe(true);
 });
 
 test('daily history keeps seven snapshots, plus the immediately previous save', async ({
@@ -114,10 +117,12 @@ test('export and restore a local album with its source calendar, caption and pho
   const photo = path.join(folder, 'Data', 'Pictures', before.photos[0].id + '.jpg');
   const bytes = await readFile(photo);
   await rename(photo, path.join(folder, 'removed.jpg'));
-  await button(p, 'Event').click();
-  await field(p, 'Event name').fill('Added after export');
-  await action(p, 'Add event').click();
-  await expect(p.locator('.event-rows')).toContainText('Added after export');
+  await nav(p, 'Lists');
+  await button(p, 'List').click();
+  await field(p, 'List name').fill('Added after export');
+  await action(p, 'Create list').click();
+  await expect(p.getByText('Added after export').first()).toBeVisible();
+  await nav(p, 'Home');
   await button(p, 'Settings').click();
   await top(p).getByText('Backup & recovery').click();
   await action(p, 'Restore file').click();
@@ -155,9 +160,11 @@ test('a fresh PC can restore a household directly, without placing it in Demo', 
 }) => {
   let p = calendar.page;
   await household(p, 'Orchard House');
-  await button(p, 'Event').click();
-  await field(p, 'Event name').fill('Welcome home');
-  await action(p, 'Add event').click();
+  await nav(p, 'Lists');
+  await button(p, 'List').click();
+  await field(p, 'List name').fill('Welcome home');
+  await action(p, 'Create list').click();
+  await nav(p, 'Home');
   await button(p, 'Settings').click();
   await top(p).getByText('Backup & recovery').click();
   await action(p, 'Save backup').click();
@@ -179,7 +186,8 @@ test('a fresh PC can restore a household directly, without placing it in Demo', 
   await action(p, 'Restore a household backup').click();
   await action(p, 'Restore').click();
   await expect(p.locator('.home-heading')).toContainText('Orchard House');
-  await expect(p.locator('.event-rows')).toContainText('Welcome home');
+  await nav(p, 'Lists');
+  await expect(p.getByText('Welcome home').first()).toBeVisible();
   expect(await readFile(path.join(folder, 'Data', 'family.json'), 'utf8')).toEqual(
     await readFile(path.join(folder, 'old-profile', 'family.json'), 'utf8'),
   );
@@ -192,10 +200,11 @@ test('a broken profile selector and a missing calendar with only a daily copy bo
 }) => {
   let p = calendar.page;
   await household(p, 'Juniper');
-  await button(p, 'Event').click();
-  await field(p, 'Event name').fill('Household event');
-  await action(p, 'Add event').click();
-  await expect(p.locator('.event-rows')).toContainText('Household event');
+  await nav(p, 'Lists');
+  await button(p, 'List').click();
+  await field(p, 'List name').fill('Household list');
+  await action(p, 'Create list').click();
+  await expect(p.getByText('Household list').first()).toBeVisible();
   const data = path.join(folder, 'Data');
   await writeFile(path.join(data, 'active.txt'), 'lost preference');
   p = await calendar.restart();

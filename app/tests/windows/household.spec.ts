@@ -1,4 +1,6 @@
-import { test, expect, button, action, field, freeze, household, nav, tap, top } from './fixtures.ts';
+import { test, sampleEvent, showCalendar, connectCalendar } from '../google.ts';
+import { dateKey } from '../../src/domain/dates.ts';
+import { expect, button, action, field, freeze, household, nav, tap, top } from './fixtures.ts';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseCalendar } from '../../src/domain/model.ts';
@@ -20,9 +22,10 @@ test('home and Family share chore completion after normal and forced restarts', 
   await expect(p.getByRole('checkbox', { name: /Unload dishwasher/ })).not.toBeChecked();
 });
 
-test('a new household is separate from demo edits, and handoff between members preserves assignments', async ({
+test('a new household is separate from demo edits, and handoff between members preserves the display assignment without moving Google events', async ({
   calendar,
   folder,
+  google,
 }) => {
   let p = calendar.page;
   await household(p);
@@ -38,15 +41,39 @@ test('a new household is separate from demo edits, and handoff between members p
   await expect(p.getByRole('region', { name: 'Devon' })).toContainText('Refill bird feeder');
   await nav(p, 'Home');
   await expect(p.locator('.home-chores')).toContainText('Devon');
-  await button(p, 'Event').click();
-  await field(p, 'Event name').fill('Household meeting');
-  await field(p, 'Who').selectOption({ label: 'Devon' });
-  await action(p, 'Add event').click();
+  google.events[google.account] = [sampleEvent('Household meeting', dateKey(), 11)];
+  await button(p, 'Connect Google Calendar').click();
+  await action(p, 'Choose client file').click();
+  await action(p, 'Connect a Google account').click();
+  await showCalendar(p, 'Alex’s calendar', 'Devon');
+  await action(p, 'Close').click();
   await expect(p.locator('.event-rows')).toContainText('Devon');
   await nav(p, 'Family');
   await p.getByTitle('Edit member Devon').click();
   await action(p, 'Delete').click();
-  await action(p, 'Remove member').click();
+  // A refresh may still be using the protected schedule. Keep the handoff
+  // on screen until a tap on Home will actually work.
+  let finish!: () => void;
+  google.holdRefresh = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const before = google.requests.length;
+  try {
+    await p.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect
+      .poll(() => google.requests.slice(before).some((r) => r.url.pathname.endsWith('/calendarList')))
+      .toBe(true);
+    await action(p, 'Remove member').click();
+    await expect
+      .poll(
+        async () =>
+          parseCalendar(await readFile(path.join(folder, 'Data', 'family.json'), 'utf8')).members.length,
+      )
+      .toBe(1);
+    await expect(action(p, 'Remove member')).toBeDisabled({ timeout: 1300 });
+  } finally {
+    finish();
+  }
   await expect(p.locator('dialog')).toHaveCount(0);
   await expect(p.getByRole('region', { name: 'Alex' })).toContainText('Refill bird feeder');
   await nav(p, 'Home');
@@ -62,7 +89,9 @@ test('a new household is separate from demo edits, and handoff between members p
   await expect(p.locator('.home-chores')).toContainText('Refill bird feeder');
   const saved = parseCalendar(await readFile(path.join(folder, 'Data', 'family.json'), 'utf8'));
   expect(saved.members.length).toBe(1);
-  expect(saved.events[0].personId).toEqual(saved.members[0].id);
+  expect(saved.events).toEqual([]);
+  await expect(p.locator('.event-rows')).toContainText('Household meetingAlex');
+  expect(google.requests.filter((r) => ['PATCH', 'DELETE'].includes(r.method))).toHaveLength(0);
   expect(saved.chores[0].personId).toEqual(saved.members[0].id);
 });
 
@@ -192,4 +221,35 @@ test('midnight advances the visible date, recurring chores reset and completed o
   await action(p, 'Save changes').click();
   await action(p, 'Close').click();
   await expect(p.locator('.family-grid')).toContainText('One-time task');
+});
+
+test('a local save failure reports which part of a member handoff needs attention', async ({
+  calendar,
+  google,
+  folder,
+}) => {
+  const p = calendar.page;
+  const { chmod } = await import('node:fs/promises');
+  google.events[google.account] = [sampleEvent('Meeting', dateKey(), 11)];
+  await connectCalendar(p);
+  await nav(p, 'Family');
+  await p.getByTitle('Edit member Alex').click();
+  await action(p, 'Delete').click();
+  const bin = path.join(folder, 'Google', 'connections.bin');
+  await chmod(bin, 0o444);
+  try {
+    await action(p, 'Remove member').click();
+    await expect(p.locator('dialog')).toHaveCount(0);
+    await expect(p.getByRole('alert')).toContainText(
+      'Member removed, but the calendar labels could not be transferred',
+    );
+    await expect(p.getByRole('region', { name: 'Alex' })).toHaveCount(0);
+    await expect(p.getByRole('region', { name: 'Devon' })).toBeVisible();
+  } finally {
+    await chmod(bin, 0o666);
+  }
+  await button(p, 'Dismiss error').click();
+  await nav(p, 'Home');
+  await expect(p.locator('.event-rows')).toContainText('Meeting');
+  expect(google.requests.filter((r) => ['PATCH', 'DELETE'].includes(r.method))).toHaveLength(0);
 });

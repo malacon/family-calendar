@@ -1,56 +1,110 @@
-Family Calendar for Windows                         Warm Modern 0.1.0
+Family Calendar for Windows                         Warm Modern 0.2.0
 
-Open Family Calendar from the desktop or Start menu. If you have the ZIP,
-extract it first and double-click Family Calendar.exe. The program carries
-its own dashboard, pictures and help. It opens in a separate Windows window.
-It needs the x64 Windows environment, WebView2 Runtime and .NET Framework 4.8.
+Open Family Calendar from the desktop or Start menu. If you have a ZIP,
+extract it first and double-click Family Calendar.exe. The program opens
+full screen with its own dashboard, artwork and help. It needs x64 Windows,
+the Microsoft Edge WebView2 Runtime and .NET Framework 4.8.
 
-Getting started
+First run
 
-1. Home opens with sample data marked Demo. Tap Demo, then Use my household.
-   Enter your household name and at least one person, or restore a household
-   backup. Demo edits stay separate from your household.
-2. Tap Settings on Home and choose Quick guide, or press F1 on a dashboard
-   view. The guide covers all six views.
-3. Tap a date for its schedule. Tap an event to change it. Swipe sideways
-   to change the visible month or week. Tap a name to filter the calendar.
-   The magnifying glass searches events, places, people and notes.
-4. Use Family to assign chores. Pin a chore to show it on Home when due.
-   In Meals, tap the heading to switch between breakfast, lunch and dinner.
-   Weekly groceries lets you review ingredients before adding them to Lists.
-   In Lists, tap Item and then Add several to type or paste one item per line.
+1. On Home, tap Demo, then Use my household. Add a household name and each
+   person, or restore a household backup. Demo stays separate. Its sample
+   events are view-only. Press F1 or use Settings > Quick guide for help.
+2. Tap Connect Google Calendar or use Settings > Google calendars. The
+   display needs one Google Cloud Desktop app client file for this PC.
+   Use the Google setup guide below. Each person signs in through the
+   default browser and chooses what to share with this household.
+3. Tap Add next to a calendar and choose a default person or Everyone.
+   Allow edits only on calendars anyone at this screen may change. Choose
+   Show calendar. Repeat for other calendars and other people.
+4. Tap a date to see its schedule. Swipe to change the month or week.
+   Tap a name to filter events. The magnifying glass searches across
+   calendars for people, titles, places and notes.
+5. Tap + Event and choose a Google calendar, or tap an appointment and
+   choose Edit event. Save to Google updates that calendar across devices.
+   On a repeating event, edits and deletions affect one occurrence. Use
+   Google Calendar for the whole series. Google can notify existing guests.
+   A start time without an end creates a one-hour event.
 
-Using the display
+Who an appointment is for
 
-Press F11 or use the full-screen icon on Home. Expand on Calendar hides
-the bottom menu. Show menu brings it back. Esc backs out one level.
-Home > Settings > Wall display controls the opening view, full screen and
-optional awake hours. Keeping the screen awake requires the app to be in
-front, full screen, and the PC to be plugged in. It cannot wake a sleeping
-PC. The app does not change Windows startup, sign-in or the power plan.
+The display checks the event title against family names and nicknames.
+A clear name takes priority over the calendar default. A dentist visit
+for Claire on a parent's calendar appears for Claire alone. Two names can
+share one appointment. Ambiguous names fall back to the calendar default.
 
-Add pictures under Settings > Photo album. Tall photos fit the frame unless
-you choose to crop them. Select Review skipped photos to see unreadable files.
-The slideshow starts after two idle minutes by default. Tap once to return
-to the same view. Editing pauses the timer. Change the timing in Settings >
-Display & time. In an editor, X and Esc ask before discarding changes.
-Cancel leaves the saved version alone.
+In Family > Family members, tap a person and enter any other names such
+as Mom. Separate them with commas. To correct a match, open the appointment,
+tap Show for and choose the people or Everyone. Automatic returns to name
+matching. These labels stay on this display. They never invite people or
+move Google appointments.
 
-Keeping your household safe
+Google setup
 
-Home > Settings > Backup & recovery > Save backup creates a .familycalendar
-file with this calendar, its recipes, page images and album. Keep a private
-copy off the PC. The backup is not password protected. To move to another PC,
-copy the executable and the backup, then restore the backup in setup.
+Use Google setup in the app to reach Google's setup pages. For written
+instructions, see the family-calendar repository's app/GOOGLE.md file.
 
-Family Calendar stores saved data under %LOCALAPPDATA%\Family Calendar\Data.
-Removing a picture from the album leaves the original untouched. Local copies
-may remain for recovery. Removing the executable leaves household data intact.
-Do not remove the data folder if you want to keep your calendar.
+1. At https://console.cloud.google.com/ choose or create one project.
+   Enable Google Calendar API and Google Photos Picker API as needed.
+2. Open Google Auth Platform. Set up the app name, contact and audience.
+   For personal accounts choose External. In Testing, add each person
+   signing in as a test user. Google may require sign-in again after a week.
+3. Under Data Access, add calendar.calendarlist.readonly and either
+   calendar.events or calendar.events.readonly, or both if offering both
+   choices. For pictures add photospicker.mediaitems.readonly.
+4. Under Clients create a Desktop app client and download the JSON. Keep
+   it private and outside the source folder. In Google calendars or Google
+   Photos tap Choose client file. Choose the file once for this PC.
+5. For calendars choose whether to request editing, then Connect a Google
+   account. Check the account and requested permissions in the browser.
+   Everyone using the dashboard can see the calendars and pictures chosen
+   and change events where editing is enabled.
 
-If a calendar cannot be read, review a recovery copy or open a backup.
-You can also open the other calendar while leaving the damaged file alone.
-If a file has changed outside the app, copy any unsaved text before reopening.
+The display refreshes at startup, every ten minutes and when back online.
+It shows roughly the last 12 months and the next 18. Tap Google calendars
+for Refresh now, Manage or Disconnect. An offline copy is for viewing.
+A change must be confirmed by Google. There is no offline edit queue.
+If a save is uncertain, check Google before retrying. Earlier on this PC
+in Settings keeps events from older local versions available for reference.
 
-This version works offline. Calendar and photo accounts are not connected.
-Weather in Demo is an example. Add cookbook ingredients by typing them.
+Photos, meals and chores
+
+Use Settings > Photo album > Google Photos. Choose pictures in the browser,
+then choose Done. Repeat to add more or replace the Google selection.
+Changes elsewhere in the Google library do not update these copies.
+Removing a picture here leaves the original in Google Photos. You can
+also add JPEG, PNG or WebP files. Keep your originals.
+
+The slideshow starts after two idle minutes by default. Tap once to
+return. Editing pauses the timer. Change timing in Display & time.
+In Family, pin a chore to show it on Home when due. In Meals tap the
+heading to switch mealtimes. Review Weekly groceries before sending
+ingredients to Lists. In Lists, Item > Add several accepts one per line.
+
+Using the wall display
+
+F11 toggles full screen. Expand on Calendar hides the bottom menu.
+Esc backs out one level. In an editor, X and Esc ask before discarding
+changes. Cancel leaves the saved version alone. Settings > Wall display
+controls the starting view, full screen on launch and optional awake hours.
+Keeping the screen awake requires the app to be in front, full screen and
+the PC to be plugged in. The app cannot wake a sleeping PC. It leaves
+Windows startup, sign-in and the power plan alone.
+
+Privacy and recovery
+
+Settings > Backup & recovery > Save backup creates a .familycalendar file.
+Keep a private copy off this PC. Backups are unencrypted. They include the
+household, recipes, cookbook pages, file photos and earlier local events.
+To move, copy the executable and the backup, restore and reconnect Google.
+
+Household files are under %LOCALAPPDATA%\Family Calendar\Data. The separate
+Google folder holds protected sign-ins, calendar copies, corrections and
+selected pictures for your Windows account. These stay out of backups.
+Uninstalling the app leaves both folders in place. Disconnect each account
+and remove selected pictures before handing over the PC. To revoke access
+at Google, go to https://myaccount.google.com/connections and review the app.
+Sign out of the default browser if necessary. See app/PRIVACY.md for details.
+
+If a household cannot be read, review a recovery copy or open a backup.
+If a file changed outside the app, copy any unsaved text before reopening.

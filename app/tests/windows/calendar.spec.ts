@@ -1,3 +1,4 @@
+import { connectedTest, sampleEvent } from '../google.ts';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test, expect, button, action, field, freeze, nav, top, tap } from './fixtures.ts';
@@ -41,91 +42,102 @@ test('month and week move across the year, retain the selected date and handle l
   await expect(p.locator('[data-day="2028-02-29"]')).toBeVisible();
 });
 
-test('add, move and delete an appointment through Home and Agenda, including restart', async ({
-  calendar,
-  folder,
-}) => {
-  let p = calendar.page;
-  await button(p, 'Event').click();
-  await field(p, 'Event name').fill('Haircut & lunch <A>');
-  await field(p, 'Start time').fill('11:15');
-  await field(p, 'End time (optional)').fill('12:45');
-  await field(p, 'Who').selectOption({ label: 'Lucy' });
-  await field(p, 'Location (optional)').fill('Downtown');
-  await field(p, 'Notes (optional)').fill('Bring book\n2nd floor');
-  await action(p, 'Add event').click();
-  const name = 'Haircut & lunch <A>';
-  await expect(p.locator('.event-row').filter({ hasText: name })).toContainText('Lucy');
-  await expect(p.locator('.event-row').filter({ hasText: name })).toContainText('11:15 AM');
-  p = await calendar.restart();
-  await p.locator('.event-row').filter({ hasText: name }).click();
-  await expect(field(p, 'Notes (optional)')).toHaveValue('Bring book\n2nd floor');
-  await field(p, 'Date').fill('2028-02-29');
-  await field(p, 'Event name').fill('Leap day haircut');
-  await action(p, 'Save changes').click();
-  await expect(p.locator('dialog')).toHaveCount(0);
-  await expect(p.locator('.event-row').filter({ hasText: name })).toHaveCount(0);
-  await button(p, 'Calendar for today').click();
-  await p.getByTitle('Go to date').click();
-  await field(p, 'Date').fill('2028-02-29');
-  await action(p, 'Go to date').click();
-  await expect(p.locator('.agenda-details')).toContainText('Downtown');
-  await p.locator('.event-row').filter({ hasText: 'Leap day haircut' }).click();
-  await action(p, 'Delete').click();
-  await action(p, 'Delete').click();
-  await expect(p.locator('dialog')).toHaveCount(0);
-  const saved = parseCalendar(await readFile(path.join(folder, 'Data', 'demo.json'), 'utf8'));
-  expect(saved.events.some((e) => e.title.includes('haircut'))).toBe(false);
-});
+connectedTest(
+  'add, move and delete an appointment through Home and Agenda, including restart',
+  async ({ calendar, folder }) => {
+    let p = calendar.page;
+    await button(p, 'Add event').click();
+    await field(p, 'Event name').fill('Haircut & lunch <A>');
+    await field(p, 'Start time').fill('11:15');
+    await field(p, 'End time (optional)').fill('12:45');
+    await expect(field(p, 'Google calendar').locator('option:checked')).toHaveText('Alex’s calendar');
+    await field(p, 'Location (optional)').fill('Downtown');
+    await field(p, 'Notes (optional)').fill('Bring book\n2nd floor');
+    await action(p, 'Save to Google').click();
+    const name = 'Haircut & lunch <A>';
+    await expect(p.locator('.event-row').filter({ hasText: name })).toContainText('Alex');
+    await expect(p.locator('.event-row').filter({ hasText: name })).toContainText('11:15 AM');
+    p = await calendar.restart();
+    await p.locator('.event-row').filter({ hasText: name }).click();
+    await action(p, 'Edit event').click();
+    await expect(field(p, 'Notes (optional)')).toHaveValue('Bring book\n2nd floor');
+    await field(p, 'Date').fill('2028-02-29');
+    await field(p, 'Event name').fill('Leap day haircut');
+    await action(p, 'Save to Google').click();
+    await expect(p.locator('dialog')).toHaveCount(0);
+    await expect(p.locator('.event-row').filter({ hasText: name })).toHaveCount(0);
+    await button(p, 'Calendar for today').click();
+    await p.getByTitle('Go to date').click();
+    await field(p, 'Date').fill('2028-02-29');
+    await action(p, 'Go to date').click();
+    await expect(p.locator('.agenda-details')).toContainText('Downtown');
+    await p.locator('.event-row').filter({ hasText: 'Leap day haircut' }).click();
+    await action(p, 'Edit event').click();
+    await action(p, 'Delete').click();
+    await action(p, 'Delete from Google').click();
+    await expect(p.locator('dialog')).toHaveCount(0);
+    const saved = parseCalendar(await readFile(path.join(folder, 'Data', 'family.json'), 'utf8'));
+    expect(saved.events.some((e) => e.title.includes('haircut'))).toBe(false);
+  },
+);
 
-test('all-day ranges span New Year and weekly series can skip one date', async ({ calendar }) => {
-  const p = calendar.page;
-  await freeze(p, '2027-12-30T12:30:00');
-  await nav(p, 'Calendar');
-  await button(p, 'Event').click();
-  await field(p, 'Event name').fill('Cabin trip');
-  await field(p, 'All day').check();
-  await field(p, 'Last day (optional)').fill('2028-01-02');
-  await action(p, 'Add event').click();
-  await expect(p.locator('[data-day="2027-12-31"]')).toContainText('Cabin trip');
-  await button(p, 'Next month').click();
-  await expect(p.locator('[data-day="2028-01-02"]')).toContainText('Cabin trip');
-  await expect(p.locator('[data-day="2028-01-03"]')).not.toContainText('Cabin trip');
-  await p.locator('[data-day="2028-01-02"]').click();
-  await top(p).getByText('Cabin trip').click();
-  await field(p, 'Notes (optional)').fill('Bring boots');
-  await action(p, 'Save changes').click();
-  await top(p).getByText('Cabin trip').click();
-  await action(p, 'Delete').click();
-  await expect(top(p)).toHaveAccessibleName('Delete all days of this event?');
-  await expect(top(p)).toContainText('Dec 30, 2027 through Jan 2, 2028');
-  await action(p, 'Cancel').click();
-  await action(p, 'Cancel').click();
-  await action(p, 'Close').click();
-  await expect(p.locator('.month-cell.selected')).toHaveAttribute('data-day', '2028-01-02');
-  await p.locator('[data-day="2028-01-05"]').click();
-  await action(p, 'Event').click();
-  await field(p, 'Event name').fill('Instrument lesson');
-  await field(p, 'Start time').fill('16:45');
-  await field(p, 'Repeat').selectOption('weekly');
-  await field(p, 'Repeat until (optional)').fill('2028-01-26');
-  await action(p, 'Add event').click();
-  await expect(top(p)).toContainText('Instrument lesson');
-  await action(p, 'Close').click();
-  await p.locator('[data-day="2028-01-12"]').click();
-  await top(p).getByText('Instrument lesson').click();
-  await action(p, 'Just this event').click();
-  await field(p, 'Date').fill('2028-01-13');
-  await field(p, 'Event name').fill('Makeup lesson');
-  await action(p, 'Save changes').click();
-  await expect(top(p)).toContainText('No events planned');
-  await action(p, 'Close').click();
-  await expect(p.locator('[data-day="2028-01-12"]')).not.toContainText('Instrument lesson');
-  await expect(p.locator('[data-day="2028-01-13"]')).toContainText('Makeup lesson');
-  await expect(p.locator('[data-day="2028-01-19"]')).toContainText('Instrument lesson');
-  await button(p, 'Week').click();
-  await expect(p.locator('.week-tag').filter({ hasText: 'Makeup lesson' })).toContainText('4:45 PM');
-});
+connectedTest(
+  'all-day ranges span New Year and weekly series can skip one date',
+  async ({ calendar, google }) => {
+    const p = calendar.page;
+    await google.setSyncDay('2027-12-30');
+    await freeze(p, '2027-12-30T12:30:00');
+    await nav(p, 'Calendar');
+    await button(p, 'Add event').click();
+    await field(p, 'Event name').fill('Cabin trip');
+    await field(p, 'All day').check();
+    await field(p, 'Last day (optional)').fill('2028-01-02');
+    await action(p, 'Save to Google').click();
+    await expect(p.locator('[data-day="2027-12-31"]')).toContainText('Cabin trip');
+    await button(p, 'Next month').click();
+    await expect(p.locator('[data-day="2028-01-02"]')).toContainText('Cabin trip');
+    await expect(p.locator('[data-day="2028-01-03"]')).not.toContainText('Cabin trip');
+    await p.locator('[data-day="2028-01-02"]').click();
+    await top(p).getByText('Cabin trip').click();
+    await action(p, 'Edit event').click();
+    await field(p, 'Notes (optional)').fill('Bring boots');
+    await action(p, 'Save to Google').click();
+    await top(p).getByText('Cabin trip').click();
+    await action(p, 'Edit event').click();
+    await action(p, 'Delete').click();
+    await expect(top(p)).toHaveAccessibleName('Delete all days of this event?');
+    await expect(top(p)).toContainText('Dec 30, 2027 through Jan 2, 2028');
+    await action(p, 'Cancel').click();
+    await action(p, 'Cancel').click();
+    await action(p, 'Close').click();
+    await expect(p.locator('.month-cell.selected')).toHaveAttribute('data-day', '2028-01-02');
+    await p.locator('[data-day="2028-01-05"]').click();
+    google.expandedSeries = ['05', '12', '19', '26'].map((n, i) =>
+      sampleEvent('Instrument lesson', '2028-01-' + n, 16.75, 'abc' + i),
+    );
+    await action(p, 'Add event').click();
+    await field(p, 'Event name').fill('Instrument lesson');
+    await field(p, 'Start time').fill('16:45');
+    await field(p, 'Repeat').selectOption('weekly');
+    await field(p, 'Repeat until (optional)').fill('2028-01-26');
+    await action(p, 'Save to Google').click();
+    await expect(top(p)).toContainText('Instrument lesson');
+    await action(p, 'Close').click();
+    await p.locator('[data-day="2028-01-12"]').click();
+    await top(p).getByText('Instrument lesson').click();
+    await action(p, 'Edit event').click();
+    await field(p, 'Date').fill('2028-01-13');
+    await field(p, 'Event name').fill('Makeup lesson');
+    await action(p, 'Save to Google').click();
+    await expect(top(p)).toContainText('No events planned');
+    await action(p, 'Close').click();
+    await expect(p.locator('[data-day="2028-01-12"]')).not.toContainText('Instrument lesson');
+    await expect(p.locator('[data-day="2028-01-13"]')).toContainText('Makeup lesson');
+    await expect(p.locator('[data-day="2028-01-19"]')).toContainText('Instrument lesson');
+    await button(p, 'Week').click();
+    await expect(p.locator('.week-tag').filter({ hasText: 'Makeup lesson' })).toContainText('4:45 PM');
+  },
+);
 
 test('month overflow count opens every event and change to 24-hour Monday week survives restart', async ({
   calendar,
@@ -158,7 +170,7 @@ test('month overflow count opens every event and change to 24-hour Monday week s
   await expect(p.getByRole('region', { name: fmt(dateKey()) })).toContainText('16:45');
 });
 
-test('person filters follow calendar modes, include shared events, and clear on reassignment', async ({
+test('person filters follow calendar modes, include shared events, and clear on navigation', async ({
   calendar,
 }) => {
   const p = calendar.page;
@@ -179,60 +191,51 @@ test('person filters follow calendar modes, include shared events, and clear on 
   await button(p, 'Agenda').click();
   await expect(p.locator('.event-rows')).toContainText('Soccer practice');
   await expect(p.locator('.event-rows')).not.toContainText('Dentist');
-  await button(p, 'Event').click();
-  await expect(field(p, 'Who').locator('option:checked')).toHaveText('Sam');
-  await field(p, 'Event name').fill('Choir practice');
-  await action(p, 'Add event').click();
-  await expect(p.locator('.event-row')).toHaveCount(3);
-  await p.locator('.event-row').filter({ hasText: 'Choir practice' }).click();
-  await field(p, 'Who').selectOption({ label: 'Lucy' });
-  await action(p, 'Save changes').click();
-  await expect(p.locator('.event-row')).toHaveCount(5);
-  await expect(p.locator('.event-row').filter({ hasText: 'Choir practice' })).toContainText('Lucy');
   await button(p, 'Everyone · shared events only').click();
   await expect(p.locator('.event-row')).toHaveCount(1);
   await button(p, 'Show all').click();
-  await expect(p.locator('.event-row')).toHaveCount(5);
+  await expect(p.locator('.event-row')).toHaveCount(4);
   await sam.click();
   await nav(p, 'Home');
-  await expect(p.locator('.event-row')).toHaveCount(5);
+  await expect(p.locator('.event-row')).toHaveCount(4);
   await button(p, 'Calendar for today').click();
-  await expect(p.locator('.event-row')).toHaveCount(5);
+  await expect(p.locator('.event-row')).toHaveCount(4);
 });
 
-test('event search reaches a recurring occurrence from a different filter and preserves the series', async ({
-  calendar,
-}) => {
-  const p = calendar.page;
-  await freeze(p, '2027-09-02T10:10:00');
-  await nav(p, 'Calendar');
-  await button(p, 'Event').click();
-  await field(p, 'Event name').fill('Pottery lessons');
-  await field(p, 'Who').selectOption({ label: 'Lucy' });
-  await field(p, 'Location (optional)').fill('Café studio');
-  await field(p, 'Notes (optional)').fill('Apron and clay');
-  await field(p, 'Date').fill('2027-08-30');
-  await field(p, 'Repeat').selectOption('weekly');
-  await action(p, 'Add event').click();
-  await button(p, 'Sam and shared events').click();
-  await button(p, 'Find an event').click();
-  await field(p, 'Search all events').fill('cafe apron LUCY');
-  await expect(top(p).locator('.option-row')).toHaveCount(1);
-  await expect(top(p).locator('.option-row')).toContainText('Sep 6, 2027');
-  await action(p, 'Earlier').click();
-  await expect(top(p).locator('.option-row')).toContainText('Aug 30, 2027');
-  await action(p, 'From today').click();
-  await top(p).locator('.option-row').click();
-  await action(p, 'Just this event').click();
-  await expect(field(p, 'Date')).toHaveValue('2027-09-06');
-  await field(p, 'Event name').fill('Make-up class');
-  await action(p, 'Save changes').click();
-  await expect(p.locator('.agenda-details')).toContainText('Make-up class');
-  await expect(button(p, 'Show all')).toHaveCount(0);
-  await button(p, 'Find an event').click();
-  await field(p, 'Search all events').fill('Pottery');
-  await expect(top(p).locator('.option-row')).toContainText('Sep 13, 2027');
-  await field(p, 'Search all events').fill('thereisnomatch');
-  await expect(top(p).getByRole('status')).toContainText('No matching events');
-  await action(p, 'Close').click();
-});
+connectedTest(
+  'event search reaches a recurring occurrence from a different filter and preserves the series',
+  async ({ calendar, google }) => {
+    const p = calendar.page;
+    google.events[google.account] = ['2027-08-30', '2027-09-06', '2027-09-13'].map((day, i) => ({
+      ...sampleEvent('Pottery lessons', day, 16, 'abc' + i),
+      recurringEventId: 'abc123',
+      location: 'Café studio',
+      description: 'Apron and clay',
+    }));
+    await google.setSyncDay('2027-09-02');
+    await freeze(p, '2027-09-02T10:10:00');
+    await expect(p.getByText('Google calendars', { exact: true })).toBeVisible();
+    await nav(p, 'Calendar');
+    await button(p, 'Devon and shared events').click();
+    await button(p, 'Find an event').click();
+    await field(p, 'Search all events').fill('cafe apron ALEX');
+    await expect(top(p).locator('.option-row')).toHaveCount(2);
+    await expect(top(p).locator('.option-row').first()).toContainText('Sep 6, 2027');
+    await action(p, 'Earlier').click();
+    await expect(top(p).locator('.option-row')).toContainText('Aug 30, 2027');
+    await action(p, 'From today').click();
+    await top(p).locator('.option-row').first().click();
+    await action(p, 'Edit event').click();
+    await expect(field(p, 'Date')).toHaveValue('2027-09-06');
+    await field(p, 'Event name').fill('Make-up class');
+    await action(p, 'Save to Google').click();
+    await expect(p.locator('.agenda-details')).toContainText('Make-up class');
+    await expect(button(p, 'Show all')).toHaveCount(0);
+    await button(p, 'Find an event').click();
+    await field(p, 'Search all events').fill('Pottery');
+    await expect(top(p).locator('.option-row')).toContainText('Sep 13, 2027');
+    await field(p, 'Search all events').fill('thereisnomatch');
+    await expect(top(p).getByRole('status')).toContainText('No matching events');
+    await action(p, 'Close').click();
+  },
+);

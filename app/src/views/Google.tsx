@@ -1,0 +1,394 @@
+import { useState } from 'preact/hooks';
+import { host } from '../host.ts';
+import { useApp } from '../context.ts';
+import type { Account, Source } from '../domain/google-calendar.ts';
+import { Button, Check, Choice, Confirm, FormActions, Modal } from '../ui.tsx';
+import type { SetupPage } from '../google.ts';
+
+export function GoogleHelp() {
+  const { open, busy } = useApp();
+  return (
+    <Button kind="text" disabled={busy} onClick={() => open(<SetupGuide />)}>
+      Google setup
+    </Button>
+  );
+}
+
+function SetupGuide() {
+  const { google, task, busy } = useApp();
+  const link = (key: SetupPage, title: string) => (
+    <Button
+      kind="plain"
+      disabled={busy}
+      onClick={() =>
+        task(async () => {
+          await google.run({ action: 'setupPage', key });
+        })
+      }
+    >
+      {title}
+    </Button>
+  );
+  return (
+    <Modal
+      wide
+      title="Google setup"
+      subtitle="One setup per PC. These buttons open Google in your browser."
+    >
+      <section class="profile-box google-box">
+        <h3>1. Choose a Google Cloud project</h3>
+        <p>
+          Create a project or select one you manage. Keep the same project selected throughout. Enable
+          each API you plan to use.
+        </p>
+        <div>
+          {link('project', 'Create project')} {link('calendar', 'Calendar API')}{' '}
+          {link('photos', 'Photos Picker API')}
+        </div>
+      </section>
+      <section class="profile-box google-box">
+        <h3>2. Set up sign-in</h3>
+        <p>
+          Enter an app name and support contact. Choose External for personal accounts. In Audience, add
+          the people signing in under Test users. Testing can require sign-in again after seven days.
+        </p>
+        <div>
+          {link('branding', 'App details')} {link('audience', 'Audience')}
+        </div>
+        <p>In Data access, add the scopes for the features you need.</p>
+        <ul>
+          <li>Calendar list · calendar.calendarlist.readonly</li>
+          <li>Editing · calendar.events</li>
+          <li>View-only sign-in · calendar.events.readonly</li>
+          <li>Photo selection · photospicker.mediaitems.readonly</li>
+        </ul>
+        {link('scopes', 'Data access')}
+      </section>
+      <section class="profile-box google-box">
+        <h3>3. Download the client file</h3>
+        <p>
+          In Clients, choose Create client, then Desktop app. Download the JSON and keep it private on
+          this PC. Close these instructions and tap Choose client file to select it.
+        </p>
+        <div>
+          {link('clients', 'Clients')}{' '}
+          {google.configured && !google.accounts.length && (
+            <Button
+              disabled={busy}
+              kind="quiet"
+              onClick={() =>
+                task(async () => {
+                  await google.run({ action: 'configure' });
+                })
+              }
+            >
+              Change client file
+            </Button>
+          )}
+        </div>
+        {!!google.accounts.length && (
+          <small>
+            Disconnect calendars before changing the client file. Review permissions at Google to revoke
+            this app’s access.
+          </small>
+        )}
+        {link('connections', 'Review Google access')}
+      </section>
+    </Modal>
+  );
+}
+
+export function GoogleSetup() {
+  const { google, task, busy } = useApp();
+  return (
+    <div class="profile-box google-box">
+      <h3>Set up Google on this PC</h3>
+      <p>
+        Choose the JSON file for your Google Cloud Desktop app. You’ll sign in separately for each
+        account.
+      </p>
+      <Button
+        kind="primary"
+        icon="upload"
+        disabled={busy}
+        onClick={() =>
+          task(async () => {
+            await google.run({ action: 'configure' });
+          })
+        }
+      >
+        Choose client file
+      </Button>
+      <p>
+        <small>
+          Windows protects this file’s credentials for your Windows account. They stay out of household
+          backups.
+        </small>
+      </p>
+      <GoogleHelp />
+    </div>
+  );
+}
+
+export function CalendarStatus() {
+  const { google, workspace, open, page } = useApp();
+  if (workspace !== 'family' || (!google.accounts.length && page === 'Home' && !google.problem))
+    return null;
+  const stale =
+    google.problem || google.accounts.some((a) => a.issue) || google.sources.some((c) => c.issue);
+  const text = stale
+    ? 'Check sync'
+    : google.refreshing
+      ? 'Refreshing…'
+      : !google.sources.length
+        ? 'Connect Google Calendar'
+        : 'Google calendars';
+  return (
+    <button
+      type="button"
+      aria-label={text === 'Google calendars' ? text : 'Google calendars · ' + text}
+      class={'calendar-status' + (stale ? ' needs-refresh' : '')}
+      onClick={() => open(<GoogleCalendars />)}
+    >
+      <i />
+      {text}
+    </button>
+  );
+}
+
+function lastSync(source: Source) {
+  if (!source.selected) return '';
+  const last = source.lastSync && new Date(source.lastSync);
+  const label = last
+    ? 'Last refreshed ' +
+      last.toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+    : 'No events downloaded';
+  return (source.issue && last ? 'Offline copy · ' : '') + label;
+}
+
+export function GoogleCalendars() {
+  const { google, busy, task, open, close, data } = useApp();
+  const disconnect = (account: Account) =>
+    open(
+      <Confirm
+        title="Disconnect this account?"
+        action="Disconnect account"
+        onConfirm={() =>
+          void task(async () => {
+            await google.run({ action: 'disconnect', key: account.key });
+            close();
+          })
+        }
+      >
+        <p>
+          Remove {account.name}, its saved sign-in and all its calendar copies from this display. Events
+          in Google and photos already in the album will stay where they are.
+        </p>
+        <p>
+          To revoke the app’s permission at Google too, open your Google Account’s third-party
+          connections.
+        </p>
+      </Confirm>,
+    );
+  const [editable, setEditable] = useState(true);
+  const [signingIn, setSigningIn] = useState(false);
+  const connect = (key?: string) =>
+    task(async () => {
+      setSigningIn(true);
+      try {
+        await google.run({ action: 'connect', editable, key });
+      } finally {
+        setSigningIn(false);
+      }
+    });
+  return (
+    <Modal title="Google calendars" subtitle="Choose which calendars your household can see.">
+      {google.problem && <p role="alert">{google.problem}</p>}
+      {!google.configured ? (
+        <GoogleSetup />
+      ) : (
+        <>
+          {google.accounts.length > 0 && (
+            <div class="google-refresh">
+              <small>
+                Refreshes every 10 minutes. Includes the past 12 months and the next 18 months.
+              </small>
+              <Button
+                kind="quiet"
+                icon="repeat"
+                disabled={busy || google.refreshing}
+                onClick={() =>
+                  task(async () => {
+                    await google.run({ action: 'refresh' });
+                  })
+                }
+              >
+                {google.refreshing ? 'Refreshing…' : 'Refresh now'}
+              </Button>
+            </div>
+          )}
+          {google.accounts.map((a) => (
+            <section key={a.key}>
+              <div class="account-title">
+                <h3>{a.name}</h3>
+                <Button
+                  kind="text"
+                  label={'Disconnect ' + a.name}
+                  disabled={busy || google.refreshing}
+                  onClick={() => disconnect(a)}
+                >
+                  Disconnect
+                </Button>
+              </div>
+              {a.issue && (
+                <div class="profile-box google-box">
+                  <p class="sync-message">{a.issue}</p>
+                  <Button
+                    kind="quiet"
+                    label={'Reconnect ' + a.name}
+                    disabled={busy || google.refreshing}
+                    onClick={() => connect(a.key)}
+                  >
+                    Reconnect
+                  </Button>
+                </div>
+              )}
+              {a.calendars.map((c) => (
+                <div key={c.key} class="option-row calendar-source">
+                  <span>
+                    {c.name}
+                    <small>
+                      {c.selected &&
+                        (data.members.find((m) => m.id === c.personId)?.name || 'Everyone') + ' · '}
+                      {c.elsewhere
+                        ? 'Already shown'
+                        : a.editAccess && c.role !== 'reader' && (!c.selected || c.allowEdits)
+                          ? 'Can edit'
+                          : 'View only'}
+                    </small>
+                    {c.selected && <small class={c.issue ? 'sync-message' : ''}>{lastSync(c)}</small>}
+                    {c.selected && c.issue && !a.issue && <small class="sync-message">{c.issue}</small>}
+                  </span>
+                  {!c.elsewhere && (
+                    <Button
+                      kind="quiet"
+                      disabled={busy || google.refreshing}
+                      label={(c.selected ? 'Manage ' : 'Add ') + c.name}
+                      onClick={() => open(<CalendarOptions account={a} source={c} />)}
+                    >
+                      {c.selected ? 'Manage' : 'Add'}
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </section>
+          ))}
+          <div class="profile-box google-box">
+            <Check checked={editable} disabled={busy} onChange={setEditable}>
+              Request editing access
+            </Check>
+            <small>
+              Everyone using this display can see the calendars you choose and change those you enable
+              for editing. Each person signs in separately.
+            </small>
+            {signingIn ? (
+              <>
+                <p role="status">Continue in your browser, then return here.</p>
+                <Button kind="quiet" onClick={() => void host('cancelGoogle')}>
+                  Cancel sign-in
+                </Button>
+              </>
+            ) : (
+              <Button
+                disabled={busy || google.refreshing}
+                kind="primary"
+                icon="plus"
+                onClick={() => connect()}
+              >
+                Connect a Google account
+              </Button>
+            )}
+            <GoogleHelp />
+          </div>
+        </>
+      )}
+    </Modal>
+  );
+}
+
+function CalendarOptions({ account, source }: { account: Account; source: Source }) {
+  const { google, task, close, open, data, busy } = useApp();
+  const remove = () =>
+    open(
+      <Confirm
+        title="Stop showing this calendar?"
+        action="Remove from display"
+        onConfirm={() =>
+          void task(async () => {
+            await google.run({ action: 'hide', key: source.key });
+            close(2);
+          })
+        }
+      >
+        This removes the offline copy of {source.name} from this PC. Google keeps your original calendar
+        and all its events.
+      </Confirm>,
+    );
+  const [person, setPerson] = useState(
+    data.members.some((m) => m.id === source.personId) ? source.personId! : '',
+  );
+  const canEdit = account.editAccess && source.role !== 'reader';
+  const [editable, setEditable] = useState(canEdit && (!source.selected || source.editPreference));
+  const save = () =>
+    task(async () => {
+      await google.run({ action: 'show', key: source.key, editable, personId: person || null });
+      close();
+    });
+  return (
+    <Modal
+      title={source.name}
+      subtitle={account.name}
+      onSave={save}
+      footer={
+        <FormActions save={busy ? 'Connecting…' : source.selected ? 'Save settings' : 'Show calendar'} />
+      }
+    >
+      <Choice
+        label="Show events for"
+        value={person}
+        onValue={setPerson}
+        choices={[
+          { value: '', name: 'Everyone' },
+          ...data.members.map((m) => ({ value: m.id, name: m.name })),
+        ]}
+      />
+      <small>
+        Used when no family name is recognized in the event title. Tap an event and choose Show for to
+        correct a match.
+      </small>
+      {canEdit ? (
+        <Check checked={editable} disabled={busy} onChange={setEditable}>
+          Allow edits on this display
+        </Check>
+      ) : (
+        <p>View only</p>
+      )}
+      {source.selected && (
+        <Button kind="quiet" disabled={busy} onClick={remove}>
+          Stop showing
+        </Button>
+      )}
+      <small>
+        {editable
+          ? 'Anyone here can change this Google calendar. Changes appear on your other devices.'
+          : 'Events on this calendar are read-only here.'}{' '}
+        This PC keeps a protected copy for offline viewing.
+      </small>
+    </Modal>
+  );
+}

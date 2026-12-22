@@ -40,6 +40,19 @@ namespace WarmModern
 
         string Document(string profile) { return Path.Combine(data, Profile(profile) + ".json"); }
 
+        // The window needs its border style before the first paint, even if a
+        // damaged household needs recovery. This preference belongs to this PC.
+        public bool LaunchFullscreen
+        {
+            get { return !File.Exists(Path.Combine(data, "open-windowed")); }
+            set
+            {
+                string path = Path.Combine(data, "open-windowed");
+                if (value) { if (File.Exists(path)) File.Delete(path); }
+                else if (!File.Exists(path)) Replace(path, null, stream => WriteText(stream, "windowed"));
+            }
+        }
+
         string Snapshot(string profile, string key)
         {
             if (key == null || !SnapshotKey.IsMatch(key)) throw new InvalidDataException("Unknown recovery copy.");
@@ -155,7 +168,7 @@ namespace WarmModern
             using (var sha = SHA256.Create()) loadedVersions[profile] = sha.ComputeHash(bytes);
         }
 
-        static void Replace(string path, string previous, Action<FileStream> write)
+        internal static void Replace(string path, string previous, Action<FileStream> write)
         {
             // The temporary file and destination share a volume, including when exporting to a USB drive.
             string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -214,7 +227,7 @@ namespace WarmModern
             return Path.Combine(Pictures, key + ".jpg");
         }
 
-        static string ImageKey(byte[] jpeg)
+        internal static string ImageKey(byte[] jpeg)
         {
             if (jpeg.Length < 4 || jpeg.Length > MaxImageBytes || jpeg[0] != 0xff || jpeg[1] != 0xd8)
                 throw new InvalidDataException("Choose a valid JPEG picture under 4 MB.");

@@ -1,3 +1,5 @@
+import { CalendarStatus } from './Google.tsx';
+import { AddEvent } from './GoogleEvent.tsx';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useApp, type CalendarMode, type CalendarView } from '../context.ts';
 import { useSwipe } from '../swipe.ts';
@@ -17,7 +19,7 @@ import { palette, type CalendarEvent } from '../domain/model.ts';
 import { eventMember, eventsOn } from '../domain/planner.ts';
 import { Button, DemoMark, FormActions, Modal, Segments, Stepper } from '../ui.tsx';
 import { DayField } from './Pickers.tsx';
-import { DayAgenda, EditEvent, EventEditor, EventRows, eventTime } from './Events.tsx';
+import { DayAgenda, EventDetails, EventRows, eventTime } from './Events.tsx';
 import { EventSearch } from './EventSearch.tsx';
 
 const modes = ['Month', 'Week', 'Agenda'] as const;
@@ -61,7 +63,7 @@ function CalendarJump() {
 }
 
 function CalendarHeading() {
-  const { data, today, calendar, setCalendar, open } = useApp();
+  const { schedule: data, today, calendar, setCalendar, open } = useApp();
   const { day, mode, expanded } = calendar;
   const week = mode === 'Week';
   const dates = weekDays(day, data.preferences.weekStart);
@@ -92,12 +94,10 @@ function CalendarHeading() {
         onChange={(mode) => setCalendar({ ...calendar, mode })}
       />
       <div class="toolbar">
+        <AddEvent day={day} />
         <Button icon="search" label="Find an event" onClick={() => open(<EventSearch />)} />
         <Button onClick={() => setCalendar({ ...calendar, expanded: !expanded })}>
           {expanded ? 'Show menu' : 'Expand'}
-        </Button>
-        <Button kind="primary" icon="plus" onClick={() => open(<EventEditor day={day} />)}>
-          Event
         </Button>
       </div>
     </header>
@@ -105,13 +105,14 @@ function CalendarHeading() {
 }
 
 function Legend() {
-  const { data, calendar, setCalendar } = useApp();
+  const { schedule: data, calendar, setCalendar } = useApp();
   const selected = calendar.person;
   const focus = (id?: string | null) =>
     setCalendar({ ...calendar, person: selected === id ? undefined : id });
   return (
     <aside class="legend" aria-label="Filter calendar by person">
       <DemoMark />
+      <CalendarStatus />
       {selected !== undefined && (
         <button type="button" class="reset-filter" onClick={() => focus()}>
           Show all
@@ -159,7 +160,7 @@ function DayNames({ days }: { days: Day[] }) {
 }
 
 function MonthCell({ day, capacity }: { day: Day; capacity: number }) {
-  const { data, today, calendar, setCalendar, open } = useApp();
+  const { schedule: data, today, calendar, setCalendar, open } = useApp();
   const events = eventsOn(data, day, calendar.person);
   const out = day.slice(0, 7) !== calendar.day.slice(0, 7);
   const extra = Math.max(0, events.length - capacity);
@@ -201,7 +202,7 @@ function MonthCell({ day, capacity }: { day: Day; capacity: number }) {
 }
 
 function MonthWall() {
-  const { data, calendar } = useApp();
+  const { schedule: data, calendar } = useApp();
   const days = monthGrid(calendar.day, data.preferences.weekStart);
   const grid = useRef<HTMLDivElement>(null);
   const [capacity, setCapacity] = useState(2);
@@ -237,23 +238,23 @@ function MonthWall() {
 }
 
 function WeekTag({ event, day }: { event: CalendarEvent; day: Day }) {
-  const { data, open } = useApp();
+  const { schedule: data, open } = useApp();
   const member = eventMember(data, event);
   return (
     <button
       class="week-tag"
       type="button"
       style={{ '--member': member.color }}
-      onClick={() => open(<EditEvent event={event} day={day} />)}
+      onClick={() => open(<EventDetails event={event} day={day} />)}
     >
-      <time>{eventTime(event, data.preferences.use24h)}</time>
+      <time>{eventTime(event, data.preferences.use24h, day)}</time>
       <span>{event.title}</span>
     </button>
   );
 }
 
 function WeekWall() {
-  const { calendar, data, today, open, setCalendar } = useApp();
+  const { calendar, schedule: data, today, open, setCalendar } = useApp();
   const week = weekDays(calendar.day, data.preferences.weekStart);
   return (
     <div class="wall-board week-wall">
@@ -283,13 +284,6 @@ function WeekWall() {
               {events.map((event) => (
                 <WeekTag key={event.id} day={day} event={event} />
               ))}
-              <Button
-                icon="plus"
-                label={'Add event on ' + fmt(day)}
-                kind="text"
-                disabled={!isDay(day)}
-                onClick={() => open(<EventEditor day={day} />)}
-              />
             </div>
           </section>
         );
@@ -299,7 +293,7 @@ function WeekWall() {
 }
 
 function Agenda() {
-  const { calendar, today, setCalendar, data, open } = useApp();
+  const { calendar, today, setCalendar, schedule: data } = useApp();
   const swipe = useSwipe(useStepCalendar());
   const { day } = calendar;
   const days = monthGrid(day, data.preferences.weekStart);
@@ -340,12 +334,6 @@ function Agenda() {
       <section class="panel agenda-details" aria-label="Selected day">
         <div class="panel-heading">
           <h2>{fmt(day)}</h2>
-          <Button
-            kind="text"
-            icon="plus"
-            label={'New event for ' + fmt(day)}
-            onClick={() => open(<EventEditor day={day} />)}
-          />
         </div>
         <EventRows day={day} />
       </section>

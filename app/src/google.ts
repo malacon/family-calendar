@@ -1,0 +1,73 @@
+import type { Photo } from './domain/model.ts';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { Account, GoogleChange } from './domain/google-calendar.ts';
+import { host, type Workspace } from './host.ts';
+
+export type SetupPage =
+  'project' | 'calendar' | 'photos' | 'branding' | 'audience' | 'scopes' | 'clients' | 'connections';
+export type GoogleCommand =
+  | { action: 'setupPage'; key: SetupPage }
+  | { action: 'labelEvent'; sourceKey: string; eventId: string; memberIds: string[] | null }
+  | { action: 'reassign'; key: string; personId: string }
+  | { action: 'removePhoto'; key: string }
+  | { action: 'captionPhoto'; key: string; content: string }
+  | { action: 'finishPhotos'; keys: string[]; replace: boolean }
+  | { action: 'disconnect' | 'hide'; key: string }
+  | { action: 'delete'; key: string; change: Pick<GoogleChange, 'id' | 'etag'> }
+  | { action: 'create' | 'update'; key: string; change: GoogleChange }
+  | { action: 'status' | 'configure' | 'refresh' }
+  | { action: 'connect'; editable: boolean; key?: string }
+  | { action: 'show'; key: string; editable: boolean; personId: string | null };
+export type Connections = {
+  configured: boolean;
+  accounts: Account[];
+  photos: Photo[];
+  changeError?: string | null;
+  warning?: string | null;
+};
+
+export function useGoogle(workspace: Workspace) {
+  const [state, setState] = useState<Connections>({ configured: false, accounts: [], photos: [] });
+  const [problem, setProblem] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const active = useRef(false);
+  const run = useCallback(async (google: GoogleCommand) => {
+    active.current = true;
+    if (google.action === 'refresh') setRefreshing(true);
+    try {
+      const next = await host('google', { google });
+      setState(next);
+      setProblem(next.warning ?? '');
+      if (next.changeError) throw Error(next.changeError);
+      return next;
+    } finally {
+      if (google.action === 'refresh') setRefreshing(false);
+      active.current = false;
+    }
+  }, []);
+  useEffect(() => {
+    if (workspace !== 'family') return;
+    let disposed = false;
+    const refresh = () => {
+      if (!disposed && !active.current)
+        void run({ action: 'refresh' }).catch((e) => setProblem(e.message));
+    };
+    void run({ action: 'status' })
+      .then((s) => {
+        if (s.accounts.length) refresh();
+      })
+      .catch((e) => setProblem(e.message));
+    const timer = window.setInterval(refresh, 10 * 60 * 1000);
+    window.addEventListener('online', refresh);
+    return () => {
+      disposed = true;
+      clearInterval(timer);
+      window.removeEventListener('online', refresh);
+    };
+  }, [workspace, run]);
+  const sources = useMemo(
+    () => state.accounts.flatMap((a) => a.calendars.filter((c) => c.selected)),
+    [state],
+  );
+  return { ...state, sources, problem, run, refreshing };
+}

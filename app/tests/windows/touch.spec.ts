@@ -1,5 +1,6 @@
+import { connectedTest as test } from '../google.ts';
 import type { Locator, Page } from '@playwright/test';
-import { test, expect, button, action, field, freeze, nav, tap, top } from './fixtures.ts';
+import { expect, button, action, field, freeze, nav, tap, top } from './fixtures.ts';
 import { addDays, dateKey } from '../../src/domain/dates.ts';
 
 async function touch(p: Page, target: Locator) {
@@ -53,7 +54,7 @@ test('swiping pages the calendar, meal week, date picker and frame without a str
   await button(p, 'Agenda').click();
   await swipe(p, p.locator('.agenda-days'), -180);
   await expect(p.locator('h1')).toHaveText('May 2027');
-  await button(p, 'Event').click();
+  await button(p, 'Add event').click();
   await action(p, 'Choose date').click();
   await swipe(p, top(p).locator('.picker-days'), -155);
   await expect(top(p).locator('.picker-month')).toContainText('June 2027');
@@ -77,7 +78,7 @@ test('swiping pages the calendar, meal week, date picker and frame without a str
 test('touch selects tomorrow, a PM start, exact minutes and an optional end', async ({ calendar }) => {
   const p = calendar.page;
   await p.setViewportSize({ width: 1366, height: 711 });
-  await touch(p, button(p, 'Event'));
+  await touch(p, button(p, 'Add event'));
   await field(p, 'Event name').fill('Evening walk');
   await touch(p, field(p, 'Date'));
   await expect(top(p)).toHaveAccessibleName('Date');
@@ -98,7 +99,7 @@ test('touch selects tomorrow, a PM start, exact minutes and an optional end', as
   await touch(p, action(p, '45'));
   await touch(p, action(p, 'Set time'));
   await expect(field(p, 'End time (optional)')).toHaveValue('20:45');
-  await touch(p, action(p, 'Add event'));
+  await touch(p, action(p, 'Save to Google'));
   await expect(p.locator('dialog')).toHaveCount(0);
 });
 
@@ -108,13 +109,13 @@ test('six-row months remain selectable by touch and 24-hour mode has usable hour
   const p = calendar.page;
   await p.setViewportSize({ width: 1093, height: 614 });
   await freeze(p, '2026-08-01T10:15:00');
-  await touch(p, button(p, 'Demo data settings'));
+  await touch(p, button(p, 'Settings'));
   await top(p).getByText('Display & time').click();
   await field(p, 'Clock').selectOption('24');
   await action(p, 'Save').click();
   await expect(top(p)).toHaveAccessibleName('Settings');
   await action(p, 'Close').click();
-  await touch(p, button(p, 'Event'));
+  await touch(p, button(p, 'Add event'));
   await touch(p, action(p, 'Choose date'));
   await expect(top(p).locator('.picker-days button')).toHaveCount(42);
   await touch(p, action(p, 'Monday, August 31, 2026'));
@@ -134,11 +135,11 @@ test('Escape and the close icon protect drafts while leaving pickers and date ju
   const p = calendar.page;
   await nav(p, 'Calendar');
   await button(p, 'Agenda').click();
-  await button(p, 'Event').click();
+  await button(p, 'Add event').click();
   await field(p, 'Event name').fill('Paperwork');
   await touch(p, action(p, 'Choose date'));
   await p.keyboard.press('Escape');
-  await expect(top(p)).toHaveAccessibleName('New event');
+  await expect(top(p)).toHaveAccessibleName('New Google event');
   await p.keyboard.press('Escape');
   await expect(top(p)).toHaveAccessibleName('Discard changes?');
   await touch(p, action(p, 'Keep editing'));
@@ -158,7 +159,7 @@ test('a resized window keeps the focused field and save button visible during ty
 }) => {
   const p = calendar.page;
   await p.setViewportSize({ width: 1366, height: 711 });
-  await button(p, 'Event').click();
+  await button(p, 'Add event').click();
   await field(p, 'Event name').fill('Kitchen calendar test');
   const notes = top(p).locator('textarea');
   await notes.fill('Remember extra clothes');
@@ -167,21 +168,22 @@ test('a resized window keeps the focused field and save button visible during ty
   await expect(notes).toBeFocused();
   await p.keyboard.type(' and a raincoat');
   await expect(notes).toHaveValue('Remember extra clothes and a raincoat');
-  await expect(action(p, 'Add event')).toBeInViewport({ ratio: 0.99 });
+  await expect(action(p, 'Save to Google')).toBeInViewport({ ratio: 0.99 });
   await p.setViewportSize({ width: 1024, height: 280 });
   await expect(notes).toBeInViewport({ ratio: 0.99 });
-  await expect(action(p, 'Add event')).toBeInViewport({ ratio: 0.99 });
-  await touch(p, action(p, 'Add event'));
+  await expect(action(p, 'Save to Google')).toBeInViewport({ ratio: 0.99 });
+  await touch(p, action(p, 'Save to Google'));
   await expect(top(p)).toHaveCount(0);
   await p.setViewportSize({ width: 1366, height: 711 });
   await p.locator('.event-rows').getByText('Kitchen calendar test').click();
+  await action(p, 'Edit event').click();
   await expect(top(p).locator('textarea')).toHaveValue('Remember extra clothes and a raincoat');
 });
 
 test('docked keyboard overlays leave save actions above the keyboard', async ({ calendar }) => {
   const p = calendar.page;
   await p.setViewportSize({ width: 1366, height: 768 });
-  await button(p, 'Event').click();
+  await button(p, 'Add event').click();
   const notes = top(p).locator('textarea');
   await notes.fill('At the bottom of the form');
   // Simulate a keyboard that reports its bounds without resizing the layout.
@@ -195,7 +197,7 @@ test('docked keyboard overlays leave save actions above the keyboard', async ({ 
   });
   await expect
     .poll(async () => {
-      const box = (await action(p, 'Add event').boundingBox())!;
+      const box = (await action(p, 'Save to Google').boundingBox())!;
       return box.y + box.height;
     })
     .toBeLessThan(350);
@@ -206,6 +208,33 @@ test('docked keyboard overlays leave save actions above the keyboard', async ({ 
     Reflect.deleteProperty(keyboard, 'boundingRect');
     keyboard.dispatchEvent(new Event('geometrychange'));
   });
-  await expect.poll(async () => (await action(p, 'Add event').boundingBox())!.y).toBeGreaterThan(550);
+  await expect
+    .poll(async () => (await action(p, 'Save to Google').boundingBox())!.y)
+    .toBeGreaterThan(550);
   await expect(notes).toHaveValue('At the bottom of the form');
+});
+
+test('an overnight appointment can end early tomorrow by touch without entering a temporary end time', async ({
+  calendar,
+  google,
+}) => {
+  const p = calendar.page;
+  await touch(p, button(p, 'Add event'));
+  await field(p, 'Event name').fill('Overnight train');
+  await field(p, 'Start time').fill('23:59');
+  await expect(action(p, 'Choose end date')).toBeVisible({ timeout: 2500 });
+  await touch(p, action(p, 'Choose end date'));
+  await touch(p, action(p, 'Tomorrow'));
+  const tomorrow = addDays(dateKey(), 1);
+  await expect(field(p, 'End date (optional)')).toHaveValue(tomorrow);
+  await touch(p, action(p, 'Choose end time'));
+  await touch(p, action(p, 'AM'));
+  await touch(p, action(p, '6'));
+  await touch(p, action(p, '15'));
+  await touch(p, action(p, 'Set time'));
+  await touch(p, action(p, 'Save to Google'));
+  await expect(p.locator('dialog')).toHaveCount(0);
+  expect(google.events[google.account][0].end.dateTime).toBe(
+    new Date(tomorrow + 'T06:15:00').toISOString(),
+  );
 });

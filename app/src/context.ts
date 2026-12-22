@@ -1,6 +1,7 @@
+import type { useGoogle } from './google.ts';
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
-import type { Dashboard, Mutation, Slot } from './domain/model.ts';
+import type { Dashboard, Mutation, Slot, Photo } from './domain/model.ts';
 import type { Day } from './domain/dates.ts';
 import type { HostStatus, Workspace } from './host.ts';
 
@@ -20,6 +21,9 @@ export type PlannerView = { day: Day; slot: Slot };
 export type Navigation = { day?: Day; mode?: CalendarMode; slot?: Slot; listId?: string };
 export type Session = HostStatus & { data: Dashboard };
 export type ActiveApp = Session & {
+  google: ReturnType<typeof useGoogle>;
+  schedule: Dashboard;
+  album: (Photo & { google?: boolean })[];
   today: Day;
   time: string;
   page: Page;
@@ -39,7 +43,7 @@ export type ActiveApp = Session & {
   close: (levels?: number) => void;
   closeAll: () => void;
   notify: (message: string) => void;
-  change: (mutate: Mutation, message?: string) => Promise<boolean>;
+  change: (mutate: Mutation, message?: string, launchFullscreen?: boolean) => Promise<boolean>;
   task: (operation: () => Promise<void>) => Promise<boolean>;
   switchTo: (workspace: Workspace, data?: Dashboard) => Promise<void>;
 };
