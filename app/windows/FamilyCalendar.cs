@@ -1,0 +1,442 @@
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+using System;
+using System.Drawing;
+using System.IO;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+
+[assembly: AssemblyTitle("Family Calendar")]
+[assembly: AssemblyProduct("Family Calendar")]
+[assembly: AssemblyDescription("Warm Modern family dashboard")]
+[assembly: AssemblyVersion("0.1.0.0")]
+#if TEST_BUILD
+[assembly: AssemblyConfiguration("Test")]
+#else
+[assembly: AssemblyConfiguration("Release")]
+#endif
+
+namespace WarmModern
+{
+    internal static class Program
+    {
+        [STAThread]
+        static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            try
+            {
+                string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Family Calendar");
+                string name = @"Local\WarmModern.FamilyCalendar." + WindowsIdentity.GetCurrent().User.Value;
+#if TEST_BUILD
+                root = Environment.GetEnvironmentVariable("FAMILY_CALENDAR_TEST_DATA");
+                if (String.IsNullOrWhiteSpace(root)) throw new InvalidOperationException("Test directory required.");
+                name += ".test." + new DirectoryInfo(root).Name;
+#endif
+                bool first;
+                using (var wake = new EventWaitHandle(false, EventResetMode.AutoReset, name, out first))
+                {
+                    if (!first) { wake.Set(); return; }
+                    Bundle.Prepare(root);
+                    RunWindow(root, wake);
+                }
+            }
+            catch (Exception error)
+            {
+#if TEST_BUILD
+                var folder = Environment.GetEnvironmentVariable("FAMILY_CALENDAR_TEST_DATA");
+                if (!String.IsNullOrWhiteSpace(folder)) File.WriteAllText(Path.Combine(folder, "startup-error.txt"), error.ToString());
+                Environment.ExitCode = 1;
+#else
+                MessageBox.Show("Family Calendar could not open.\n\n" + error.Message,
+                    "Family Calendar", MessageBoxButtons.OK, MessageBoxIcon.Error);
+#endif
+            }
+        }
+
+        // Resolve WebView2 only after the bundled assemblies are available.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void RunWindow(string root, EventWaitHandle wake)
+        {
+            CoreWebView2Environment.SetLoaderDllFolderPath(Bundle.Folder(root));
+            using (var store = new LocalStore(root))
+            using (var window = new CalendarWindow(root, store))
+            {
+                var registration = ThreadPool.RegisterWaitForSingleObject(wake,
+                    (state, timeout) => window.Wake(), null, Timeout.Infinite, false);
+                try { Application.Run(window); }
+                finally { registration.Unregister(null); }
+            }
+        }
+    }
+
+    internal sealed class Request
+    {
+        public int id { get; set; }
+        public string action { get; set; }
+        public string workspace { get; set; }
+        public string content { get; set; }
+        public string key { get; set; }
+        public string[] keys { get; set; }
+        public bool value { get; set; }
+#if TEST_BUILD
+        public bool inFront { get; set; }
+        public bool pluggedIn { get; set; }
+#endif
+    }
+
+    internal sealed class CalendarWindow : Form
+    {
+        const string Origin = "https://calendar.example";
+        const string Page = Origin + "/index.html";
+        readonly string root;
+        readonly LocalStore store;
+        WebView2 view;
+        readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 };
+        bool fullscreen;
+        bool dirty;
+        bool saving;
+        bool active;
+        bool requestDisplay;
+        bool holdingDisplay;
+        bool interrupted;
+        int generation;
+        DateTime lastRecovery = DateTime.MinValue;
+        Rectangle oldBounds;
+        FormWindowState oldState;
+
+        public CalendarWindow(string root, LocalStore store)
+        {
+            this.root = root;
+            this.store = store;
+            Text = "Family Calendar";
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            BackColor = Color.FromArgb(247,239,223);
+            MinimumSize = new Size(640,480);
+            StartPosition = FormStartPosition.CenterScreen;
+            Size = new Size(1200,750);
+            WindowState = FormWindowState.Maximized;
+#if TEST_BUILD
+            ShowInTaskbar = false;
+            WindowState = FormWindowState.Normal;
+            StartPosition = FormStartPosition.Manual;
+            Location = new Point(-4000, 0);
+            ClientSize = new Size(1366, 768);
+#endif
+            Shown += (s, e) => Open();
+            FormClosing += BeforeClose;
+            Activated += (s, e) => { active = true; UpdateDisplay(); };
+            Deactivate += (s, e) => { active = false; UpdateDisplay(); };
+            Resize += (s, e) => UpdateDisplay();
+            FormClosed += (s, e) => { requestDisplay = false; UpdateDisplay(); };
+        }
+
+        // This power request belongs to the UI thread. Never change power plans or wake a sleeping PC.
+        // https://learn.microsoft.com/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate
+#if TEST_BUILD
+        bool connected;
+#else
+        [DllImport("kernel32.dll")]
+        static extern uint SetThreadExecutionState(uint flags);
+#endif
+
+        void UpdateDisplay()
+        {
+#if !TEST_BUILD
+            bool connected = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Online;
+#endif
+            bool hold = requestDisplay && active && fullscreen && WindowState != FormWindowState.Minimized
+                && connected;
+            if (hold == holdingDisplay) return;
+#if TEST_BUILD
+            // Exercise the normal gating logic without keeping the test machine awake.
+            holdingDisplay = hold;
+#else
+            const uint continuous = 0x80000000, systemRequired = 1, displayRequired = 2;
+            uint flags = hold ? continuous | systemRequired | displayRequired : continuous;
+            if (SetThreadExecutionState(flags) != 0) holdingDisplay = hold;
+#endif
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            const int WmPowerBroadcast = 0x0218;
+            base.WndProc(ref m);
+            if (m.Msg == WmPowerBroadcast) UpdateDisplay();
+        }
+
+        public void Wake()
+        {
+            if (IsDisposed || !IsHandleCreated) return;
+            try
+            {
+                BeginInvoke(new Action(() =>
+                {
+                    if (WindowState == FormWindowState.Minimized)
+                        WindowState = fullscreen ? FormWindowState.Normal : FormWindowState.Maximized;
+                    Activate();
+                    if (view != null && !view.IsDisposed) view.Focus();
+                }));
+            }
+            catch (InvalidOperationException) { }
+        }
+
+        async void Open()
+        {
+            try
+            {
+                view = new WebView2();
+                view.Dock = DockStyle.Fill;
+                view.DefaultBackgroundColor = BackColor;
+                view.AllowExternalDrop = false;
+                Controls.Add(view);
+                var current = view;
+                string site = Path.Combine(Bundle.Folder(root), "dashboard");
+                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(root, "WebView"));
+                if (IsDisposed || current != view) return;
+                await view.EnsureCoreWebView2Async(environment);
+                if (IsDisposed || current != view) return;
+                var core = view.CoreWebView2;
+                core.SetVirtualHostNameToFolderMapping("calendar.example", site, CoreWebView2HostResourceAccessKind.Deny);
+                core.SetVirtualHostNameToFolderMapping("pictures.calendar.example", store.Pictures, CoreWebView2HostResourceAccessKind.DenyCors);
+                core.Settings.AreDefaultContextMenusEnabled = false;
+                core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+                core.Settings.AreDevToolsEnabled = false;
+                core.Settings.IsStatusBarEnabled = false;
+                core.Settings.IsGeneralAutofillEnabled = false;
+                core.Settings.IsPasswordAutosaveEnabled = false;
+                core.Settings.IsSwipeNavigationEnabled = false;
+                core.Settings.IsZoomControlEnabled = false;
+                core.Settings.AreHostObjectsAllowed = false;
+                core.NavigationStarting += (s, args) =>
+                {
+                    args.Cancel = args.Uri != Page;
+                    if (!args.Cancel) generation++;
+                };
+                core.NewWindowRequested += (s, args) => { args.Handled = true; };
+                core.PermissionRequested += (s, args) => { args.State = CoreWebView2PermissionState.Deny; };
+                core.DownloadStarting += (s, args) => { args.Cancel = true; };
+                core.WebMessageReceived += OnMessage;
+                core.NavigationCompleted += (s, args) =>
+                {
+                    if (current != view || IsDisposed) return;
+                    if (args.IsSuccess) view.Focus();
+                    else if (args.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
+                        Fail("The dashboard could not load. " + args.WebErrorStatus);
+                };
+                core.ProcessFailed += (s, args) =>
+                {
+                    if (current != view || IsDisposed || Disposing) return;
+                    var kind = args.ProcessFailedKind;
+                    if (kind == CoreWebView2ProcessFailedKind.RenderProcessExited ||
+                        kind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                        BeginInvoke(new Action(() => RecoverDisplay(current)));
+                };
+                core.Navigate(Page);
+            }
+            catch (Exception error)
+            {
+                if (!IsDisposed) Fail("Check that Microsoft Edge WebView2 Runtime is installed.\n\n" + error.Message);
+            }
+        }
+
+        // Rebuild an exited WebView outside its callback. The Windows window,
+        // single-instance handle and saved calendar stay in place. Never loop
+        // indefinitely if the local runtime keeps failing.
+        void RecoverDisplay(WebView2 previous)
+        {
+            if (IsDisposed || Disposing || view != previous) return;
+            interrupted = dirty;
+            dirty = false;
+            requestDisplay = false;
+            UpdateDisplay();
+            if (DateTime.UtcNow - lastRecovery < TimeSpan.FromSeconds(30))
+            {
+                Fail("The display stopped repeatedly. Reopen Family Calendar to load your saved changes.");
+                return;
+            }
+            lastRecovery = DateTime.UtcNow;
+            generation++;
+            if (!saving) store.CancelImport();
+            view = null;
+            Controls.Remove(previous);
+            previous.Dispose();
+            Open();
+        }
+
+        void Fail(string message)
+        {
+            if (IsDisposed || Disposing) return;
+#if TEST_BUILD
+            File.WriteAllText(Path.Combine(root, "startup-error.txt"), message);
+            Environment.ExitCode = 1;
+#else
+            MessageBox.Show(this, message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+#endif
+            dirty = false;
+            Close();
+        }
+
+        void BeforeClose(object sender, FormClosingEventArgs e)
+        {
+            if (e.CloseReason != CloseReason.UserClosing) return;
+            if (saving) { e.Cancel = true; return; }
+            if (dirty)
+                e.Cancel = MessageBox.Show(this, "Close and discard your unsaved edit?", Text,
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes;
+        }
+
+        void SetFullscreen(bool value)
+        {
+            if (fullscreen == value) return;
+            fullscreen = value;
+            if (value)
+            {
+                Rectangle screen = Screen.FromControl(this).Bounds;
+#if TEST_BUILD
+                screen.X = -4000;
+#endif
+                oldState = WindowState;
+                oldBounds = RestoreBounds;
+                WindowState = FormWindowState.Normal;
+                FormBorderStyle = FormBorderStyle.None;
+                Bounds = screen;
+            }
+            else
+            {
+                FormBorderStyle = FormBorderStyle.Sizable;
+                Bounds = oldBounds;
+                WindowState = oldState;
+            }
+            UpdateDisplay();
+            view.Focus();
+        }
+
+        // Schedule native dialogs outside the WebView2 message callback, which must not be re-entered.
+        void OnMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            if (e.Source != Page || IsDisposed || view == null || sender != view.CoreWebView2) return;
+            int origin = generation;
+            Request request;
+            try { request = json.Deserialize<Request>(e.WebMessageAsJson); }
+            catch (ArgumentException) { return; }
+            if (request == null || request.id < 1) return;
+            BeginInvoke(new Action(() => Dispatch(request, origin)));
+        }
+
+        async void Dispatch(Request request, int origin)
+        {
+            if (IsDisposed || origin != generation || view == null || view.CoreWebView2 == null || view.CoreWebView2.Source != Page) return;
+            object result = null;
+            string error = null;
+            try
+            {
+                switch (request.action)
+                {
+                    case "status":
+                        result = new { workspace = store.Active, fullscreen = fullscreen, version = "0.1.0", interrupted = interrupted };
+                        interrupted = false;
+                        break;
+                    case "open":
+                        result = store.Read(request.workspace, request.key);
+                        break;
+                    case "exists":
+                        result = store.Exists(request.workspace);
+                        break;
+                    case "history":
+                        result = store.History(request.workspace);
+                        break;
+                    case "activate":
+                        store.Active = request.workspace;
+                        break;
+                    case "save":
+                        saving = true;
+                        try { store.Save(request.workspace, request.content); }
+                        finally { saving = false; }
+                        break;
+                    case "editing":
+                        dirty = request.value;
+                        break;
+                    case "fullscreen":
+                        SetFullscreen(request.value);
+                        result = fullscreen;
+                        break;
+                    case "awake":
+                        requestDisplay = request.value;
+                        UpdateDisplay();
+                        result = holdingDisplay;
+                        break;
+                    case "picture":
+                        result = store.AddPicture(Convert.FromBase64String(request.content));
+                        break;
+                    case "export":
+#if TEST_BUILD
+                        store.Export(Path.Combine(root, "transfer.familycalendar"), request.workspace, request.keys);
+                        result = true;
+#else
+                        using (var dialog = new SaveFileDialog {
+                            Title = "Save a Family Calendar backup", Filter = "Family Calendar backup|*.familycalendar",
+                            FileName = "Family Calendar " + request.workspace + " " + DateTime.Today.ToString("yyyy-MM-dd") + ".familycalendar",
+                            AddExtension = true, OverwritePrompt = true, RestoreDirectory = true })
+                        {
+                            if (dialog.ShowDialog(this) == DialogResult.OK)
+                            {
+                                string file = dialog.FileName;
+                                saving = true;
+                                try { await Task.Run(() => store.Export(file, request.workspace, request.keys)); }
+                                finally { saving = false; }
+                                result = true;
+                            }
+                            else result = false;
+                        }
+#endif
+                        break;
+                    case "import":
+#if TEST_BUILD
+                        result = store.InspectBackup(Path.Combine(root, "transfer.familycalendar"));
+#else
+                        using (var dialog = new OpenFileDialog {
+                            Title = "Open a Family Calendar backup", Filter = "Family Calendar backup|*.familycalendar",
+                            CheckFileExists = true, RestoreDirectory = true })
+                        {
+                            if (dialog.ShowDialog(this) == DialogResult.OK) result = store.InspectBackup(dialog.FileName);
+                        }
+#endif
+                        break;
+#if TEST_BUILD
+                    case "testPower":
+                        active = request.inFront;
+                        connected = request.pluggedIn;
+                        UpdateDisplay();
+                        result = new { requested = requestDisplay, held = holdingDisplay };
+                        break;
+                    case "testClose":
+                        dirty = false;
+                        BeginInvoke(new Action(Close));
+                        break;
+#endif
+                    case "restorePictures":
+                        saving = true;
+                        try { await Task.Run(() => store.RestorePictures(request.keys)); }
+                        finally { saving = false; }
+                        break;
+                    case "cancelImport":
+                        store.CancelImport();
+                        break;
+                    default:
+                        throw new InvalidOperationException("Unknown calendar action.");
+                }
+            }
+            catch (Exception ex) { error = ex.Message; }
+            if (!IsDisposed && origin == generation && view != null && view.CoreWebView2 != null && view.CoreWebView2.Source == Page)
+                view.CoreWebView2.PostWebMessageAsJson(json.Serialize(new { id = request.id, result, error }));
+        }
+    }
+}

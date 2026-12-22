@@ -1,0 +1,371 @@
+import { render, type ComponentChildren } from 'preact';
+import {
+  useCallback,
+  useEffect,
+  useErrorBoundary,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'preact/hooks';
+import {
+  AppContext,
+  type ActiveApp,
+  type CalendarView,
+  type Page,
+  type PlannerView,
+  type Session,
+} from './context.ts';
+import { useClock, useIdle } from './clock.ts';
+import { dayNumber, duringHours } from './domain/dates.ts';
+import { groceryId, parseCalendar, validated, type Dashboard, type Mutation } from './domain/model.ts';
+import { demoCalendar } from './domain/seed.ts';
+import { host, type Workspace } from './host.ts';
+import { Button, IsTopDialog, Nav } from './ui.tsx';
+import { Home } from './views/Home.tsx';
+import { Calendar } from './views/Calendar.tsx';
+import { Lists } from './views/Lists.tsx';
+import { Family } from './views/Family.tsx';
+import { Meals } from './views/Meals.tsx';
+import { PhotoFrame } from './views/Photos.tsx';
+import { Recovery } from './views/Recovery.tsx';
+import { Guide } from './views/Guide.tsx';
+import './styles/base.css';
+import './styles/home.css';
+import './styles/calendar.css';
+import './styles/lists.css';
+import './styles/family.css';
+import './styles/meals.css';
+import './styles/photos.css';
+import './styles/settings.css';
+import './styles/pickers.css';
+import './styles/responsive.css';
+
+type DialogEntry = { id: number; content: ComponentChildren };
+type Frame = 'manual' | 'idle' | null;
+
+function describe(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+async function load(workspace: Workspace) {
+  const content = await host('open', { workspace });
+  if (content !== null) return parseCalendar(content);
+  if (workspace !== 'demo') throw new Error('The household calendar file is missing.');
+  const demo = demoCalendar();
+  await host('save', { workspace, content: JSON.stringify(demo) });
+  return demo;
+}
+
+function Root() {
+  const [session, setSession] = useState<Session>();
+  const [failure, setFailure] = useState<{ message: string; workspace?: Workspace }>();
+  const [error] = useErrorBoundary();
+  const boot = useCallback(async (requested?: Workspace) => {
+    let workspace = requested;
+    try {
+      const status = await host('status');
+      workspace = requested ?? status.workspace;
+      const data = await load(workspace);
+      if (status.workspace !== workspace) await host('activate', { workspace });
+      if (!requested && data.preferences.startFullscreen && !status.fullscreen) {
+        status.fullscreen = await host('fullscreen', { value: true });
+      }
+      setSession({ ...status, workspace, data });
+      setFailure(undefined);
+    } catch (reason) {
+      setFailure({ message: describe(reason), workspace });
+    }
+  }, []);
+  useEffect(() => {
+    void boot();
+  }, []);
+  if (error) {
+    return (
+      <div class="center-screen">
+        <div class="panel">
+          <h1>Family Calendar needs to reload</h1>
+          <p>{describe(error)}</p>
+          <Button kind="primary" onClick={() => location.reload()}>
+            Reload saved calendar
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  if (failure)
+    return (
+      <Recovery
+        key={failure.workspace}
+        {...failure}
+        openProfile={boot}
+        retry={() => boot(failure.workspace)}
+        back={session ? () => setFailure(undefined) : undefined}
+      />
+    );
+  if (!session)
+    return (
+      <div class="center-screen">
+        <img alt="Opening Family Calendar" width="88" src="assets/icon.svg" />
+      </div>
+    );
+  return (
+    <DashboardApp key={session.workspace} session={session} setSession={setSession} openProfile={boot} />
+  );
+}
+
+function DashboardApp({
+  session,
+  setSession,
+  openProfile,
+}: {
+  session: Session;
+  setSession: (value: Session) => void;
+  openProfile: (workspace: Workspace) => Promise<void>;
+}) {
+  const { workspace, data } = session;
+  const { day: today, time } = useClock();
+  const { startView, startExpanded, keepAwake, displayHours } = data.preferences;
+  const [page, setPage] = useState<Page>(startView === 'Home' ? 'Home' : 'Calendar');
+  const [calendar, setCalendar] = useState<CalendarView>({
+    day: today,
+    preferredDay: dayNumber(today),
+    mode: startView === 'Home' ? 'Month' : startView,
+    expanded: startExpanded && startView !== 'Home',
+  });
+  const [planner, setPlanner] = useState<PlannerView>({ day: today, slot: 'Dinner' });
+  const [listId, setList] = useState(groceryId);
+  const [dialogs, setDialogs] = useState<DialogEntry[]>([]);
+  const dialogId = useRef(0);
+  const [frame, setFrame] = useState<Frame>(null);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState(
+    session.interrupted
+      ? 'The display restarted during an edit. Check your last change against the saved calendar.'
+      : '',
+  );
+  const [busy, setBusy] = useState(false);
+  const inProgress = useRef(false);
+  const toastTimer = useRef<number>();
+  const previousDate = useRef(today);
+  const showIdle = useCallback(() => setFrame('idle'), []);
+
+  useIdle(data.preferences.idleMinutes, !!frame || !!dialogs.length || busy || !!error, showIdle);
+
+  const requestDisplay = session.fullscreen && keepAwake && duringHours(time, displayHours);
+  useEffect(() => {
+    void host('awake', { value: requestDisplay }).catch((reason) => setError(describe(reason)));
+  }, [requestDisplay]);
+  // A failed switch to another calendar can leave the recovery screen open.
+  // It has no display schedule of its own.
+  useEffect(
+    () => () => {
+      void host('awake', { value: false }).catch(() => {});
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const old = previousDate.current;
+    if (old === today) return;
+    previousDate.current = today;
+    setCalendar((c) => (c.day === old ? { ...c, day: today, preferredDay: dayNumber(today) } : c));
+    setPlanner((p) => (p.day === old ? { ...p, day: today } : p));
+  }, [today]);
+
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  // A confirmation belongs to the completed action, not the next screen.
+  // It must not reappear after another dialog or obscure the next target.
+  useLayoutEffect(() => {
+    if (!notice) return;
+    const clear = () => {
+      clearTimeout(toastTimer.current);
+      setNotice('');
+    };
+    window.addEventListener('pointerdown', clear, true);
+    window.addEventListener('keydown', clear, true);
+    return () => {
+      window.removeEventListener('pointerdown', clear, true);
+      window.removeEventListener('keydown', clear, true);
+    };
+  }, [notice]);
+
+  const notify = (message: string) => {
+    clearTimeout(toastTimer.current);
+    setNotice(message);
+    toastTimer.current = window.setTimeout(() => setNotice(''), 2800);
+  };
+
+  const task = async (operation: () => Promise<void>) => {
+    if (inProgress.current) return false;
+    inProgress.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await operation();
+      return true;
+    } catch (reason) {
+      setError(describe(reason));
+      return false;
+    } finally {
+      inProgress.current = false;
+      setBusy(false);
+    }
+  };
+
+  const change = (mutate: Mutation, message?: string) =>
+    task(async () => {
+      // The UI only acknowledges a save after Windows has committed the file.
+      const draft = structuredClone(data);
+      mutate(draft);
+      const next = validated(draft);
+      await host('save', { workspace, content: JSON.stringify(next) });
+      setSession({ ...session, data: next });
+      if (message) notify(message);
+    });
+
+  const switchTo = async (target: Workspace, initial?: Dashboard) => {
+    if (!initial) return openProfile(target);
+    const next = validated(initial);
+    await host('save', { workspace: target, content: JSON.stringify(next) });
+    if (target !== workspace) await host('activate', { workspace: target });
+    setSession({ ...session, workspace: target, data: next, interrupted: false });
+    if (target === workspace) {
+      setDialogs([]);
+      setList(groceryId);
+      setCalendar({ day: today, preferredDay: dayNumber(today), mode: 'Month', expanded: false });
+      setPlanner({ day: today, slot: 'Dinner' });
+      setPage('Home');
+    }
+  };
+
+  const open: ActiveApp['open'] = (content) => {
+    setError('');
+    const entry = { id: ++dialogId.current, content };
+    setDialogs((stack) => [...stack, entry]);
+  };
+  const replace: ActiveApp['replace'] = (content) => {
+    setError('');
+    const entry = { id: ++dialogId.current, content };
+    setDialogs((stack) => [...stack.slice(0, -1), entry]);
+  };
+  const close = (levels = 1) => {
+    setError('');
+    setDialogs((stack) => stack.slice(0, -levels));
+  };
+  const closeAll = () => {
+    setError('');
+    setDialogs([]);
+  };
+  const go: ActiveApp['go'] = (next, where = {}) => {
+    if (inProgress.current) return;
+    closeAll();
+    if (next === 'Photos') {
+      setFrame('manual');
+      return;
+    }
+    setFrame(null);
+    if (next === 'Calendar') {
+      const day = where.day || calendar.day;
+      setCalendar({
+        ...calendar,
+        day,
+        preferredDay: dayNumber(day),
+        mode: where.mode || calendar.mode,
+        expanded: false,
+        person: page === 'Calendar' ? calendar.person : undefined,
+      });
+    }
+    if (next === 'Meals') {
+      setPlanner({
+        day: where.day || (page === next ? planner.day : today),
+        slot: where.slot || 'Dinner',
+      });
+    }
+    if (where.listId) setList(where.listId);
+    setPage(next);
+  };
+  const toggleFullscreen = () => {
+    void task(async () => {
+      const fullscreen = await host('fullscreen', { value: !session.fullscreen });
+      setSession({ ...session, fullscreen });
+    });
+  };
+
+  const wide = page === 'Calendar' && calendar.expanded;
+  useLayoutEffect(() => {
+    const keyboard = (event: KeyboardEvent) => {
+      if (frame === 'idle' || event.repeat || event.defaultPrevented) return;
+      if (event.key === 'F11') {
+        event.preventDefault();
+        toggleFullscreen();
+      }
+      if (event.key === 'F1' && !frame && !dialogs.length) {
+        event.preventDefault();
+        open(<Guide />);
+      }
+      if (event.key === 'Escape' && !frame && !dialogs.length) {
+        if (wide) setCalendar((c) => ({ ...c, expanded: false }));
+        else if (session.fullscreen) toggleFullscreen();
+      }
+    };
+    window.addEventListener('keydown', keyboard);
+    return () => window.removeEventListener('keydown', keyboard);
+  });
+
+  const value: ActiveApp = {
+    ...session,
+    today,
+    time,
+    page,
+    calendar,
+    planner,
+    listId,
+    busy,
+    error,
+    setError: (reason) => setError(describe(reason)),
+    setCalendar,
+    setPlanner,
+    setList,
+    toggleFullscreen,
+    go,
+    open,
+    replace,
+    close,
+    closeAll,
+    notify,
+    change,
+    task,
+    switchTo,
+  };
+  const Screen = { Home, Calendar, Lists, Meals, Family, Photos: Home }[page];
+  return (
+    <AppContext.Provider value={value}>
+      <div class={'dashboard screen-' + page.toLowerCase() + (wide ? ' expanded' : '')}>
+        <Screen />
+        {!wide && <Nav />}
+      </div>
+      {dialogs.map(({ id, content }, index) => (
+        <IsTopDialog.Provider key={id} value={index === dialogs.length - 1}>
+          {content}
+        </IsTopDialog.Provider>
+      ))}
+      {notice && !dialogs.length && !frame && (
+        <div class="toast" role="status">
+          {notice}
+        </div>
+      )}
+      {error && !dialogs.length && (
+        <div class="toast error" role="alert">
+          {error}
+          <Button label="Dismiss error" kind="text" icon="close" onClick={() => setError('')} />
+        </div>
+      )}
+      {frame && <PhotoFrame idle={frame === 'idle'} dismiss={() => setFrame(null)} />}
+    </AppContext.Provider>
+  );
+}
+
+const root = document.getElementById('app')!;
+root.replaceChildren();
+render(<Root />, root);

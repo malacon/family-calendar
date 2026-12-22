@@ -1,0 +1,767 @@
+/* The work area is shorter than the full 1366 × 768 panel when the Windows taskbar is visible. */
+.meal-week {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-y: auto;
+  grid-template-rows: repeat(7, minmax(46px, 1fr));
+}
+.meal-row {
+  min-width: 0;
+}
+.screen-calendar:not(.expanded) .legend {
+  min-width: 0;
+}
+.month-grid {
+  min-height: 0;
+  overflow-y: auto;
+}
+.agenda-days {
+  overflow-y: auto;
+}
+@media (max-height: 635px) {
+  :root {
+    --gap: 12px;
+    --card-pad: 18px;
+    --control-height: 46px;
+  }
+  .dashboard:not(.screen-calendar) {
+    padding-block: 12px;
+    grid-template-rows: 65px minmax(0, 1fr) 56px;
+  }
+  .dashboard.screen-meals {
+    grid-template-rows: 74px minmax(0, 1fr) 56px;
+  }
+  .dashboard.screen-home {
+    grid-template-rows: clamp(68px, 12dvh, 76px) minmax(0, 1fr) 56px;
+  }
+  .screen-calendar {
+    padding-block: 10px;
+    gap: 8px;
+  }
+  .screen-calendar:not(.expanded) {
+    grid-template-rows: auto minmax(0, 1fr) auto 56px;
+  }
+  .calendar-heading {
+    padding-bottom: 0;
+  }
+  .calendar-heading .segments button {
+    padding-block: 0.45em;
+  }
+  .day-names > span {
+    padding-block: 0.25em;
+  }
+  .legend {
+    margin-block: -5px;
+  }
+  .home-side {
+    grid-template-rows: minmax(0, 39fr) minmax(0, 61fr);
+  }
+  .home-chores,
+  .today-panel {
+    padding-block: 8px;
+  }
+  .home-chores .panel-heading {
+    margin-bottom: 0;
+  }
+  .home-chores .task-line {
+    min-height: max(46px, calc(100cqh / 3));
+  }
+  .today-panel .event-row {
+    min-height: 46px;
+  }
+  .week-strip {
+    margin-block: 4px;
+  }
+  .person {
+    padding-block: 14px;
+  }
+  .portrait {
+    margin-bottom: 0.6em;
+  }
+  .person progress {
+    margin-bottom: 0.4em;
+  }
+  .person .note {
+    padding-block: 0.64em;
+  }
+  .person-chores .task-line {
+    min-height: max(46px, calc(100cqh / 3));
+  }
+  .meal-week {
+    padding-block: 0.5em;
+  }
+  .grouped-items .task-line {
+    min-height: 48px;
+  }
+  .list-links button {
+    margin: 0;
+    min-height: 46px;
+    padding-block: 0.38em;
+  }
+  .list-picker .note {
+    padding: 0.65em 0.9em;
+  }
+  .modal-inner {
+    max-height: calc(var(--visible-height) - 20px);
+  }
+  .modal-header,
+  .modal-footer {
+    padding-block: 0.48em;
+  }
+  .modal-body {
+    gap: 0.65em;
+    padding-bottom: 0.72em;
+  }
+}
+@media (max-width: 1120px) {
+  .dashboard {
+    --edge: 2.35vw;
+  }
+  .home-heading .weather {
+    margin-right: 0.42em;
+    gap: 0.42em;
+  }
+  .home-heading .weather > div {
+    font-size: 0.95em;
+  }
+  .calendar-heading .btn,
+  .calendar-heading .segments button {
+    padding-inline: 0.68em;
+  }
+  .calendar-heading .btn.icon-only {
+    padding: 0;
+  }
+  .calendar-date {
+    gap: 0.38em;
+  }
+  .stepper {
+    gap: 0.22em;
+  }
+  .calendar-heading h1 {
+    min-width: 17vw;
+    font-size: 2.65vw;
+  }
+  .calendar-heading h1.cross-year {
+    max-width: 10em;
+    font-size: 1.19em;
+  }
+  .bottom-nav button {
+    padding-inline: 0.8em;
+  }
+  .grouped-items {
+    column-gap: 0.85em;
+  }
+  .grouped-items .check {
+    gap: 0.45em;
+  }
+  .task-line .check-name {
+    gap: 0.32em;
+  }
+  .agenda-details .event-name {
+    padding-inline: 0.38em;
+  }
+  .meal-row {
+    padding-inline: 0.5em;
+  }
+  .hero-shade {
+    padding: 4.6cqw;
+  }
+  .hero-actions {
+    gap: 0.55em;
+  }
+  .hero-actions .btn {
+    padding-inline: 0.75em;
+  }
+}
+@media (max-width: 980px) {
+  .weather {
+    display: none;
+  }
+  .calendar-heading {
+    font-size: 16px;
+  }
+  .calendar-heading .toolbar {
+    gap: 0.34em;
+  }
+  .calendar-heading h1 {
+    min-width: 16vw;
+  }
+  .day-names .long-day,
+  .week-day .long-day {
+    display: none;
+  }
+  .day-names .short-day,
+  .week-day .short-day {
+    display: block;
+  }
+  .week-tag {
+    font-size: 15px;
+    padding: 0.5em 0.36em;
+  }
+  .week-events {
+    padding-inline: 0.26em;
+  }
+  .event-row time {
+    width: 5.6em;
+  }
+  .today-panel .panel-heading {
+    gap: 6px;
+  }
+  .today-panel .event-name {
+    font-size: 1em;
+    padding-inline: 0.5em;
+  }
+  .home-chores h2,
+  .today-panel h2 {
+    font-size: 1.2em;
+  }
+  .home-chores .panel-heading {
+    gap: 0.4em;
+  }
+  .home-chores .panel-heading small {
+    font-size: 0.88em;
+  }
+  .grouped-items {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .list-links button {
+    padding-inline: 0.5em;
+    font-size: 1em;
+  }
+  .person {
+    padding-inline: 14px;
+  }
+  .person .task-line {
+    gap: 0;
+  }
+  .person .check {
+    gap: 0.46em;
+  }
+  .portrait {
+    gap: 0.6em;
+  }
+  .portrait .avatar {
+    font-size: 1.2rem;
+  }
+  .portrait h2 {
+    font-size: 1.2rem;
+  }
+  .portrait small {
+    font-size: 0.92rem;
+  }
+  .meal-row time {
+    width: 3.9em;
+  }
+}
+/* A landscape display can be only 800 CSS pixels wide when Windows scales the
+   touchscreen. Keep the schedule and next meal beside each other there. */
+@media (min-width: 800px) and (max-width: 925px) {
+  .dashboard {
+    --edge: 14px;
+    --card-pad: 14px;
+    --heading: 28px;
+  }
+  .calendar-heading {
+    font-size: 15px;
+    gap: 5px;
+  }
+  .calendar-date {
+    gap: clamp(7px, calc(15vw - 112px), 22px);
+  }
+  .calendar-heading h1 {
+    font-size: 22px;
+    min-width: 0;
+  }
+  .calendar-heading .btn:not(.icon-only),
+  .calendar-heading .segments button {
+    padding-inline: 0.57em;
+  }
+  .calendar-heading .toolbar {
+    gap: 0.22em;
+  }
+  .calendar-heading .stepper {
+    gap: 0.15em;
+  }
+  .screen-meals .toolbar .btn:not(.icon-only),
+  .screen-family .toolbar .btn:not(.icon-only) {
+    padding-inline: 0.65em;
+  }
+  .bottom-nav button {
+    padding-inline: 0.65em;
+    font-size: 16px;
+  }
+  .today-panel .event-row time {
+    font-size: 0.91em;
+    width: 5.24em;
+  }
+  .today-panel .badge {
+    padding-inline: 0.58em;
+  }
+  .week-strip button {
+    width: 12.25%;
+  }
+  .home-chores .panel-heading h2 {
+    font-size: 1.1rem;
+  }
+  .home-chores .task-line .check {
+    gap: 0.48rem;
+  }
+  .home-chores .check-name,
+  .person .check-name {
+    font-size: 0.93rem;
+  }
+  .meal-hero .hero-actions .btn {
+    padding-inline: 0.58em;
+  }
+  .week-events {
+    padding-inline: 0.21em;
+  }
+  .week-tag {
+    padding: 0.56em 0.32em;
+    font-size: 14px;
+  }
+  .week-tag time {
+    font-size: 13px;
+  }
+}
+@media (max-width: 799px), (max-width: 865px) and (orientation: portrait) {
+  .dashboard {
+    --edge: 16px;
+    --gap: 12px;
+    --heading: clamp(26px, 4vw, 32px);
+  }
+  .toolbar {
+    gap: 0.36em;
+  }
+  .toolbar .btn:not(.icon-only) {
+    padding-inline: 0.78em;
+  }
+  .heading-text {
+    min-width: 0;
+  }
+  .heading-text .subtitle {
+    font-size: 16px;
+  }
+  .bottom-nav {
+    padding-inline: 4px;
+    border-radius: 25px;
+  }
+  .bottom-nav button {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 15px;
+    padding: 5px 1.1em;
+    border-radius: 19px;
+  }
+  .bottom-nav button .icon {
+    width: 21px;
+    height: 21px;
+  }
+  .calendar-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.42em;
+  }
+  .calendar-date {
+    display: contents;
+  }
+  .calendar-date h1 {
+    font-size: 1.64em;
+  }
+  .calendar-heading h1.cross-year {
+    max-width: none;
+    font-size: 1.25em;
+  }
+  .calendar-heading .stepper {
+    justify-self: end;
+  }
+  .calendar-heading .segments {
+    justify-self: start;
+  }
+  .calendar-heading .toolbar {
+    justify-self: end;
+  }
+  .calendar-heading .btn:not(.icon-only),
+  .calendar-heading .segments button {
+    padding-inline: 0.95em;
+  }
+  .week-tag {
+    font-size: 14px;
+  }
+  .week-tag time {
+    font-size: 13px;
+  }
+  .legend {
+    font-size: 15px;
+  }
+  .lists-grid {
+    grid-template-columns: minmax(215px, 32fr) minmax(0, 62fr);
+  }
+  .screen-family .toolbar .stepper {
+    display: none;
+  }
+  .screen-family .subtitle span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .meal-title {
+    font-size: 0.92em;
+  }
+  .home-heading .toolbar {
+    gap: 0.18rem;
+  }
+  .home-heading .toolbar .btn.primary {
+    margin-left: 0.28rem;
+  }
+  .home-grid,
+  .agenda-grid,
+  .meals-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(355px, 1fr) minmax(355px, 1fr);
+    overflow-y: auto;
+    grid-auto-flow: row;
+    overscroll-behavior: contain;
+  }
+  .home-grid {
+    grid-template-rows: minmax(360px, 1fr) minmax(375px, 1.1fr);
+  }
+  .home-side {
+    grid-template-rows: minmax(152px, 1fr) minmax(210px, 1.15fr);
+  }
+  .home-side .farm {
+    width: 100%;
+    left: auto;
+  }
+  .home-side .meal-copy {
+    left: 4%;
+  }
+  .today-panel .event-name {
+    font-size: 1.1em;
+  }
+  .week-strip button {
+    max-height: 66px;
+  }
+  .meals-grid {
+    grid-template-rows: minmax(295px, 0.88fr) minmax(360px, 1.12fr);
+  }
+  .meal-hero .farm {
+    height: 75%;
+  }
+  .hero-shade {
+    padding: 1.3rem;
+  }
+  .hero-shade h2 {
+    font-size: clamp(24px, 4.8cqw, 36px);
+  }
+  .meal-row {
+    gap: 1em;
+  }
+  .meal-row time {
+    width: 4.5em;
+  }
+  .family-grid {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: minmax(218px, 1fr);
+    overflow-y: auto;
+    scroll-snap-type: y proximity;
+  }
+  .person {
+    display: grid;
+    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: 1.5em;
+    padding: 1em;
+  }
+  .person-chores,
+  .person .empty {
+    grid-column: 2;
+    grid-row: 1 / 4;
+  }
+  .person .note {
+    align-self: end;
+    padding: 0.7em 0.85em;
+  }
+  .person .note strong {
+    font-size: 0.93em;
+  }
+  .person .note .cut {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .frame-shade time {
+    font-size: clamp(52px, 10vw, 76px);
+  }
+  .frame-date,
+  .frame-shade .caption {
+    font-size: 22px;
+  }
+  .recipe-layout {
+    grid-template-columns: minmax(160px, 1fr) minmax(0, 1.6fr);
+  }
+}
+@media (max-width: 865px) and (min-height: 825px) {
+  .dashboard:not(.screen-calendar) {
+    grid-template-rows: 82px minmax(0, 1fr) 70px;
+    gap: 16px;
+    padding: 2.2dvh 3vw;
+  }
+  .dashboard {
+    --card-pad: 22px;
+    --radius: 24px;
+  }
+  .screen-calendar {
+    gap: 14px;
+    padding-block: 2dvh;
+  }
+  .today-panel h2,
+  .home-chores h2 {
+    font-size: 1.38em;
+  }
+  .today-panel .event-name,
+  .meal-row {
+    font-size: 1.2em;
+  }
+  .home-chores .check,
+  .event-row time {
+    font-size: 1.1em;
+  }
+  .grouped-items .task-line {
+    min-height: 72px;
+  }
+  .person {
+    padding: 1.4em;
+    gap: 0 2em;
+  }
+  .portrait .avatar {
+    font-size: 1.6rem;
+  }
+  .portrait h2 {
+    font-size: 1.47em;
+  }
+  .portrait small {
+    font-size: 1em;
+  }
+  .person .note {
+    align-self: center;
+  }
+  .person-chores .task-line {
+    font-size: 1.08em;
+  }
+  .photo-frame .slide {
+    object-fit: contain;
+  }
+}
+@media (max-width: 715px) {
+  .dashboard {
+    --edge: 12px;
+    --card-pad: 14px;
+  }
+  .heading-text .subtitle {
+    font-size: 15px;
+  }
+  .toolbar .btn {
+    font-size: 16px;
+  }
+  .screen-meals h1 {
+    font-size: 23px;
+  }
+  .screen-meals .toolbar .btn {
+    font-size: 15px;
+  }
+  .screen-meals .toolbar .btn:not(.icon-only) {
+    padding-inline: 0.57em;
+  }
+  .screen-meals .toolbar .stepper .btn:not(.icon-only) {
+    display: none;
+  }
+  .bottom-nav button {
+    padding-inline: 0.85em;
+  }
+  .page-heading.home-heading h1 {
+    font-size: clamp(19px, 3.6vw, 26px);
+  }
+  .list-picker .note {
+    font-size: 0.86em;
+  }
+  .recipe-details .modal-footer .btn {
+    padding-inline: 0.68em;
+  }
+  .calendar-heading .btn:not(.icon-only),
+  .calendar-heading .segments button {
+    padding-inline: 0.76em;
+  }
+  .calendar-heading {
+    gap: 0.22em;
+  }
+  .calendar-heading .segments {
+    padding: 3px;
+  }
+  .week-tag {
+    font-size: 13px;
+    padding: 0.45em 0.25em;
+  }
+  .legend {
+    gap: 0.25em;
+  }
+  .event-time-fields {
+    grid-template-columns: 0.84fr 1fr 1fr;
+    gap: 0.52em;
+  }
+}
+@media (min-width: 800px) and (max-height: 525px) {
+  .dashboard:not(.screen-calendar) {
+    --control-height: 44px;
+    padding-block: 7px;
+    gap: 9px;
+    grid-template-rows: 61px minmax(0, 1fr) 50px;
+  }
+  .dashboard.screen-meals {
+    grid-template-rows: 69px minmax(0, 1fr) 50px;
+  }
+  .screen-calendar {
+    padding-block: 7px;
+    gap: 6px;
+  }
+  .screen-calendar:not(.expanded) {
+    grid-template-rows: auto minmax(0, 1fr) auto 50px;
+  }
+  .agenda-picker {
+    padding-block: 8px;
+  }
+  .bottom-nav button {
+    min-height: 44px;
+    padding-block: 0.4em;
+  }
+  .heading-text .subtitle {
+    font-size: 16px;
+    margin-top: 0;
+  }
+  .home-grid,
+  .meals-grid {
+    overflow-y: auto;
+    grid-template-rows: minmax(292px, 1fr);
+  }
+  .family-grid {
+    overflow-y: auto;
+    grid-template-rows: minmax(286px, 1fr);
+  }
+  .home-side {
+    gap: 9px;
+    grid-template-rows: minmax(0, 38fr) minmax(194px, 62fr);
+  }
+  .home-chores,
+  .today-panel {
+    padding-block: 5px;
+  }
+  .week-strip button {
+    height: 49px;
+  }
+  .today-panel .event-row {
+    min-height: 44px;
+    height: max(44px, 25cqh);
+  }
+  .home-chores .task-line {
+    min-height: max(45px, calc(100cqh / 3));
+  }
+  .home-chores .check {
+    min-height: 44px;
+    padding-block: 0.14em;
+  }
+  .meal-week {
+    grid-template-rows: repeat(7, minmax(44px, 1fr));
+    padding-block: 0.28em;
+  }
+  .meal-row {
+    padding-block: 0.14em;
+  }
+  .meal-row img,
+  .meal-row .dish-icon {
+    max-height: 37px;
+  }
+  .meal-copy {
+    top: 8%;
+    gap: 3cqh;
+  }
+  .person .note {
+    padding: 0.52em 0.7em;
+  }
+  .person {
+    padding-block: 0.58em;
+  }
+  .person .portrait {
+    margin-bottom: 0.39em;
+  }
+  .person-chores .task-line {
+    min-height: max(45px, calc(100cqh / 3));
+  }
+  .person-chores .task-line .check {
+    min-height: 44px;
+  }
+}
+@media (min-width: 800px) and (max-height: 475px) {
+  .screen-calendar {
+    padding-block: 4px;
+    gap: 5px;
+  }
+  .screen-calendar:not(.expanded) {
+    grid-template-rows: auto minmax(0, 1fr) auto 48px;
+  }
+  .screen-calendar .day-names > span {
+    padding-block: 0.13em;
+  }
+  .screen-calendar .agenda-picker {
+    padding-block: 2px;
+  }
+  .screen-calendar .agenda-picker .day-names {
+    font-size: 15px;
+  }
+  .screen-calendar .month-cell {
+    padding-block: 1px;
+    gap: 1px;
+    --tag-height: 18px;
+  }
+  .dashboard.screen-meals {
+    padding-block: 4px;
+    gap: 5px;
+    grid-template-rows: 68px minmax(0, 1fr) 48px;
+  }
+  .meal-week {
+    padding-block: 3px;
+  }
+  .person .note {
+    margin-top: 0.3rem;
+    padding-block: 0.39em;
+  }
+}
+@media (max-height: 500px) {
+  .modal-header h2 {
+    font-size: 1.18em;
+  }
+  .modal-inner {
+    max-height: calc(var(--visible-height) - 10px);
+  }
+  .modal-header,
+  .modal-footer {
+    padding: 0.35em 1em;
+  }
+  .modal-body {
+    padding-inline: 1em;
+  }
+  .modal-footer .btn:not(.icon-only) {
+    padding-inline: 0.65em;
+  }
+  .modal-subtitle {
+    font-size: 0.82em;
+  }
+  .list-picker .note {
+    margin-top: 0.42em;
+    padding-block: 0.45em;
+  }
+  .list-picker h2 {
+    font-size: 1.25em;
+  }
+}

@@ -1,0 +1,12 @@
+app/node_modules/
+app/build/
+app/release/
+app/.test-build/
+app/test-results/
+app/playwright-report/
+app/coverage/
+app/.cache/
+app/*.tsbuildinfo
+*.familycalendar
+Thumbs.db
+Desktop.ini

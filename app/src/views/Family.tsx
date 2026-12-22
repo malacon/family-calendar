@@ -1,0 +1,380 @@
+import { useRef, useState } from 'preact/hooks';
+import { useApp } from '../context.ts';
+import { clock, fmt } from '../domain/dates.ts';
+import { colors, newId, palette, put, without, type Chore, type Member } from '../domain/model.ts';
+import { currentOrNext, due, eventsOn, removeMember, toggleChore } from '../domain/planner.ts';
+import { Button, Check, Choice, Confirm, Empty, FormActions, Header, Modal, TextField } from '../ui.tsx';
+import { DayField } from './Pickers.tsx';
+import { Icon } from '../icons.tsx';
+import { EditEvent } from './Events.tsx';
+
+const choreChoices = [
+  { value: 'once', name: 'Once' },
+  { value: 'daily', name: 'Every day' },
+  { value: 'weekdays', name: 'Every weekday' },
+  { value: 'weekly', name: 'Every week' },
+] as const;
+
+export function ChoreLine({ chore, home = false }: { chore: Chore; home?: boolean }) {
+  const { data, today, busy, change, open } = useApp();
+  const person = data.members.find((p) => p.id === chore.personId)!;
+  return (
+    <div class="task-line">
+      <Check
+        checked={chore.doneOn === today}
+        disabled={busy}
+        onChange={() => change((d) => toggleChore(d, chore.id, today))}
+      >
+        <span>{chore.title}</span>
+        {home && <small>{person.name}</small>}
+      </Check>
+      {!home && (
+        <Button
+          label={'Edit ' + chore.title}
+          icon="edit"
+          kind="text"
+          onClick={() => open(<ChoreEditor chore={chore} />)}
+        />
+      )}
+    </div>
+  );
+}
+
+function ChoreEditor({ chore, memberId }: { chore?: Chore; memberId?: string }) {
+  const { data, today, change, close, open, setError } = useApp();
+  const [draft, set] = useState<Chore>(
+    () =>
+      chore ?? {
+        id: newId(),
+        title: '',
+        personId: memberId ?? data.members[0].id,
+        repeat: 'once',
+        start: today,
+        doneOn: null,
+        pinned: true,
+      },
+  );
+  const update = (changes: Partial<Chore>) => set((prev) => ({ ...prev, ...changes }));
+  const save = async () => {
+    if (!draft.title.trim()) return setError('Enter a chore name.');
+    if (await change((d) => put(d.chores, draft), chore ? 'Chore updated' : 'Chore added')) close();
+  };
+  const remove = () =>
+    open(
+      <Confirm
+        title="Delete chore?"
+        onConfirm={async () => {
+          if (
+            await change((d) => {
+              d.chores = without(d.chores, draft.id);
+            }, 'Chore deleted')
+          )
+            close(2);
+        }}
+      >
+        “{chore!.title}” will be removed from Family and Home.
+      </Confirm>,
+    );
+  return (
+    <Modal
+      title={chore ? 'Edit chore' : 'New chore'}
+      onSave={save}
+      footer={
+        <FormActions save={chore ? 'Save changes' : 'Add chore'} onDelete={chore ? remove : undefined} />
+      }
+    >
+      <TextField
+        label="Chore"
+        placeholder="What needs doing?"
+        required
+        maxLength={90}
+        value={draft.title}
+        onValue={(title) => update({ title })}
+      />
+      <Choice
+        label="Assigned to"
+        choices={data.members.map((p) => ({ value: p.id, name: p.name }))}
+        value={draft.personId}
+        onValue={(personId) => update({ personId })}
+      />
+      <div class="field-row">
+        <DayField
+          label={draft.repeat === 'once' ? 'Due date' : 'Starts on'}
+          value={draft.start}
+          onValue={(start) => update({ start })}
+        />
+        <Choice<Chore['repeat']>
+          label="Repeat"
+          value={draft.repeat}
+          choices={[...choreChoices]}
+          onValue={(repeat) => update({ repeat })}
+        />
+      </div>
+      <Check checked={draft.pinned} onChange={(pinned) => update({ pinned })}>
+        Pin to Home when due
+      </Check>
+      {chore?.doneOn && draft.repeat === 'once' && (
+        <Check
+          checked={!!draft.doneOn}
+          onChange={(done) => update({ doneOn: done ? chore.doneOn : null })}
+        >
+          Completed {fmt(chore.doneOn, 'shortYear')}
+        </Check>
+      )}
+    </Modal>
+  );
+}
+
+function AllChores() {
+  const { data, today, open } = useApp();
+  return (
+    <Modal wide title="All chores" subtitle="Includes upcoming and completed chores">
+      {data.members.map((person) => (
+        <section class="all-chores" key={person.id}>
+          <h3>{person.name}</h3>
+          {data.chores
+            .filter((c) => c.personId === person.id)
+            .map((c) => {
+              const done = c.doneOn && (c.doneOn === today || c.repeat === 'once');
+              const rule = choreChoices.find((choice) => choice.value === c.repeat)!.name;
+              const when = done
+                ? 'Done ' + fmt(c.doneOn!, 'short')
+                : due(c, today)
+                  ? 'Due today'
+                  : c.start > today
+                    ? fmt(c.start, 'shortYear')
+                    : c.repeat === 'weekly'
+                      ? fmt(c.start, 'weekday')
+                      : 'Weekdays';
+              return (
+                <button
+                  class="option-row"
+                  type="button"
+                  key={c.id}
+                  onClick={() => open(<ChoreEditor chore={c} />)}
+                >
+                  <span>
+                    {c.title}
+                    <small>
+                      {rule} · {when}
+                      {c.pinned ? ' · Pinned' : ''}
+                    </small>
+                  </span>
+                  <Icon name="edit" />
+                </button>
+              );
+            })}
+          <Button icon="plus" kind="text" onClick={() => open(<ChoreEditor memberId={person.id} />)}>
+            Add chore
+          </Button>
+        </section>
+      ))}
+    </Modal>
+  );
+}
+
+export function MemberEditor({ person }: { person?: Member }) {
+  const { data, open, close, change, setError } = useApp();
+  const [name, setName] = useState(person?.name ?? '');
+  const [color, setColor] = useState(
+    person?.color ?? colors.find((c) => !data.members.some((m) => m.color === c)) ?? colors[0],
+  );
+  const save = async () => {
+    if (!name.trim()) return setError('Enter a name.');
+    if (
+      data.members.some((p) => p.id !== person?.id && p.name.toLowerCase() === name.trim().toLowerCase())
+    ) {
+      return setError('That name is already in use.');
+    }
+    if (
+      await change(
+        (d) => put(d.members, { id: person?.id ?? newId(), name: name.trim(), color }),
+        person ? 'Member updated' : 'Member added',
+      )
+    )
+      close();
+  };
+  return (
+    <Modal
+      title={person ? 'Edit family member' : 'Add family member'}
+      onSave={save}
+      footer={
+        <FormActions
+          save={person ? 'Save changes' : 'Add member'}
+          onDelete={
+            person && data.members.length > 1 ? () => open(<Reassign person={person} />) : undefined
+          }
+        />
+      }
+    >
+      <TextField label="Name" required value={name} maxLength={32} onValue={setName} />
+      <div role="group" aria-label="Calendar color" class="swatches">
+        {colors.map((tone) => (
+          <button
+            type="button"
+            key={tone}
+            title={tone}
+            aria-label={tone}
+            aria-pressed={tone === color}
+            onClick={() => setColor(tone)}
+          >
+            <span style={{ background: palette[tone] }}>{tone === color && <Icon name="check" />}</span>
+          </button>
+        ))}
+      </div>
+      <small>This color identifies their events and chores.</small>
+    </Modal>
+  );
+}
+
+function Reassign({ person }: { person: Member }) {
+  const { data, close, change } = useApp();
+  const choices = data.members
+    .filter((p) => p.id !== person.id)
+    .map((p) => ({ value: p.id, name: p.name }));
+  const [recipient, setRecipient] = useState(choices[0].value);
+  return (
+    <Confirm
+      title={'Remove ' + person.name + '?'}
+      action="Remove member"
+      onConfirm={async () => {
+        if (await change((d) => removeMember(d, person.id, recipient), 'Member removed')) close(2);
+      }}
+    >
+      <Choice
+        label="Move their events and chores to"
+        value={recipient}
+        choices={choices}
+        onValue={setRecipient}
+      />
+    </Confirm>
+  );
+}
+
+export function People() {
+  const { data, open } = useApp();
+  return (
+    <Modal
+      title="Family members"
+      footer={
+        <Button
+          icon="plus"
+          kind="primary"
+          onClick={() => open(<MemberEditor />)}
+          disabled={data.members.length >= 12}
+        >
+          Add member
+        </Button>
+      }
+    >
+      <div>
+        {data.members.map((p) => (
+          <button
+            type="button"
+            class="option-row"
+            key={p.id}
+            onClick={() => open(<MemberEditor person={p} />)}
+          >
+            <span class="avatar" style={{ '--member': palette[p.color] }}>
+              {Array.from(p.name)[0]}
+            </span>
+            <span>{p.name}</span>
+            <Icon name="edit" />
+          </button>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+
+function FamilyCard({ person }: { person: Member }) {
+  const { data, today, open, time, go } = useApp();
+  const chores = data.chores.filter((c) => c.personId === person.id && due(c, today));
+  const done = chores.filter((c) => c.doneOn === today).length;
+  const appointments = eventsOn(data, today).filter((e) => e.personId === person.id);
+  const event =
+    currentOrNext(appointments, time) ?? appointments.find((e) => !e.time) ?? appointments.at(-1);
+  return (
+    <section class="panel person" aria-label={person.name} style={{ '--member': palette[person.color] }}>
+      <button
+        class="portrait"
+        type="button"
+        onClick={() => open(<MemberEditor person={person} />)}
+        title={'Edit member ' + person.name}
+        aria-description="Edit family member"
+      >
+        <span class="avatar">{Array.from(person.name)[0]}</span>
+        <span>
+          <h2 class="cut">{person.name}</h2>
+          <small>{chores.length ? done + ' of ' + chores.length + ' done' : 'No chores due'}</small>
+        </span>
+      </button>
+      <progress aria-label={person.name + ' completed chores'} value={done} max={chores.length || 1} />
+      {chores.length ? (
+        <div class="scroll person-chores">
+          {chores.map((chore) => (
+            <ChoreLine key={chore.id} chore={chore} />
+          ))}
+        </div>
+      ) : (
+        <Empty
+          icon="Lists"
+          action={
+            <Button kind="text" icon="plus" onClick={() => open(<ChoreEditor memberId={person.id} />)}>
+              Add chore
+            </Button>
+          }
+        >
+          All clear for today
+        </Empty>
+      )}
+      <button
+        type="button"
+        class="note"
+        onClick={() =>
+          event
+            ? open(<EditEvent event={event} day={today} />)
+            : go('Calendar', { day: today, mode: 'Agenda' })
+        }
+      >
+        <strong>
+          {event ? (event.time ? clock(event.time, data.preferences.use24h) : 'All day') : 'Today'}
+        </strong>
+        <span class="cut">{event?.title ?? 'No personal events'}</span>
+      </button>
+    </section>
+  );
+}
+
+export function Family() {
+  const { data, today, open } = useApp();
+  const cards = useRef<HTMLElement>(null);
+  const move = (direction: number) => {
+    const grid = cards.current!;
+    grid.scrollBy({
+      left: direction * (grid.children[0].clientWidth + parseFloat(getComputedStyle(grid).columnGap)),
+    });
+  };
+  return (
+    <>
+      <Header title="Family" subtitle={<span>{fmt(today)} · Daily chores</span>}>
+        {data.members.length > 3 && (
+          <div class="stepper">
+            <Button label="Previous member" icon="back" onClick={() => move(-1)} />
+            <Button label="Next member" icon="next" onClick={() => move(1)} />
+          </div>
+        )}
+        <Button icon="Family" label="Family members" onClick={() => open(<People />)} />
+        <Button onClick={() => open(<AllChores />)}>All chores</Button>
+        <Button kind="primary" icon="plus" onClick={() => open(<ChoreEditor />)}>
+          Chore
+        </Button>
+      </Header>
+      <main class="family-grid" ref={cards} style={{ '--members': Math.min(3, data.members.length) }}>
+        {data.members.map((person) => (
+          <FamilyCard key={person.id} person={person} />
+        ))}
+      </main>
+    </>
+  );
+}

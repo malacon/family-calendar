@@ -1,0 +1,56 @@
+Family Calendar for Windows                         Warm Modern 0.1.0
+
+Open Family Calendar from the desktop or Start menu. If you have the ZIP,
+extract it first and double-click Family Calendar.exe. The program carries
+its own dashboard, pictures and help. It opens in a separate Windows window.
+It needs the x64 Windows environment, WebView2 Runtime and .NET Framework 4.8.
+
+Getting started
+
+1. Home opens with sample data marked Demo. Tap Demo, then Use my household.
+   Enter your household name and at least one person, or restore a household
+   backup. Demo edits stay separate from your household.
+2. Tap Settings on Home and choose Quick guide, or press F1 on a dashboard
+   view. The guide covers all six views.
+3. Tap a date for its schedule. Tap an event to change it. Swipe sideways
+   to change the visible month or week. Tap a name to filter the calendar.
+   The magnifying glass searches events, places, people and notes.
+4. Use Family to assign chores. Pin a chore to show it on Home when due.
+   In Meals, tap the heading to switch between breakfast, lunch and dinner.
+   Weekly groceries lets you review ingredients before adding them to Lists.
+   In Lists, tap Item and then Add several to type or paste one item per line.
+
+Using the display
+
+Press F11 or use the full-screen icon on Home. Expand on Calendar hides
+the bottom menu. Show menu brings it back. Esc backs out one level.
+Home > Settings > Wall display controls the opening view, full screen and
+optional awake hours. Keeping the screen awake requires the app to be in
+front, full screen, and the PC to be plugged in. It cannot wake a sleeping
+PC. The app does not change Windows startup, sign-in or the power plan.
+
+Add pictures under Settings > Photo album. Tall photos fit the frame unless
+you choose to crop them. Select Review skipped photos to see unreadable files.
+The slideshow starts after two idle minutes by default. Tap once to return
+to the same view. Editing pauses the timer. Change the timing in Settings >
+Display & time. In an editor, X and Esc ask before discarding changes.
+Cancel leaves the saved version alone.
+
+Keeping your household safe
+
+Home > Settings > Backup & recovery > Save backup creates a .familycalendar
+file with this calendar, its recipes, page images and album. Keep a private
+copy off the PC. The backup is not password protected. To move to another PC,
+copy the executable and the backup, then restore the backup in setup.
+
+Family Calendar stores saved data under %LOCALAPPDATA%\Family Calendar\Data.
+Removing a picture from the album leaves the original untouched. Local copies
+may remain for recovery. Removing the executable leaves household data intact.
+Do not remove the data folder if you want to keep your calendar.
+
+If a calendar cannot be read, review a recovery copy or open a backup.
+You can also open the other calendar while leaving the damaged file alone.
+If a file has changed outside the app, copy any unsaved text before reopening.
+
+This version works offline. Calendar and photo accounts are not connected.
+Weather in Demo is an example. Add cookbook ingredients by typing them.

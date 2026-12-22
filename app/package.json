@@ -1,0 +1,35 @@
+{
+  "name": "warm-modern-family-calendar",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:windows": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-windows.ps1",
+    "install:windows": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/install-windows.ps1",
+    "dev": "node scripts/build.mjs --watch",
+    "check": "tsc --noEmit",
+    "test:unit": "node --test tests/unit/*.test.ts",
+    "test:ui": "playwright test",
+    "test:quick": "playwright test --grep-invert @wallclock",
+    "test:capacity": "node tests/capacity.ts",
+    "test:dates": "node tests/date-range.ts",
+    "test:rollover": "node tests/rollover.ts",
+    "test:soak": "node tests/soak.ts",
+    "test:wall": "node tests/wall.ts",
+    "test": "tsc --noEmit && powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-windows.ps1 -TestBuild && node --test tests/unit/*.test.ts && playwright test"
+  },
+  "dependencies": {
+    "preact": "^10.28.0",
+    "valibot": "1.6.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.62.1",
+    "@types/node": "^24.0.0",
+    "esbuild": "0.28.2",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3"
+  }
+}

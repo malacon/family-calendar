@@ -1,0 +1,99 @@
+.profile-box {
+  padding: 1em;
+  border-radius: 0.8em;
+  background: var(--wash);
+  font-size: 0.95em;
+}
+.profile-box .btn {
+  margin-top: 0.82em;
+}
+.profile-box .btn + .btn {
+  margin-inline-start: 0.85em;
+}
+.guide-layout {
+  display: grid;
+  grid-template-columns: minmax(155px, 0.36fr) minmax(0, 1fr);
+  gap: 1.35em;
+  max-height: min(25em, calc(var(--visible-height) - 165px));
+  min-height: 154px;
+}
+.guide-topics {
+  border-right: 1px solid var(--divider);
+  padding-right: 0.68em;
+}
+.guide-topics button {
+  display: flex;
+  align-items: center;
+  gap: 0.52em;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.68em 0.64em;
+  font-size: 0.94em;
+  color: var(--muted);
+  text-align: left;
+  border-radius: 0.8em;
+}
+.guide-topics button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.guide-text {
+  padding: 0.45em 0.56em 0.45em 0;
+  user-select: text;
+}
+.guide-text p {
+  margin-block: 0.92em;
+  font-size: 0.98em;
+}
+.guide-text h3 {
+  font-size: 1.26em;
+}
+.guide-text .btn {
+  font-size: 0.93em;
+  margin-top: 0.2em;
+}
+@media (max-height: 550px) {
+  .guide-layout {
+    max-height: calc(var(--visible-height) - 112px);
+  }
+}
+.setup-person {
+  display: flex;
+  gap: 0.65em;
+  align-items: end;
+}
+.setup-person .field {
+  flex: 1;
+}
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7em;
+}
+.confirmation-copy p + p {
+  margin-top: 0.8em;
+}
+.center-screen .recovery {
+  overflow: visible;
+  width: min(670px, 100%);
+}
+.center-screen.recovery-screen {
+  align-items: safe center;
+  grid-template-rows: max-content;
+  align-content: safe center;
+}
+.recovery-history {
+  display: grid;
+  gap: 0.6em;
+}
+.recovery-history h2 {
+  font-size: 1.1em;
+  margin-block: 0.35em;
+}
+.recovery .btn {
+  white-space: normal;
+}
+.recovery p[role='alert'] {
+  color: var(--danger);
+}

@@ -1,0 +1,52 @@
+import { createContext, type ComponentChildren } from 'preact';
+import { useContext } from 'preact/hooks';
+import type { Dashboard, Mutation, Slot } from './domain/model.ts';
+import type { Day } from './domain/dates.ts';
+import type { HostStatus, Workspace } from './host.ts';
+
+export const pages = ['Home', 'Calendar', 'Lists', 'Meals', 'Family', 'Photos'] as const;
+export type Page = (typeof pages)[number];
+export type CalendarMode = 'Month' | 'Week' | 'Agenda';
+export type CalendarView = {
+  mode: CalendarMode;
+  day: Day;
+  preferredDay: number;
+  expanded: boolean;
+  // No filter shows all events. Null means events for everyone, and a member
+  // ID shows that person's events together with the household's shared events.
+  person?: string | null;
+};
+export type PlannerView = { day: Day; slot: Slot };
+export type Navigation = { day?: Day; mode?: CalendarMode; slot?: Slot; listId?: string };
+export type Session = HostStatus & { data: Dashboard };
+export type ActiveApp = Session & {
+  today: Day;
+  time: string;
+  page: Page;
+  calendar: CalendarView;
+  planner: PlannerView;
+  listId: string;
+  busy: boolean;
+  error: string;
+  setError: (reason: unknown) => void;
+  setCalendar: (state: CalendarView) => void;
+  setPlanner: (state: PlannerView) => void;
+  setList: (id: string) => void;
+  toggleFullscreen: () => void;
+  go: (page: Page, where?: Navigation) => void;
+  open: (dialog: ComponentChildren) => void;
+  replace: (dialog: ComponentChildren) => void;
+  close: (levels?: number) => void;
+  closeAll: () => void;
+  notify: (message: string) => void;
+  change: (mutate: Mutation, message?: string) => Promise<boolean>;
+  task: (operation: () => Promise<void>) => Promise<boolean>;
+  switchTo: (workspace: Workspace, data?: Dashboard) => Promise<void>;
+};
+
+export const AppContext = createContext<ActiveApp | null>(null);
+export function useApp() {
+  const value = useContext(AppContext);
+  if (!value) throw Error('Calendar not ready.');
+  return value;
+}

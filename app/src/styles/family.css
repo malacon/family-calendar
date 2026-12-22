@@ -1,0 +1,132 @@
+.family-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% + var(--gap)) / var(--members) - var(--gap));
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+.person {
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
+}
+.portrait {
+  display: flex;
+  text-align: left;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.42em;
+  height: 2.42em;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--member) 15%, white);
+  color: color-mix(in srgb, var(--member) 64%, black);
+  font-weight: 600;
+  font-size: 1.54rem;
+  text-transform: uppercase;
+}
+.portrait > span:last-child {
+  min-width: 0;
+}
+.portrait small {
+  display: block;
+  margin-top: 0.16em;
+}
+.person progress {
+  appearance: none;
+  width: 100%;
+  height: max(8px, 0.42rem);
+  margin: 0 0 0.72rem;
+  flex: none;
+}
+.person progress::-webkit-progress-bar {
+  border-radius: 99rem;
+  background: #efe9df;
+}
+.person progress::-webkit-progress-value {
+  background: var(--member);
+  border-radius: 99rem;
+}
+.person-chores {
+  flex: 1;
+  container-type: size;
+}
+.person-chores .task-line {
+  min-height: max(50px, calc(100cqh / 3));
+}
+.person .note {
+  margin-top: 0.48rem;
+  background: color-mix(in srgb, var(--member) 13%, white);
+  flex: none;
+}
+.person .note strong {
+  color: color-mix(in srgb, var(--member) 68%, black);
+}
+.person .note .cut {
+  display: block;
+}
+.all-chores + .all-chores {
+  margin-top: 0.45em;
+}
+.option-row {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  text-align: left;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.75em 0.2em;
+  border-bottom: 1px solid var(--divider);
+}
+.option-row:last-child {
+  border-bottom: none;
+}
+.option-row > span:not(.avatar) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.option-row > svg {
+  color: var(--accent);
+}
+.option-row .avatar {
+  font-size: 1em;
+}
+.option-row small {
+  display: block;
+  margin-top: 0.15em;
+}
+.swatches {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.36em;
+}
+.swatches button {
+  padding: 4px;
+  border-radius: 50%;
+}
+.swatches button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.swatches button span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: white;
+}
+@media (hover: hover) {
+  .option-row:hover {
+    background: var(--wash);
+  }
+}

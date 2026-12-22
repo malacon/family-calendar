@@ -1,0 +1,133 @@
+.photo-frame {
+  position: fixed;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  background: #181815;
+  color: white;
+  overflow: hidden;
+}
+.photo-frame::backdrop {
+  background: #181815;
+}
+.photo-frame .slide,
+.dismiss-photo,
+.frame-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.photo-frame .slide {
+  object-fit: cover;
+  animation: appear 0.55s ease-out;
+}
+.photo-frame .slide.fit {
+  object-fit: contain;
+}
+.slide-mat {
+  position: absolute;
+  inset: -5%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(28px) brightness(0.52);
+}
+.missing-notice {
+  position: absolute;
+  top: 3.2vw;
+  left: 4vw;
+  padding: 0.65em 0.9em;
+  background: #1f180fc9;
+  color: white;
+  border-radius: 1em;
+}
+.frame-shade {
+  background: linear-gradient(transparent 43%, #1d1308bf);
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: start;
+  padding: 4vw;
+  text-shadow: 0 2px 12px #1d130858;
+}
+.frame-shade time {
+  font-size: 7vw;
+  letter-spacing: -0.052em;
+}
+.frame-date,
+.frame-shade .caption {
+  font-size: 1.95vw;
+  margin-top: 0.25em;
+}
+.frame-shade .caption {
+  max-width: 70vw;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dismiss-photo {
+  outline: 0;
+  touch-action: none;
+}
+.frame-controls {
+  position: absolute;
+  top: 3.2vw;
+  right: 4vw;
+  display: flex;
+  gap: 0.6rem;
+}
+.photo-frame .btn {
+  background: #1f180faf;
+  color: white;
+}
+.photo-frame .btn:focus-visible {
+  outline-color: white;
+}
+.photo-frame .btn.back-home {
+  position: absolute;
+  bottom: 4vw;
+  right: 4vw;
+  background: #23180f94;
+}
+.photo-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6em;
+}
+.photo-list:empty {
+  display: none;
+}
+.photo-list.samples {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.photo-list img,
+.photo-list .missing-picture {
+  width: 100%;
+  aspect-ratio: 1.55;
+  object-fit: cover;
+  border-radius: 0.62em;
+}
+.missing-picture {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 0.88em;
+  padding: 0.8em;
+  background: var(--wash);
+}
+.picture-preview {
+  width: 100%;
+  max-height: 40dvh;
+  object-fit: contain;
+  background: var(--wash);
+  border-radius: 0.6em;
+}
+@keyframes appear {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
