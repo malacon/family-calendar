@@ -1,4 +1,11 @@
-import { test, sampleEvent, showCalendar, connectCalendar } from '../google.ts';
+import {
+  test,
+  sampleEvent,
+  showCalendar,
+  connectCalendar,
+  openCalendarSettings,
+  closeCalendarSettings,
+} from '../google.ts';
 import { dateKey } from '../../src/domain/dates.ts';
 import { expect, button, action, field, freeze, household, nav, tap, top } from './fixtures.ts';
 import { readFile } from 'node:fs/promises';
@@ -42,11 +49,11 @@ test('a new household is separate from demo edits, and handoff between members p
   await nav(p, 'Home');
   await expect(p.locator('.home-chores')).toContainText('Devon');
   google.events[google.account] = [sampleEvent('Household meeting', dateKey(), 11)];
-  await button(p, 'Connect Google Calendar').click();
+  await openCalendarSettings(p);
   await action(p, 'Choose client file').click();
   await action(p, 'Connect a Google account').click();
   await showCalendar(p, 'Alex’s calendar', 'Devon');
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
   await expect(p.locator('.event-rows')).toContainText('Devon');
   await nav(p, 'Family');
   await p.getByTitle('Edit member Devon').click();
@@ -176,6 +183,58 @@ test('several items can be reviewed, canceled and added as a single recoverable 
     group: 'Produce',
     done: false,
   });
+});
+
+test('a whole-week chore appears for the assigned person every day of the selected week and then stops', async ({
+  calendar,
+}) => {
+  const p = calendar.page;
+  await freeze(p, '2026-12-27T10:00:00');
+  await household(p);
+  await button(p, 'Settings').click();
+  await top(p)
+    .getByRole('button', { name: /Display & time/ })
+    .click();
+  await field(p, 'Week starts on').selectOption('1');
+  await field(p, 'Start photos after inactivity').selectOption('0');
+  await action(p, 'Save').click();
+  await action(p, 'Close').click();
+  await nav(p, 'Family');
+  await button(p, 'Chore').click();
+  await field(p, 'Chore').fill('Feed the cat');
+  await field(p, 'Assigned to').selectOption({ label: 'Devon' });
+  await field(p, 'Repeat').selectOption({ label: 'Whole week' });
+  await expect(field(p, 'Week of')).toHaveValue('2026-12-21');
+  await action(p, 'Next week').click();
+  await expect(field(p, 'Week of')).toHaveValue('2026-12-28');
+  await expect(top(p)).toContainText('Dec 28, 2026 – Jan 3, 2027');
+  await action(p, 'Add chore').click();
+  await expect(p.locator('dialog')).toHaveCount(0);
+  const task = p.getByRole('checkbox', { name: /Feed the cat/ });
+  await expect(task).toHaveCount(0);
+  for (let day = 0; day < 7; day++) {
+    await p.clock.fastForward(86_400_000);
+    await expect(p.getByRole('region', { name: 'Devon' })).toContainText('Feed the cat');
+    await expect(p.getByRole('region', { name: 'Alex' })).not.toContainText('Feed the cat');
+    await expect(task).not.toBeChecked();
+    await task.check();
+    await nav(p, 'Home');
+    await expect(task).toBeChecked();
+    await expect(p.locator('.home-chores')).toContainText('1 of 1 done');
+    await nav(p, 'Family');
+  }
+  await p.clock.fastForward(86_400_000);
+  await expect(task).toHaveCount(0);
+  await button(p, 'All chores').click();
+  await expect(top(p)).toContainText('Whole week · Dec 28, 2026 – Jan 3, 2027 · Ended');
+  await top(p).getByText('Feed the cat').click();
+  await expect(field(p, 'Week of')).toHaveValue('2026-12-28');
+  await action(p, 'This week').click();
+  await field(p, 'Assigned to').selectOption({ label: 'Alex' });
+  await action(p, 'Save changes').click();
+  await action(p, 'Close').click();
+  await expect(p.getByRole('region', { name: 'Alex' })).toContainText('Feed the cat');
+  await expect(task).not.toBeChecked();
 });
 
 test('midnight advances the visible date, recurring chores reset and completed one-offs leave Home', async ({

@@ -20,11 +20,11 @@ _Avoid_ “user” and “account” for a person on the dashboard.
 **Calendar source** — One Google calendar the **Household** chooses to show on the **Dashboard**. One person can contribute several calendars, and several people can each contribute a calendar.
 _Avoid_ “account” when referring to one calendar.
 
-**Calendar default** — The **Family member** or Everyone to show an **Imported event** for when its title does not identify anyone.
+**Calendar default** — One or more **Family members**, or Everyone, who appear on an **Imported event** when no name in its title matches.
 
 **Title match** — A **Family member** recognized by name, nickname or close spelling in the title of an **Imported event**. An unambiguous match takes precedence over the **Calendar default**.
 
-**Display label** — The person or people an **Event** is for on this **Dashboard**. A correction changes the label for that **Occurrence** without changing the Google calendar, organizer or guests.
+**Display label** — The person or people an **Event** is for on this **Dashboard**, independent of the Google organizer and guests. A choice for one **Occurrence** takes priority over a choice for its **Series**, then a **Title match**, then the **Calendar default**.
 
 **Imported event** — An **Event** that belongs to a Google **Calendar source**. Google Calendar confirms any change made on the **Dashboard**.
 
@@ -48,7 +48,7 @@ _Avoid_ “unassigned event”.
 
 **All-day event** — An **Event** without a start time. A one-off **All-day event** can span several dates, including its last day.
 
-**Series** — A repeating **Event** with a first date, a pattern and an optional inclusive end date. A monthly **Series** on the 31st skips months without a 31st.
+**Series** — A repeating **Event** with a first date and a pattern. It can continue indefinitely, end on an inclusive date or stop after a set number of **Occurrences**.
 
 **Occurrence** — One scheduled instance of a **Series** on a particular date. Moving just that **Occurrence** leaves the other dates alone.
 _Avoid_ “series” for a single date.
@@ -58,6 +58,8 @@ _Avoid_ “series” for a single date.
 ### Chores and lists
 
 **Chore** — A responsibility assigned to one **Family member**. A one-off **Chore** stays due until completed, while a repeating one comes due again on each scheduled **Local day**.
+
+**Whole-week chore** — A **Chore** due every **Local day** of one selected week, including the weekend. Each day has its own **Chore completion**.
 
 **Pinned chore** — A **Chore** that appears on Home as well as in Family when due. Both views share the same checkmark.
 

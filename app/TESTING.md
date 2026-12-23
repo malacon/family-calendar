@@ -1,5 +1,17 @@
 # Windows verification
 
+## Series, family assignments and weather
+
+The Windows editor checks use fictional calendars. A loopback server records which occurrence or series the editor requests and which fields it sends. A normal launch of the installed app separately checks that previously selected calendars can refresh. No test edits a live event.
+
+| Area | What to verify |
+| --- | --- |
+| [Recurring events](tests/windows/series.spec.ts) | Open a changed occurrence and edit its original series. Keep excluded dates, handle stale versions and warn after a confirmed update if the refresh fails. Check the last Wednesday of the month, an inclusive end date and a fixed number of occurrences. |
+| [Dates and times](tests/unit/series.test.ts) | Preserve the series time zone across daylight saving changes. Reject missing local times and retain unfamiliar repeat patterns when only the ending changes. |
+| [People](tests/windows/assignments.spec.ts) | Assign a calendar or event to two people. Override one date, restart and restore its series label. Verify that changing only the people on a guest event sends no Google update. |
+| [Colors](tests/windows/colors.spec.ts) and [chores](tests/windows/household.spec.ts) | Distinguish eight people and identify used colors. Check one person's chore on each of seven days, including the weekend. Confirm it leaves the daily list when the week ends. |
+| [Weather](tests/windows/weather.spec.ts) | Supply a simulated warning. Check the top edge of Photos, the controls below the alert and their positions after it expires. |
+
 ## Windows 0.2.0
 
 Tested December 22, 2026 on the landscape Fujitsu LIFEBOOK T937 described below. This release uses Google Calendar for new appointments. Earlier household entries and Demo events remain view-only. The [setup guide](GOOGLE.md) explains how to connect real accounts. See the [review record](REVIEW.md) for the findings against Windows 0.1.0 and their resolutions.

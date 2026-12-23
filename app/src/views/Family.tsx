@@ -1,6 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import { useApp } from '../context.ts';
-import { fmt } from '../domain/dates.ts';
+import { addDays, fmt, isDay, weekStart, type Day } from '../domain/dates.ts';
 import { colors, newId, palette, put, without, type Chore, type Member } from '../domain/model.ts';
 import {
   currentOrNext,
@@ -17,10 +17,15 @@ import { EventDetails, eventTime } from './Events.tsx';
 
 const choreChoices = [
   { value: 'once', name: 'Once' },
+  { value: 'wholeWeek', name: 'Whole week' },
   { value: 'daily', name: 'Every day' },
   { value: 'weekdays', name: 'Every weekday' },
   { value: 'weekly', name: 'Every week' },
 ] as const;
+
+function weekRange(start: Day) {
+  return fmt(start, 'shortYear') + ' – ' + fmt(addDays(start, 6), 'shortYear');
+}
 
 export function ChoreLine({ chore, home = false }: { chore: Chore; home?: boolean }) {
   const { data, today, busy, change, open } = useApp();
@@ -62,9 +67,18 @@ function ChoreEditor({ chore, memberId }: { chore?: Chore; memberId?: string }) 
       },
   );
   const update = (changes: Partial<Chore>) => set((prev) => ({ ...prev, ...changes }));
+  const wholeWeek = draft.repeat === 'wholeWeek';
+  const startOfWeek = (day: Day) => (isDay(day) ? weekStart(day, data.preferences.weekStart) : day);
+  const thisWeek = startOfWeek(today);
+  const nextWeek = addDays(thisWeek, 7);
   const save = async () => {
     if (!draft.title.trim()) return setError('Enter a chore name.');
-    if (await change((d) => put(d.chores, draft), chore ? 'Chore updated' : 'Chore added')) close();
+    if (wholeWeek && (!isDay(draft.start) || !isDay(addDays(draft.start, 6))))
+      return setError('Choose a full week inside the calendar range.');
+    const newWeek =
+      wholeWeek && chore && (chore.start !== draft.start || chore.personId !== draft.personId);
+    const saved = newWeek ? { ...draft, doneOn: null } : draft;
+    if (await change((d) => put(d.chores, saved), chore ? 'Chore updated' : 'Chore added')) close();
   };
   const remove = () =>
     open(
@@ -106,17 +120,43 @@ function ChoreEditor({ chore, memberId }: { chore?: Chore; memberId?: string }) 
       />
       <div class="field-row">
         <DayField
-          label={draft.repeat === 'once' ? 'Due date' : 'Starts on'}
+          label={wholeWeek ? 'Week of' : draft.repeat === 'once' ? 'Due date' : 'Starts on'}
           value={draft.start}
-          onValue={(start) => update({ start })}
+          onValue={(start) => update({ start: wholeWeek ? startOfWeek(start) : start })}
         />
         <Choice<Chore['repeat']>
           label="Repeat"
           value={draft.repeat}
           choices={[...choreChoices]}
-          onValue={(repeat) => update({ repeat })}
+          onValue={(repeat) =>
+            update({ repeat, start: repeat === 'wholeWeek' ? startOfWeek(draft.start) : draft.start })
+          }
         />
       </div>
+      {wholeWeek && (
+        <div class="chore-week">
+          <div class="field-row">
+            <button
+              type="button"
+              class="btn quiet"
+              aria-pressed={draft.start === thisWeek}
+              onClick={() => update({ start: thisWeek })}
+            >
+              This week
+            </button>
+            <button
+              type="button"
+              class="btn quiet"
+              aria-pressed={draft.start === nextWeek}
+              onClick={() => update({ start: nextWeek })}
+            >
+              Next week
+            </button>
+          </div>
+          {isDay(draft.start) && <strong role="status">{weekRange(draft.start)}</strong>}
+          <small>Check it off each day for this week only.</small>
+        </div>
+      )}
       <Check checked={draft.pinned} onChange={(pinned) => update({ pinned })}>
         Pin to Home when due
       </Check>
@@ -144,15 +184,25 @@ function AllChores() {
             .map((c) => {
               const done = c.doneOn && (c.doneOn === today || c.repeat === 'once');
               const rule = choreChoices.find((choice) => choice.value === c.repeat)!.name;
-              const when = done
-                ? 'Done ' + fmt(c.doneOn!, 'short')
-                : due(c, today)
-                  ? 'Due today'
-                  : c.start > today
-                    ? fmt(c.start, 'shortYear')
-                    : c.repeat === 'weekly'
-                      ? fmt(c.start, 'weekday')
-                      : 'Weekdays';
+              const when =
+                c.repeat === 'wholeWeek'
+                  ? weekRange(c.start) +
+                    (today > addDays(c.start, 6)
+                      ? ' · Ended'
+                      : done
+                        ? ' · Done today'
+                        : today < c.start
+                          ? ' · Upcoming'
+                          : ' · Due today')
+                  : done
+                    ? 'Done ' + fmt(c.doneOn!, 'short')
+                    : due(c, today)
+                      ? 'Due today'
+                      : c.start > today
+                        ? fmt(c.start, 'shortYear')
+                        : c.repeat === 'weekly'
+                          ? fmt(c.start, 'weekday')
+                          : 'Weekdays';
               return (
                 <button
                   class="option-row"
@@ -187,6 +237,11 @@ export function MemberEditor({ person }: { person?: Member }) {
   const [color, setColor] = useState(
     person?.color ?? colors.find((c) => !data.members.some((m) => m.color === c)) ?? colors[0],
   );
+  const usedBy = (tone: Member['color']) =>
+    data.members
+      .filter((member) => member.id !== person?.id && member.color === tone)
+      .map((member) => member.name);
+  const others = usedBy(color);
   const save = async () => {
     if (!name.trim()) return setError('Enter a name.');
     const aliases = [
@@ -244,21 +299,50 @@ export function MemberEditor({ person }: { person?: Member }) {
           <small>Names to recognize in Google event titles. Separate them with commas.</small>
         </div>
       )}
-      <div role="group" aria-label="Calendar color" class="swatches">
-        {colors.map((tone) => (
-          <button
-            type="button"
-            key={tone}
-            title={tone}
-            aria-label={tone}
-            aria-pressed={tone === color}
-            onClick={() => setColor(tone)}
-          >
-            <span style={{ background: palette[tone] }}>{tone === color && <Icon name="check" />}</span>
-          </button>
-        ))}
+      <div class="color-picker">
+        <div class="color-heading">
+          <strong>Calendar color</strong>
+          <span>{color}</span>
+        </div>
+        <div role="group" aria-label="Calendar color" class="swatches">
+          {colors.map((tone) => {
+            const names = usedBy(tone);
+            const description = names.length
+              ? 'Also used by ' + names.join(', ')
+              : tone === 'Teal'
+                ? 'Shared event color'
+                : undefined;
+            return (
+              <button
+                type="button"
+                key={tone}
+                title={description ? tone + ' · ' + description : tone}
+                aria-label={tone}
+                aria-description={description}
+                aria-pressed={tone === color}
+                onClick={() => setColor(tone)}
+              >
+                <span style={{ background: palette[tone] }}>
+                  {tone === color ? (
+                    <b>
+                      <Icon name="check" />
+                    </b>
+                  ) : (
+                    names.length > 0 && <b>{Array.from(names[0])[0].toUpperCase()}</b>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <small role="status">
+          {others.length
+            ? 'Also used by ' + others.join(', ')
+            : color === 'Teal'
+              ? 'Teal is also used for shared events.'
+              : 'Initials mark colors already in use.'}
+        </small>
       </div>
-      <small>This color identifies their events and chores.</small>
     </Modal>
   );
 }
@@ -267,7 +351,8 @@ function Reassign({ person }: { person: Member }) {
   const { data, close, change, google, task, notify, setError } = useApp();
   const connected = google.sources.some(
     (s) =>
-      s.personId === person.id || Object.values(s.labels ?? {}).some((ids) => ids.includes(person.id)),
+      s.memberIds.includes(person.id) ||
+      Object.values(s.labels ?? {}).some((ids) => ids.includes(person.id)),
   );
   const choices = data.members
     .filter((p) => p.id !== person.id)

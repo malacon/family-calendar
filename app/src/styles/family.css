@@ -28,7 +28,7 @@
   height: 2.42em;
   border-radius: 50%;
   background: color-mix(in srgb, var(--member) 15%, white);
-  color: color-mix(in srgb, var(--member) 64%, black);
+  color: color-mix(in srgb, var(--member) 58%, black);
   font-weight: 600;
   font-size: 1.54rem;
   text-transform: uppercase;
@@ -68,13 +68,22 @@
   flex: none;
 }
 .person .note strong {
-  color: color-mix(in srgb, var(--member) 68%, black);
+  color: color-mix(in srgb, var(--member) 58%, black);
 }
 .person .note .cut {
   display: block;
 }
 .all-chores + .all-chores {
   margin-top: 0.45em;
+}
+.chore-week {
+  display: grid;
+  gap: 0.45em;
+}
+.chore-week button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .option-row {
   display: flex;
@@ -104,14 +113,34 @@
   display: block;
   margin-top: 0.15em;
 }
-.swatches {
+.color-picker {
+  display: grid;
+  gap: 0.5em;
+  overflow-wrap: anywhere;
+}
+.color-heading {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.36em;
+}
+.color-heading span {
+  color: var(--muted);
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  justify-items: center;
+  gap: 4px;
+}
+@media (max-width: 510px) {
+  .swatches {
+    grid-template-columns: repeat(auto-fit, minmax(46px, 1fr));
+  }
 }
 .swatches button {
   padding: 4px;
+  width: clamp(46px, 2.6em, 54px);
+  aspect-ratio: 1;
   border-radius: 50%;
 }
 .swatches button[aria-pressed='true'] {
@@ -120,10 +149,27 @@
 .swatches button span {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  color: white;
+}
+.swatches b {
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  color: var(--ink);
+  width: 1.48em;
+  height: 1.48em;
+  font-size: 0.76em;
+  border-radius: 50%;
+}
+.swatches button[aria-pressed='true'] b {
+  font-size: 0.9em;
+}
+.swatches b .icon {
+  width: 1.05em;
+  height: 1.05em;
+  stroke-width: 3;
 }
 @media (hover: hover) {
   .option-row:hover {

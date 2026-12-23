@@ -1,3 +1,4 @@
+import { WeatherBanner } from './Weather.tsx';
 import { GooglePhotos } from './GooglePhotos.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../context.ts';
@@ -101,6 +102,7 @@ export function PhotoFrame({ idle, dismiss }: { idle: boolean; dismiss: () => vo
           onError={() => setBroken((old) => [...old, selected.src])}
         />
       )}
+      <WeatherBanner photo />
       <div class="frame-shade">
         {selected?.caption && <div class="caption">{selected.caption}</div>}
         {!idle && !!broken.length && <small class="missing-notice">Some photos are unavailable</small>}

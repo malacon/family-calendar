@@ -45,6 +45,10 @@ export function addDays(day: Day, offset: number): Day {
   return fromMillis(asDate(day).getTime() + offset * DAY_MS);
 }
 
+export function daysBetween(start: Day, end: Day) {
+  return (asDate(end).getTime() - asDate(start).getTime()) / DAY_MS;
+}
+
 export function monthStart(day: Day): Day {
   return day.slice(0, 8) + '01';
 }
@@ -73,8 +77,7 @@ export function weekDays(day: Day, first: WeekStart) {
 export function monthGrid(day: Day, first: WeekStart) {
   const start = weekStart(monthStart(day), first);
   const end = addDays(weekStart(monthEnd(day), first), 6);
-  const count = (asDate(end).getTime() - asDate(start).getTime()) / DAY_MS + 1;
-  return daysFrom(start, count);
+  return daysFrom(start, daysBetween(start, end) + 1);
 }
 
 const formats = {

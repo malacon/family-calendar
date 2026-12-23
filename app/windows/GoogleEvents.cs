@@ -13,9 +13,10 @@ namespace WarmModern
     {
         public string date { get; set; }
         public string dateTime { get; set; }
+        public string timeZone { get; set; }
     }
 
-    internal sealed class GoogleEvent
+    internal class GoogleEvent
     {
         public string id { get; set; }
         public string etag { get; set; }
@@ -37,10 +38,17 @@ namespace WarmModern
         }
     }
 
+    internal sealed class GoogleSeries : GoogleEvent
+    {
+        public string[] recurrence { get; set; }
+    }
+
     internal sealed partial class GoogleService
     {
-        const string EventFields = "id,etag,status,eventType,summary,location,description,start(date,dateTime),end(date,dateTime)," +
+        const string EventDetails = "id,etag,status,eventType,summary,location,description," +
             "locked,recurringEventId,organizer(self),attendees(self,responseStatus)";
+        const string EventFields = EventDetails + ",start(date,dateTime),end(date,dateTime)";
+        const string SeriesFields = EventDetails + ",start,end,recurrence";
 
         sealed class EventsPage
         {
@@ -119,9 +127,13 @@ namespace WarmModern
 
             // Commit to the snapshot only after every page arrived.
             source.events = events.Values.ToList();
-            if (source.labels != null)
-                foreach (var id in source.labels.Keys.Where(id => !events.ContainsKey(id)).ToArray())
+            if (source.labels != null && source.labels.Count != 0)
+            {
+                // Google expands a series into instances, so its id never appears as an event row.
+                var parents = new HashSet<string>(source.events.Select(e => e.recurringEventId));
+                foreach (var id in source.labels.Keys.Where(id => !events.ContainsKey(id) && !parents.Contains(id)).ToArray())
                     source.labels.Remove(id);
+            }
             source.issue = null;
             source.role = role;
             source.lastSync = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
@@ -131,25 +143,45 @@ namespace WarmModern
 
         static bool CanEdit(string role) { return role == "owner" || role == "writer"; }
 
+        // Previously each calendar had just one default. Read existing offline copies in place.
+        static string[] CalendarMembers(CalendarSource source)
+        {
+            return source.memberIds ?? (String.IsNullOrEmpty(source.personId) ? new string[0] : new[] { source.personId });
+        }
+
+        static string[] CheckedMembers(string[] ids)
+        {
+            if (ids == null || ids.Length > 12 || ids.Any(id => !System.Text.RegularExpressions.Regex.IsMatch(id ?? "", @"\A[A-Za-z0-9_-]{1,64}\z")))
+                throw new InvalidDataException("Choose a family member.");
+            return ids.Distinct().ToArray();
+        }
+
+        static void SetCalendarMembers(CalendarSource source, string[] ids)
+        {
+            source.memberIds = CheckedMembers(ids);
+            source.personId = source.memberIds.FirstOrDefault();
+        }
+
         void LabelEvent(GoogleData data, GoogleCommand command)
         {
             var source = data.accounts.SelectMany(a => a.calendars).FirstOrDefault(c => c.key == command.sourceKey && c.selected);
-            if (source == null || source.events == null || !source.events.Any(e => e.id == command.eventId))
+            var item = source == null || source.events == null ? null : source.events.FirstOrDefault(e => e.id == command.eventId);
+            if (item == null || (command.series && String.IsNullOrEmpty(item.recurringEventId)))
                 throw new InvalidDataException("This event is no longer on the display.");
-            if (source.labels == null) source.labels = new Dictionary<string, string[]>();
-            if (command.memberIds == null) source.labels.Remove(command.eventId);
-            else
-            {
-                if (command.memberIds.Length > 12 || command.memberIds.Any(id => !System.Text.RegularExpressions.Regex.IsMatch(id ?? "", @"\A[A-Za-z0-9_-]{1,64}\z")))
-                    throw new InvalidDataException("Choose a family member.");
-                source.labels[command.eventId] = command.memberIds.Distinct().ToArray();
-            }
+            SetLabel(source, command.series ? item.recurringEventId : item.id, command.memberIds);
             Save(data);
+        }
+
+        static void SetLabel(CalendarSource source, string id, string[] ids)
+        {
+            if (source.labels == null) source.labels = new Dictionary<string, string[]>();
+            if (ids == null) source.labels.Remove(id);
+            else source.labels[id] = CheckedMembers(ids);
         }
 
         static void Reassign(CalendarSource source, string from, string to)
         {
-            if (source.personId == from) source.personId = to;
+            SetCalendarMembers(source, CalendarMembers(source).Select(id => id == from ? to : id).ToArray());
             if (source.labels != null)
                 foreach (var id in source.labels.Keys.ToArray())
                     source.labels[id] = source.labels[id].Select(person => person == from ? to : person).Distinct().ToArray();
@@ -163,7 +195,7 @@ namespace WarmModern
             if (data.accounts.SelectMany(a => a.calendars).Any(c => c.id == source.id && c.key != source.key && c.selected))
                 throw new InvalidDataException("This calendar is already shown.");
             source.allowEdits = command.editable && account.editAccess && CanEdit(source.role);
-            source.personId = command.personId;
+            SetCalendarMembers(source, command.memberIds);
             if (!source.selected) Authorized(data, account, cancel, token => Download(source, token, cancel));
             source.selected = true;
             Save(data);

@@ -1,12 +1,24 @@
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { useApp } from '../context.ts';
-import { dayNumber, fmt, moveMonth, type Day } from '../domain/dates.ts';
+import {
+  addDays,
+  dayNumber,
+  daysBetween,
+  fmt,
+  isDay,
+  moveMonth,
+  weekday,
+  type Day,
+} from '../domain/dates.ts';
 import { belongsOn } from '../domain/planner.ts';
-import { googleChange } from '../domain/google-calendar.ts';
+import { googleChange, type GoogleChange, type GoogleSeries } from '../domain/google-calendar.ts';
 import { displayLabel, titleMatcher } from '../domain/event-people.ts';
 import type { CalendarEvent } from '../domain/model.ts';
 import { Button, Check, Choice, Confirm, Field, FormActions, Modal, TextField } from '../ui.tsx';
 import { DayField, TimeField } from './Pickers.tsx';
+import { readPattern, repeatChange } from '../domain/recurrence.ts';
+import { SeriesFields } from './SeriesFields.tsx';
+import { PeoplePicker } from './PeoplePicker.tsx';
 
 const repeats = [
   { value: 'once', name: 'Does not repeat' },
@@ -50,7 +62,17 @@ export function AddEvent({ day }: { day: Day }) {
   );
 }
 
-export function GoogleEventEditor({ day, event }: { day: Day; event?: CalendarEvent }) {
+type SeriesEdit = { master: GoogleSeries; occurrenceId: string };
+
+export function GoogleEventEditor({
+  day,
+  event,
+  series,
+}: {
+  day: Day;
+  event?: CalendarEvent;
+  series?: SeriesEdit;
+}) {
   const {
     data,
     google,
@@ -65,6 +87,7 @@ export function GoogleEventEditor({ day, event }: { day: Day; event?: CalendarEv
     page,
     calendar,
     setCalendar,
+    setError,
   } = useApp();
   const sources = google.sources.filter((c) => c.allowEdits);
   const choices = google.accounts.flatMap((a) =>
@@ -78,7 +101,9 @@ export function GoogleEventEditor({ day, event }: { day: Day; event?: CalendarEv
   const [sourceKey, setSourceKey] = useState(
     () =>
       event?.google?.source ??
-      sources.find((s) => s.personId === calendar.person)?.key ??
+      sources.find((s) =>
+        calendar.person === null ? !s.memberIds.length : s.memberIds.includes(calendar.person ?? ''),
+      )?.key ??
       sources[0]?.key ??
       '',
   );
@@ -89,11 +114,24 @@ export function GoogleEventEditor({ day, event }: { day: Day; event?: CalendarEv
   );
   const [timedStart, setTimedStart] = useState(draft.time ?? '12:00');
   const [timedEnd, setTimedEnd] = useState(draft.end);
+  const [pattern, setPattern] = useState(() => series && readPattern(series.master, draft.day));
+  const [choosing, setChoosing] = useState(false);
+  const [choice, setChoice] = useState<string[] | null | undefined>(undefined);
   const update = (changes: Partial<CalendarEvent>) => set((prev) => ({ ...prev, ...changes }));
+  const moveFirst = (day: Day) => {
+    if (!pattern || !isDay(day)) return update({ day });
+    if (pattern.frequency === 'weekly' && pattern.days.length === 1)
+      setPattern({ ...pattern, days: [weekday(day)] });
+    const length = draft.lastDay && isDay(draft.day) ? daysBetween(draft.day, draft.lastDay) : 0;
+    update({ day, lastDay: length ? addDays(day, length) : null });
+  };
   const allDay = draft.time === null;
+  const zone =
+    series && (series.master.start.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone);
   const before = moveMonth(today, -12),
     through = moveMonth(today, 18);
-  const outside = !!draft.day && (draft.day > through || (draft.lastDay || draft.day) < before);
+  const outside =
+    !!draft.day && (draft.day > through || (!series && (draft.lastDay || draft.day) < before));
   const visible = google.sources.find((c) => c.key === sourceKey);
   const source = visible?.allowEdits ? visible : undefined;
   const lostAccess = !!event && (!visible?.lastSync || !visible.editPreference);
@@ -104,37 +142,87 @@ export function GoogleEventEditor({ day, event }: { day: Day; event?: CalendarEv
     closeAll();
     notify('This calendar no longer allows editing here.');
   }, [lostAccess, busy]);
-  const { people, reason } = titleMatcher(data.members)(
+  const chosen =
+    choice === undefined ? (event?.google ? visible?.labels?.[event.google.id] : undefined) : choice;
+  const { people, reason, automatic } = titleMatcher(data.members)(
     draft.title,
-    visible?.personId,
-    event?.google ? visible?.labels?.[event.google.id] : undefined,
+    visible?.memberIds,
+    chosen ?? undefined,
+    event?.google?.seriesId ? visible?.labels?.[event.google.seriesId] : undefined,
   );
   const shownFor = displayLabel(data.members, people);
-  const save = () =>
+  const save = (change: GoogleChange, local: boolean) =>
     task(async () => {
       if (!source) throw Error('Choose an editable Google calendar.');
-      const saved = await google.run({
-        action: event ? 'update' : 'create',
-        key: source.key,
-        change: googleChange(draft, event),
-      });
+      const payload = { key: source.key, change, changeLabel: choice !== undefined, memberIds: choice };
+      const saved = await google.run(
+        local && event?.google
+          ? {
+              action: 'labelEvent',
+              sourceKey: source.key,
+              eventId: series?.occurrenceId ?? event.google.id,
+              series: !!series,
+              memberIds: choice ?? null,
+            }
+          : series
+            ? { action: 'updateSeries', eventId: series.occurrenceId, ...payload }
+            : { action: event ? 'update' : 'create', ...payload },
+      );
       if (page === 'Calendar' && !outside) {
         const person =
           calendar.person !== undefined && people.length && !people.includes(calendar.person ?? '')
             ? undefined
             : calendar.person;
-        const selected = event && event.day === draft.day && belongsOn(draft, day) ? day : draft.day;
+        const selected =
+          series || (event && event.day === draft.day && belongsOn(draft, day)) ? day : draft.day;
         setCalendar({ ...calendar, day: selected, preferredDay: dayNumber(selected), person });
       }
       close();
       notify(
-        saved.warning
-          ? 'Saved to Google · Check offline copy'
-          : outside
-            ? 'Saved to Google · Outside the display range'
-            : 'Saved to Google Calendar',
+        local
+          ? 'Updated on this display'
+          : saved.warning
+            ? 'Saved to Google · Check offline copy'
+            : outside
+              ? 'Saved to Google · Outside the display range'
+              : 'Saved to Google Calendar',
       );
     });
+  const submit = () => {
+    let change: GoogleChange;
+    try {
+      change = {
+        ...googleChange(draft, event, zone),
+        ...(series && event && pattern && repeatChange(series.master, event, draft, pattern)),
+      };
+    } catch (error) {
+      return setError(error instanceof Error ? error.message : 'Check the event details.');
+    }
+    const unchanged =
+      event &&
+      !change.reschedule &&
+      change.recurrence === undefined &&
+      change.recurrenceEnd === undefined &&
+      change.title === event.title &&
+      change.notes === event.notes &&
+      change.location === event.location;
+    if (unchanged && choice === undefined) return close();
+    if (unchanged || !series) return void save(change, !!unchanged);
+    open(
+      <Confirm
+        title="Update the whole series?"
+        action="Update series"
+        destructive={false}
+        onConfirm={() => {
+          close();
+          void save(change, false);
+        }}
+      >
+        <p>Changes to “{draft.title}” apply to the series, including past and future dates.</p>
+        {event?.google?.guests && <p>Google will notify the guests.</p>}
+      </Confirm>,
+    );
+  };
   const remove = () => {
     const entry = event?.google;
     if (!entry) return;
@@ -142,7 +230,7 @@ export function GoogleEventEditor({ day, event }: { day: Day; event?: CalendarEv
     open(
       <Confirm
         title={
-          entry.recurring
+          entry.seriesId
             ? 'Delete this occurrence?'
             : range
               ? 'Delete all days of this event?'
@@ -173,7 +261,7 @@ export function GoogleEventEditor({ day, event }: { day: Day; event?: CalendarEv
             ? fmt(event.day, 'shortYear') + ' through ' + fmt(event.lastDay, 'shortYear')
             : fmt(event.day, 'fullYear')}
         </p>
-        {entry.recurring && <p>Only this occurrence will be removed.</p>}
+        {entry.seriesId && <p>Only this occurrence will be removed.</p>}
         {entry.guests && <p>Google will notify the guests.</p>}
       </Confirm>,
     );
@@ -181,18 +269,20 @@ export function GoogleEventEditor({ day, event }: { day: Day; event?: CalendarEv
   return (
     <Modal
       wide
-      title={event ? 'Edit Google event' : 'New Google event'}
+      title={series ? 'Edit series' : event ? 'Edit Google event' : 'New Google event'}
       subtitle={
-        event?.google?.recurring
-          ? 'Change only this occurrence.'
-          : 'Changes sync to the selected Google calendar.'
+        series
+          ? 'Changes apply to the entire repeating event.'
+          : event?.google?.seriesId
+            ? 'Change only this occurrence.'
+            : 'Changes sync to the selected Google calendar.'
       }
-      onSave={save}
+      onSave={submit}
       footer={
         <FormActions
           disabled={!source}
-          onDelete={event && source ? remove : undefined}
-          save={busy ? 'Saving…' : 'Save to Google'}
+          onDelete={!series && event && source ? remove : undefined}
+          save={busy ? 'Saving…' : series ? 'Save series' : 'Save to Google'}
         />
       }
     >
@@ -213,16 +303,45 @@ export function GoogleEventEditor({ day, event }: { day: Day; event?: CalendarEv
           placeholder="What’s happening?"
           onValue={(title) => update({ title })}
         />
-        <small role="status">
-          Shown for {shownFor}
-          {reason === 'similar'
-            ? ' · Similar name in title'
-            : reason === 'chosen'
-              ? ' · Chosen on this display'
-              : ''}
-        </small>
+        <div class="event-assignment">
+          <small role="status">
+            Shown for {shownFor}
+            {reason === 'similar'
+              ? ' · Similar name in title'
+              : reason === 'chosen'
+                ? ' · Chosen on this display'
+                : reason === 'series'
+                  ? ' · Chosen for this series'
+                  : ''}
+          </small>
+          <button
+            type="button"
+            class="btn quiet"
+            aria-expanded={choosing}
+            onClick={() => setChoosing(!choosing)}
+          >
+            {choosing ? 'Done' : 'Show for'}
+          </button>
+        </div>
+        {choosing && (
+          <div>
+            <PeoplePicker
+              label={
+                series || draft.repeat !== 'once'
+                  ? 'Show series for'
+                  : event?.google?.seriesId
+                    ? 'Show this occurrence for'
+                    : 'Show event for'
+              }
+              value={chosen ?? null}
+              onChange={setChoice}
+              automatic={{ name: displayLabel(data.members, automatic), ids: automatic }}
+            />
+            <small>On this display only. Choosing people sends no invitations.</small>
+          </div>
+        )}
         <div class="field-row">
-          <DayField label="Date" value={draft.day} onValue={(day) => update({ day })} />
+          <DayField label={series ? 'First date' : 'Date'} value={draft.day} onValue={moveFirst} />
           {event ? (
             <div class="field">
               <span>Google calendar</span>
@@ -292,6 +411,7 @@ export function GoogleEventEditor({ day, event }: { day: Day; event?: CalendarEv
           )}
         </div>
 
+        {!allDay && zone && <small>Series times use {zone.replaceAll('_', ' ')}.</small>}
         {!allDay && draft.repeat === 'once' && (
           <DayField
             label="End date (optional)"
@@ -307,6 +427,15 @@ export function GoogleEventEditor({ day, event }: { day: Day; event?: CalendarEv
               ? 'Choose an end time for the later date.'
               : 'Without an end time, the event lasts one hour.'}
           </small>
+        )}
+        {series && event && pattern && (
+          <SeriesFields
+            first={draft.day}
+            value={pattern}
+            onChange={setPattern}
+            custom={readPattern(series.master, event.day).frequency === 'custom'}
+            oneRule={series.master.recurrence.filter((s) => /^RRULE:/i.test(s)).length === 1}
+          />
         )}
         {!event && (
           <div class="field-row">

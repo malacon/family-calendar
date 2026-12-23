@@ -131,6 +131,10 @@ function sampleRecipes(): Recipe[] {
 // Anchor examples to the day this profile is created. Never move a saved appointment at startup.
 export function demoCalendar(today = dateKey()): Dashboard {
   const d = blankCalendar('Baker family', ['Craig', 'Sam', 'Lucy']);
+  // Keep the reference dashboard's original colors independent of setup defaults.
+  d.members[0].color = 'Clay';
+  d.members[1].color = 'Sage';
+  d.members[2].color = 'Plum';
   const [craig, sam, lucy] = d.members.map((m) => m.id);
   const event = (
     offset: number,

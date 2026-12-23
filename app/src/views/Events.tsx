@@ -2,12 +2,13 @@ import { displayLabel } from '../domain/event-people.ts';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../context.ts';
 import { clock, fmt, type Day } from '../domain/dates.ts';
-import type { CalendarEvent } from '../domain/model.ts';
+import { palette, type CalendarEvent } from '../domain/model.ts';
 import { currentOrNext, eventMember, eventsOn } from '../domain/planner.ts';
-import { Button, Check, Empty, FormActions, Modal } from '../ui.tsx';
-import type { GoogleOrigin } from '../domain/google-calendar.ts';
+import { Button, Choice, Empty, FormActions, Modal } from '../ui.tsx';
+import { PeoplePicker } from './PeoplePicker.tsx';
+import { googleEvents, type GoogleOrigin } from '../domain/google-calendar.ts';
+import { host } from '../host.ts';
 import { AddEvent, GoogleEventEditor } from './GoogleEvent.tsx';
-import { GoogleCalendars } from './Google.tsx';
 import { Icon } from '../icons.tsx';
 
 export function eventTime(event: CalendarEvent, use24h: boolean, day = event.day) {
@@ -16,8 +17,22 @@ export function eventTime(event: CalendarEvent, use24h: boolean, day = event.day
   return event.time ? clock(event.time, use24h) : 'All day';
 }
 
+export function eventStyle({ colors }: ReturnType<typeof eventMember>) {
+  const stops =
+    colors.length > 1
+      ? colors.map(
+          (color, i) =>
+            color + ' ' + (100 * i) / colors.length + '% ' + (100 * (i + 1)) / colors.length + '%',
+        )
+      : null;
+  return {
+    '--member': colors[0] ?? palette.Teal,
+    '--member-stripe': stops ? 'linear-gradient(' + stops.join(',') + ')' : undefined,
+  };
+}
+
 export function EventRows({ day, compact = false }: { day: Day; compact?: boolean }) {
-  const { google, workspace, schedule: data, open, page, calendar, time: now } = useApp();
+  const { schedule: data, open, page, calendar, time: now } = useApp();
   const person = page === 'Calendar' ? calendar.person : undefined;
   const events = eventsOn(data, day, person);
   const longSchedule = compact && events.length > 4;
@@ -43,18 +58,7 @@ export function EventRows({ day, compact = false }: { day: Day; compact?: boolea
   }, [anchor, day]);
   if (!events.length) {
     return (
-      <Empty
-        icon="Calendar"
-        action={
-          compact &&
-          workspace === 'family' &&
-          !google.sources.length && (
-            <Button kind="quiet" icon="Calendar" onClick={() => open(<GoogleCalendars />)}>
-              Connect Google Calendar
-            </Button>
-          )
-        }
-      >
+      <Empty icon="Calendar">
         {person === undefined ? 'No events planned' : 'No events for this filter'}
       </Empty>
     );
@@ -63,13 +67,15 @@ export function EventRows({ day, compact = false }: { day: Day; compact?: boolea
     <div class="event-rows scroll" key={day} ref={container}>
       {events.map((event) => {
         const member = eventMember(data, event);
+        const shortLabel = compact && member.colors.length > 2;
         const time = eventTime(event, data.preferences.use24h, day);
         return (
           <button
             key={event.id}
             type="button"
             class="event-row"
-            style={{ '--member': member.color }}
+            style={eventStyle(member)}
+            aria-description={shortLabel ? member.name : undefined}
             onClick={() => open(<EventDetails event={event} day={day} />)}
           >
             <time>
@@ -86,7 +92,15 @@ export function EventRows({ day, compact = false }: { day: Day; compact?: boolea
               <span class="cut">{event.title}</span>
               {!compact && event.location && <small class="cut">{event.location}</small>}
             </span>
-            <span class="badge cut">{member.name}</span>
+            <span class="badge cut" title={member.name}>
+              {shortLabel ? (
+                <>
+                  <span class="cut">{member.primaryName}</span> +{member.colors.length - 1}
+                </>
+              ) : (
+                member.name
+              )}
+            </span>
           </button>
         );
       })}
@@ -99,14 +113,22 @@ const matchReason = {
   similar: 'Similar name in title',
   default: 'Calendar default',
   chosen: 'Chosen on this display',
+  series: 'Chosen for this series',
 };
 
 function ShowFor({ origin }: { origin: GoogleOrigin }) {
   const { data, task, google, close } = useApp();
-  const [chosen, setChosen] = useState<string[] | null>(
+  const [scope, setScope] = useState<'occurrence' | 'series'>('occurrence');
+  const [occurrence, setOccurrence] = useState<string[] | null>(
     origin.reason === 'chosen' ? origin.people : null,
   );
-  const automatic = displayLabel(data.members, origin.automatic);
+  const [series, setSeries] = useState(() =>
+    origin.seriesId
+      ? (google.sources.find((s) => s.key === origin.source)?.labels?.[origin.seriesId] ?? null)
+      : null,
+  );
+  const whole = scope === 'series';
+  const chosen = whole ? series : occurrence;
   const save = () =>
     task(async () => {
       await google.run({
@@ -114,41 +136,41 @@ function ShowFor({ origin }: { origin: GoogleOrigin }) {
         sourceKey: origin.source,
         eventId: origin.id,
         memberIds: chosen,
+        series: whole,
       });
       close();
     });
   return (
     <Modal title="Who is this for?" onSave={save} footer={<FormActions save="Apply to display" />}>
-      <p>
-        This changes the label for {origin.recurring ? 'this occurrence' : 'this event'} on this display
-        only. The Google event and its guests stay the same.
-      </p>
-      <Check checked={chosen === null} onChange={(on) => setChosen(on ? null : [...origin.automatic])}>
-        Automatic · {automatic}
-      </Check>
-      <Check checked={chosen?.length === 0} onChange={(on) => setChosen(on ? [] : null)}>
-        Everyone
-      </Check>
-      {data.members.map((member) => (
-        <Check
-          key={member.id}
-          checked={chosen?.includes(member.id) ?? false}
-          onChange={(on) => {
-            const next = on
-              ? [...(chosen ?? []), member.id]
-              : (chosen ?? []).filter((id) => id !== member.id);
-            setChosen(next.length ? next : null);
-          }}
-        >
-          {member.name}
-        </Check>
-      ))}
+      <p>Choose who the event is for on this display. The Google event and its guests stay the same.</p>
+      {origin.seriesId && (
+        <Choice
+          label="Apply to"
+          value={scope}
+          onValue={setScope}
+          choices={[
+            { value: 'occurrence', name: 'This occurrence' },
+            { value: 'series', name: 'Entire series' },
+          ]}
+        />
+      )}
+      {whole && <small>Dates with their own labels keep them.</small>}
+      <PeoplePicker
+        label="Show for"
+        value={chosen}
+        onChange={whole ? setSeries : setOccurrence}
+        automatic={
+          whole
+            ? { name: 'Title and calendar', ids: [] }
+            : { name: displayLabel(data.members, origin.automatic), ids: origin.automatic }
+        }
+      />
     </Modal>
   );
 }
 
 export function EventDetails({ event: opened, day }: { event: CalendarEvent; day: Day }) {
-  const { data, schedule, workspace, replace, open } = useApp();
+  const { data, schedule, workspace, replace, open, task, google, busy } = useApp();
   const event: CalendarEvent | undefined = opened.google
     ? schedule.events.find((e) => e.id === opened.id)
     : opened;
@@ -160,6 +182,21 @@ export function EventDetails({ event: opened, day }: { event: CalendarEvent; day
     );
   const person = eventMember(data, event);
   const origin = event.google;
+  const editSeries = () =>
+    task(async () => {
+      const source = google.sources.find((s) => s.key === origin?.source);
+      if (!origin?.seriesId || !source?.allowEdits) throw Error('Choose an editable repeating event.');
+      const master = await host('readSeries', { google: { key: source.key, eventId: origin.id } });
+      const [first] = googleEvents(
+        [{ ...source, events: [master] }],
+        data.members,
+        master.start.timeZone,
+      );
+      if (!first) throw Error('Google did not return the first date. Refresh and try again.');
+      replace(
+        <GoogleEventEditor day={day} event={first} series={{ master, occurrenceId: origin.id }} />,
+      );
+    });
   const when =
     eventTime(event, data.preferences.use24h) +
     (event.end ? ' – ' + clock(event.end, data.preferences.use24h) : '');
@@ -172,14 +209,22 @@ export function EventDetails({ event: opened, day }: { event: CalendarEvent; day
     <Modal
       title={event.title}
       footer={
-        event.google?.editable && (
-          <Button
-            kind="primary"
-            icon="edit"
-            onClick={() => replace(<GoogleEventEditor day={day} event={event} />)}
-          >
-            Edit event
-          </Button>
+        origin?.editable && (
+          <>
+            {origin.seriesId && (
+              <Button kind="quiet" icon="repeat" disabled={busy} onClick={editSeries}>
+                {busy ? 'Loading…' : 'Edit series'}
+              </Button>
+            )}
+            <Button
+              kind="primary"
+              icon="edit"
+              disabled={busy}
+              onClick={() => replace(<GoogleEventEditor day={day} event={event} />)}
+            >
+              {origin.seriesId ? 'Edit occurrence' : 'Edit event'}
+            </Button>
+          </>
         )
       }
       subtitle={
@@ -207,10 +252,10 @@ export function EventDetails({ event: opened, day }: { event: CalendarEvent; day
             </Button>
           )}
         </div>
-        {event.google?.recurring && (
+        {event.google?.seriesId && (
           <div>
             <Icon name="repeat" />
-            <span>Repeating event · This occurrence only</span>
+            <span>Repeating event</span>
           </div>
         )}
         {event.repeat !== 'once' && (

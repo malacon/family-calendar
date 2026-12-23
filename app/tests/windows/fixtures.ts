@@ -75,13 +75,14 @@ export async function freeze(p: Page, time = '2026-12-22T10:15:00') {
   await p.getByRole('navigation').waitFor();
   await p.clock.pauseAt(new Date(new Date(time).getTime() + 5000));
 }
-export async function household(p: Page, name = 'Our household') {
+export async function household(p: Page, name = 'Our household', names = ['Alex', 'Devon']) {
   await button(p, 'Settings').click();
   await action(p, 'Use my household').click();
   await field(p, 'Household name').fill(name);
-  await field(p, 'Person 1').fill('Alex');
-  await action(p, 'Add person').click();
-  await field(p, 'Person 2').fill('Devon');
+  for (const [i, person] of names.entries()) {
+    if (i) await action(p, 'Add person').click();
+    await field(p, 'Person ' + (i + 1)).fill(person);
+  }
   await action(p, 'Create household').click();
   await expect(p.locator('dialog')).toHaveCount(0);
   await expect(p.locator('.home-heading')).toContainText(name);

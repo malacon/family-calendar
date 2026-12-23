@@ -142,6 +142,8 @@
   font-weight: 600;
   border-radius: 0.34em;
   border-left: max(4px, 0.3vw) solid var(--member);
+  border-image-source: var(--member-stripe, none);
+  border-image-slice: 1;
 }
 .event-tag {
   flex: none;
@@ -309,6 +311,7 @@
   bottom: 11%;
 }
 .dots i {
+  background: var(--member-stripe, var(--member));
   width: 0.29em;
   height: 0.29em;
 }

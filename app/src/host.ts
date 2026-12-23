@@ -1,4 +1,5 @@
 import type { GoogleCommand, Connections } from './google.ts';
+import type { GoogleSeries } from './domain/google-calendar.ts';
 export type Workspace = 'family' | 'demo';
 export type HostStatus = {
   workspace: Workspace;
@@ -15,6 +16,7 @@ type RequestMap = {
   stageGooglePhoto: [{ google: { content: string } }, string];
   endGooglePhotos: [{ google: Record<string, never> }, null];
   cancelGoogle: [undefined, null];
+  readSeries: [{ google: { key: string; eventId: string } }, GoogleSeries];
   google: [{ google: GoogleCommand }, Connections];
   status: [undefined, HostStatus];
   open: [{ workspace: Workspace; key?: string }, string | null];

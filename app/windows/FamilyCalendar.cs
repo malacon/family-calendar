@@ -6,12 +6,16 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
+// The standalone csc build has no project file to emit this attribute.
+// Without it the CLR uses legacy networking defaults that reject Windows TLS selection.
+[assembly: TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyTitle("Family Calendar")]
 [assembly: AssemblyProduct("Family Calendar")]
 [assembly: AssemblyDescription("Warm Modern family dashboard")]
@@ -413,6 +417,7 @@ namespace WarmModern
                     case "downloadGooglePhoto":
                     case "stageGooglePhoto":
                     case "endGooglePhotos":
+                    case "readSeries":
                     case "google":
                         if (store.Active != "family" || request.google == null)
                             throw new InvalidDataException("Open your household to use Google.");

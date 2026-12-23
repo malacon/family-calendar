@@ -5,7 +5,7 @@ import { eventMember } from '../domain/planner.ts';
 import { findEvents, type SearchMatch } from '../domain/search.ts';
 import { Icon } from '../icons.tsx';
 import { Button, Modal, Segments, TextField } from '../ui.tsx';
-import { EventDetails, eventTime } from './Events.tsx';
+import { EventDetails, eventStyle, eventTime } from './Events.tsx';
 
 const periods = ['From today', 'Earlier'] as const;
 
@@ -74,7 +74,7 @@ export function EventSearch({ archive = false }: { archive?: boolean }) {
                 key={event.id}
                 type="button"
                 class="option-row"
-                style={{ '--member': member.color }}
+                style={eventStyle(member)}
                 onClick={() => choose(match)}
               >
                 <i class="event-stripe" />
@@ -86,7 +86,7 @@ export function EventSearch({ archive = false }: { archive?: boolean }) {
                     {event.location && ' · ' + event.location}
                   </small>
                 </span>
-                {event.repeat !== 'once' && <Icon name="repeat" />}
+                {(event.google?.seriesId || event.repeat !== 'once') && <Icon name="repeat" />}
                 <Icon name="next" />
               </button>
             );

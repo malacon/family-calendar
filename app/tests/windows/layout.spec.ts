@@ -1,7 +1,14 @@
-import { connectedTest } from '../google.ts';
+import {
+  connectedTest,
+  openCalendarSettings,
+  closeCalendarSettings,
+  sampleEvent,
+  test as googleTest,
+} from '../google.ts';
+import { dateKey } from '../../src/domain/dates.ts';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { action, button, expect, freeze, nav, test, top } from './fixtures.ts';
+import { action, button, expect, field, freeze, household, nav, test, top } from './fixtures.ts';
 
 async function checkScreen(page: Page, screen: string) {
   const result = await new AxeBuilder({ page }).setLegacyMode().analyze();
@@ -16,6 +23,54 @@ async function checkScreen(page: Page, screen: string) {
     )
     .toEqual([]);
 }
+
+googleTest(
+  'the series, people, color and week controls stay accessible with eight family members',
+  async ({ calendar, google }) => {
+    const p = calendar.page;
+    const parent = {
+      ...sampleEvent('Piano lesson', dateKey(), 15, 'masterabc'),
+      recurrence: ['RRULE:FREQ=WEEKLY;COUNT=15'],
+    };
+    parent.start.timeZone = parent.end.timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    google.series[parent.id] = parent;
+    google.events[google.account] = [
+      { ...sampleEvent('Piano lesson', dateKey(), 15, 'masterabc_a'), recurringEventId: parent.id },
+    ];
+    const names = ['Alex', 'Blair', 'Charlie', 'Devon', 'Elliot', 'Finley', 'Grey', 'Harper'];
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await household(p, 'Eight people', names);
+    await openCalendarSettings(p);
+    await action(p, 'Choose client file').click();
+    await action(p, 'Connect a Google account').click();
+    await action(p, 'Add Alex’s calendar').click();
+    for (const name of names.slice(0, 3))
+      await top(p).getByRole('checkbox', { name, exact: true }).check();
+    await checkScreen(p, 'Calendar defaults');
+    await action(p, 'Show calendar').click();
+    await closeCalendarSettings(p);
+    await expect(p.locator('.event-row .badge')).toHaveText('Alex +2');
+    await p.locator('.event-row').click();
+    await expect(top(p)).toContainText('Alex & Blair & Charlie');
+    await action(p, 'Edit series').click();
+    await action(p, 'Show for').click();
+    await checkScreen(p, 'Assign series');
+    await action(p, 'Done').click();
+    await p.setViewportSize({ width: 800, height: 450 });
+    await field(p, 'Repeat').scrollIntoViewIfNeeded();
+    await expect(action(p, 'Sunday')).toBeVisible();
+    await checkScreen(p, 'Edit series');
+    await action(p, 'Cancel').click();
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await nav(p, 'Family');
+    await p.getByTitle('Edit member Alex').click();
+    await checkScreen(p, 'Calendar colors');
+    await action(p, 'Cancel').click();
+    await button(p, 'Chore').click();
+    await field(p, 'Repeat').selectOption('wholeWeek');
+    await checkScreen(p, 'Whole-week chore');
+  },
+);
 
 test('all six views, calendar modes and main editing dialogs pass automated accessibility checks', async ({
   calendar,
@@ -281,12 +336,12 @@ connectedTest(
   async ({ calendar }) => {
     const p = calendar.page;
     await p.setViewportSize({ width: 1366, height: 768 });
-    await button(p, 'Google calendars').click();
+    await openCalendarSettings(p);
     await checkScreen(p, 'Google calendars');
     await action(p, 'Manage Alex’s calendar').click();
     await checkScreen(p, 'Calendar setup');
     await action(p, 'Cancel').click();
-    await action(p, 'Close').click();
+    await closeCalendarSettings(p);
     await button(p, 'Add event').click();
     await checkScreen(p, 'New Google event');
     await action(p, 'Cancel').click();

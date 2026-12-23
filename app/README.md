@@ -10,11 +10,27 @@ Family Calendar opens full screen on the landscape Fujitsu. It runs as a standal
 
 1. **Try Demo.** Read-only sample events, example weather, recipes and pictures are labeled. Changes to lists, meals and chores in Demo stay separate.
 2. **Start your household.** On Home, tap **Demo → Use my household**. Enter a household name and at least one person, or choose **Restore a household backup**. You can add people later in Family.
-3. **[Connect Google](GOOGLE.md).** Tap **Connect Google Calendar**, tap **Google setup** for help creating a Desktop app client, select the downloaded JSON on this PC and let each person sign in. Tap **Add** by a calendar, pick a family member or Everyone, then choose whether to allow editing. Google Calendar owns all new events.
+3. **[Connect Google](GOOGLE.md).** Open **Settings → Google calendars**. Tap **Google setup** for help creating a Desktop app client, select the downloaded JSON on this PC and let each person sign in. Tap **Add** by a calendar, pick one or more family members or Everyone, then choose whether to allow editing. Google Calendar owns all new events.
 4. **Check who an event is for.** A name in a Google title takes precedence over the calendar default. “Dentist appointment Claire” on a parent’s calendar appears for Claire alone. Add nicknames in **Family → Family members**. Tap an event and choose **Show for** to [correct the display label](GOOGLE.md#who-an-appointment-is-for) without changing Google.
 5. **Choose photos.** Open **Settings → Photo album → Google Photos**. Choose pictures in the browser. Repeat to add or replace the selection. The app keeps protected copies for offline playback.
 6. **Choose a starting view.** In **Home → Settings → Wall display**, select Home, Month, Week or Agenda. Full screen, hiding the calendar menu, and keeping the display awake are optional.
 7. **Find help.** Open **Settings → Quick guide** or press **F1** on a dashboard view.
+
+On a repeating Google event, **Edit occurrence** changes one date. **Edit series** opens the original schedule, including the first date, repeat pattern and ending. **Show for** changes the people shown on this display for a single date or an entire series.
+
+In **Family → Family members**, choose from 32 calendar colors. Initials mark colors already used by other people. In **Family → Chore**, set **Repeat → Whole week** to assign seven days to one person. Check the date range before saving. Each morning starts with a fresh checkmark to fill in, and the chore stops after the seventh day.
+
+## Weather
+
+In your household, tap **Set up weather** on Home or **Settings → Weather location**. Search for a U.S. city or ZIP code and select a result. Tap the temperature for the next 24 hours, a seven-day forecast, UV, air quality, sunrise and sunset. Tap any day for its hourly forecast. Temperatures use Fahrenheit. Times follow the selected city. The percentages show the chance of precipitation, including snow. Calendar icons follow the forecast dates.
+
+Open **Radar** to play or scrub through recent NOAA observations. Drag to pan, use the zoom controls or tap **Recenter**. Radar requires a connection. The forecast and air quality refresh every 15 minutes. If the forecast fails, check the saved timestamp before relying on it.
+
+The app checks National Weather Service bulletins for the selected city point every minute while the household is open. Tap a banner for the full text. Alerts may be delayed, incomplete or different at your address. Keep official emergency notifications enabled. **Weather location → Turn off weather** removes the location and saved forecast from this display. Demo uses sample weather only.
+
+Forecasts use [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with rounded values and custom icons. Air quality uses Copernicus CAMS via Open-Meteo. Locations come from GeoNames. This dashboard uses the free, noncommercial endpoints. See the [privacy notice](PRIVACY.md).
+
+## Dashboard controls
 
 To revisit something you saved in Demo, use **Home → Settings → Switch to demo**. Use **Demo → Use my household** to go back. On an upgraded PC, **Settings → Earlier on this PC** preserves earlier local household events for reference. The app never uploads them automatically.
 

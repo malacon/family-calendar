@@ -25,7 +25,8 @@ const topics: Topic[] = [
     tips: [
       'Tap the month or date range to jump to a date. Swipe the calendar sideways to change months or weeks. Tap Today to return.',
       'Tap a name below the calendar to see their events plus shared events. Everyone shows only shared events. Show all clears the filter.',
-      'The magnifying glass searches people, places and notes. Tap an event for details. For writable Google calendars, tap Edit event. Repeating events change one occurrence at a time. To edit a whole series use Google Calendar.',
+      'The magnifying glass searches people, places and notes. Tap an appointment for details. If the calendar allows edits, choose Edit event, Edit occurrence for one date, or Edit series for the whole schedule.',
+      'In Edit series, check the first date and time zone. Set Repeat and choose when it ends. Save series asks you to confirm changes to past and future dates. Delete removes only the selected occurrence.',
     ],
   },
   {
@@ -34,8 +35,8 @@ const topics: Topic[] = [
     heading: 'Connect Google calendars',
     tips: [
       'Open your household on Home. Tap Settings, then Google calendars. Set up the Google client once on this PC. Each person signs in through their browser.',
-      'Tap Add by a calendar, pick a family member or Everyone, and choose whether anyone at the display can edit it. Tap Manage to change those choices or stop showing it.',
-      'Names in a title take priority. “Dentist appointment Claire” shows for Claire alone, even on a parent’s calendar. Tap the event and choose Show for to correct the label without changing the Google event.',
+      'Tap Add by a calendar. Choose one or more people or Everyone, then decide whether anyone at this display can edit it. Tap Manage to change those choices or stop showing it.',
+      'Names in a title take priority over calendar defaults. Show for lets you choose people for one appointment or an entire series on this display. Automatic follows the series, then the title and calendar. These choices send no invitations.',
       'Tap + Event to create an appointment. Choose a calendar, then Save to Google. Check Google calendars to refresh or reconnect. If offline, you can still read the last complete copy. An unsaved draft stays in the open form.',
       'Google checks for updates every ten minutes. The schedule covers the last twelve months and the next eighteen. Earlier appointments saved only on this PC are available in Settings under Earlier on this PC.',
     ],
@@ -46,8 +47,8 @@ const topics: Topic[] = [
     page: 'Family',
     heading: 'Share chores',
     tips: [
-      'Tap Family members to add a person, set their calendar color or enter other names such as Mom for matching Google event titles. With more than three people, use the arrows or scroll sideways.',
-      'Tap Chore, choose a person, and set a due date or repeat pattern. Pin a chore to show it on Home on days it’s due.',
+      'Tap Family members to add a person, set a calendar color or enter nicknames. Initials show which colors are in use. With more than three people, use the arrows or scroll sideways.',
+      'Tap Chore and choose a person. For seven daily checkoffs, set Repeat to Whole week. Choose This week, Next week or a date in another week. Pin the chore to show it on Home when due.',
       'The checkmark is shared between Home and Family. Recurring chores start fresh each day they’re due. Use All chores to find upcoming and completed chores.',
     ],
   },

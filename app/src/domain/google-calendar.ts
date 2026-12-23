@@ -1,8 +1,9 @@
 import { addDays, dateKey, isDay, timeKey, weekday } from './dates.ts';
 import type { CalendarEvent, Member } from './model.ts';
 import { titleMatcher } from './event-people.ts';
+import { seriesClock, seriesInstant } from './series-time.ts';
 
-export type GoogleTime = { date: string | null; dateTime: string | null };
+export type GoogleTime = { date: string | null; dateTime: string | null; timeZone?: string | null };
 export type GoogleEvent = {
   id: string;
   etag: string | null;
@@ -17,6 +18,7 @@ export type GoogleEvent = {
   organizer: { self: boolean } | null;
   attendees: { self: boolean }[] | null;
 };
+export type GoogleSeries = GoogleEvent & { recurrence: string[] };
 export type Source = {
   labels: Record<string, string[]> | null;
   key: string;
@@ -26,7 +28,7 @@ export type Source = {
   issue: string | null;
   editPreference: boolean;
   selected: boolean;
-  personId: string | null;
+  memberIds: string[];
   allowEdits: boolean;
   lastSync: string | null;
   events: GoogleEvent[] | null;
@@ -45,18 +47,18 @@ export type GoogleOrigin = {
   endInstant: string | null;
   people: string[];
   automatic: string[];
-  reason: 'title' | 'similar' | 'default' | 'chosen';
+  reason: 'title' | 'similar' | 'default' | 'chosen' | 'series';
   source: string;
   label: string;
   id: string;
   etag: string | null;
-  recurring: boolean;
+  seriesId: string | null;
   editable: boolean;
   endDay: string;
   guests: boolean;
 };
 
-function eventDates({ start, end }: GoogleEvent) {
+function eventDates({ start, end }: GoogleEvent, zone?: string | null) {
   if (start.date && end.date && isDay(start.date) && isDay(end.date) && end.date > start.date) {
     const last = addDays(end.date, -1);
     return {
@@ -73,22 +75,30 @@ function eventDates({ start, end }: GoogleEvent) {
   if (!(until >= from)) return;
   // Google uses an exclusive end for both all-day and timed events. A
   // midnight finish belongs to the previous day; keep its actual end for editing.
-  const day = dateKey(from),
-    endDay = dateKey(until);
-  const last = dateKey(new Date(Math.max(from.getTime(), until.getTime() - 1)));
+  const final = new Date(Math.max(from.getTime(), until.getTime() - 1));
+  const { day, time } = zone ? seriesClock(from, zone) : { day: dateKey(from), time: timeKey(from) };
+  const { day: endDay, time: finish } = zone
+    ? seriesClock(until, zone)
+    : { day: dateKey(until), time: timeKey(until) };
+  const last = zone ? seriesClock(final, zone).day : dateKey(final);
   if (!isDay(day) || !isDay(last)) return;
-  return { day, lastDay: last === day ? null : last, endDay, time: timeKey(from), end: timeKey(until) };
+  return { day, lastDay: last === day ? null : last, endDay, time, end: finish };
 }
 
-export function googleEvents(sources: Source[], members: Member[]) {
+export function googleEvents(sources: Source[], members: Member[], zone?: string | null) {
   const events: CalendarEvent[] = [];
   const match = titleMatcher(members);
   for (const source of sources) {
     for (const raw of source.events ?? []) {
-      const date = eventDates(raw);
+      const date = eventDates(raw, zone);
       if (!date) continue;
       const { endDay, ...when } = date;
-      const assignment = match(raw.summary ?? '', source.personId, source.labels?.[raw.id]);
+      const assignment = match(
+        raw.summary ?? '',
+        source.memberIds,
+        source.labels?.[raw.id],
+        raw.recurringEventId ? source.labels?.[raw.recurringEventId] : undefined,
+      );
       const personId = assignment.people[0] ?? null;
       events.push({
         ...when,
@@ -108,7 +118,7 @@ export function googleEvents(sources: Source[], members: Member[]) {
           label: source.name,
           id: raw.id,
           etag: raw.etag,
-          recurring: !!raw.recurringEventId,
+          seriesId: raw.recurringEventId,
           endDay,
           guests: raw.attendees?.some((a) => !a.self) ?? false,
           editable:
@@ -135,17 +145,23 @@ export type GoogleChange = {
   end?: string;
   allDay: boolean;
   recurrence?: string;
+  recurrenceEnd?: string;
   timeZone?: string;
 };
 
-function instant(day: string, time: string) {
+function instant(day: string, time: string, zone?: string | null) {
+  if (zone) return seriesInstant(day, time, zone);
   const value = new Date(day + 'T' + time + ':00');
   if (dateKey(value) !== day || timeKey(value) !== time)
     throw Error('This time is skipped by a clock change. Choose another time.');
   return value;
 }
 
-export function googleChange(draft: CalendarEvent, original?: CalendarEvent): GoogleChange {
+export function googleChange(
+  draft: CalendarEvent,
+  original?: CalendarEvent,
+  zone?: string | null,
+): GoogleChange {
   if (!draft.title.trim()) throw Error('Enter an event name.');
   if (!isDay(draft.day) || (draft.lastDay && !isDay(draft.lastDay))) throw Error('Choose a valid date.');
   const last = draft.lastDay || draft.day;
@@ -164,7 +180,9 @@ export function googleChange(draft: CalendarEvent, original?: CalendarEvent): Go
   const common = {
     recurrence: recurring ? 'RRULE:FREQ=' + rule + (until ? ';UNTIL=' + until : '') : undefined,
     timeZone:
-      recurring && draft.time !== null ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined,
+      (recurring || zone) && draft.time !== null
+        ? zone || Intl.DateTimeFormat().resolvedOptions().timeZone
+        : undefined,
     id: original?.google?.id ?? draft.id,
     etag: original?.google?.etag,
     reschedule:
@@ -184,13 +202,13 @@ export function googleChange(draft: CalendarEvent, original?: CalendarEvent): Go
   const start =
     original?.google?.startInstant && original.day === draft.day && original.time === draft.time
       ? new Date(original.google.startInstant)
-      : instant(draft.day, draft.time);
+      : instant(draft.day, draft.time, zone);
   if (!draft.end && last > draft.day) throw Error('Choose an end time for the later date.');
   const end =
     original?.google?.endInstant && original.google.endDay === last && original.end === draft.end
       ? new Date(original.google.endInstant)
       : draft.end
-        ? instant(last, draft.end)
+        ? instant(last, draft.end, zone)
         : new Date(start.getTime() + 3600000);
   if (end <= start) throw Error('Choose an end time after the start time.');
   return { ...common, allDay: false, start: start.toISOString(), end: end.toISOString() };

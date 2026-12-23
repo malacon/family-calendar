@@ -1,3 +1,4 @@
+import type { useWeather } from './weather.ts';
 import type { useGoogle } from './google.ts';
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
@@ -21,6 +22,7 @@ export type PlannerView = { day: Day; slot: Slot };
 export type Navigation = { day?: Day; mode?: CalendarMode; slot?: Slot; listId?: string };
 export type Session = HostStatus & { data: Dashboard };
 export type ActiveApp = Session & {
+  weather: ReturnType<typeof useWeather>;
   google: ReturnType<typeof useGoogle>;
   schedule: Dashboard;
   album: (Photo & { google?: boolean })[];

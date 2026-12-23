@@ -138,7 +138,7 @@
   height: 56%;
   min-height: 30px;
   width: max(4px, 0.24rem);
-  background: var(--member);
+  background: var(--member-stripe, var(--member));
   border-radius: 1rem;
 }
 .event-name {
@@ -180,6 +180,10 @@
   border-radius: 99rem;
   font-size: 0.85em;
   font-weight: 600;
+}
+.badge:has(> .cut) {
+  display: flex;
+  gap: 0.25em;
 }
 .next-meal {
   position: relative;
@@ -272,6 +276,76 @@
 }
 .event-time-fields .check {
   min-height: 50px;
+}
+.event-assignment {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5em;
+  overflow-wrap: anywhere;
+}
+.event-assignment .btn {
+  flex: none;
+}
+.people-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11em, 100%), 1fr));
+  gap: 0.4em;
+}
+.people-picker > strong,
+.people-picker .check:first-of-type {
+  grid-column: 1 / -1;
+}
+.people-picker .check {
+  border: 1px solid var(--divider);
+  border-radius: 0.75em;
+  padding: 0.45em 0.65em;
+  min-height: var(--control-height);
+  background: var(--paper);
+}
+.people-picker .check:has(input:checked) {
+  border-color: var(--green);
+  background: #f0f4e9;
+}
+.people-picker .person-dot {
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-right: 0.42em;
+  border-radius: 50%;
+}
+.repeat-fields {
+  display: grid;
+  gap: 0.75em;
+  padding: 0.85em;
+  border-radius: 0.85em;
+  background: var(--wash);
+}
+.repeat-interval {
+  display: flex;
+  align-items: end;
+  gap: 0.5em;
+}
+.repeat-interval > span {
+  padding-bottom: 0.65em;
+}
+.repeat-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.36em;
+}
+.repeat-days button {
+  min-height: 46px;
+  border: 1px solid var(--divider);
+  border-radius: 0.72em;
+  background: var(--paper);
+  font-size: 0.92em;
+  font-weight: 600;
+}
+.repeat-days button[aria-pressed='true'] {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+  color: white;
 }
 .event-time-fields .field:only-of-type,
 .event-time-fields .field:nth-child(2):last-child {

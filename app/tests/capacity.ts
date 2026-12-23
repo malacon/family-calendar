@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { addDays, dateKey } from '../src/domain/dates.ts';
+import { addDays, dateKey, weekStart } from '../src/domain/dates.ts';
 import { blankCalendar } from '../src/domain/seed.ts';
 import {
   maxPhotos,
@@ -82,6 +82,15 @@ async function seed() {
     repeat: 'daily',
     pinned: true,
   });
+  d.chores.push({
+    id: 'feed-cat',
+    title: 'Feed the cat',
+    personId: d.members[7].id,
+    start: weekStart(day, d.preferences.weekStart),
+    doneOn: day,
+    repeat: 'wholeWeek',
+    pinned: false,
+  });
   const data = validated(d);
   assert.equal(pictureKeys(data).length, maxPhotos + maxRecipePages);
   const file = path.join(from, 'Data', 'family.json');
@@ -112,6 +121,8 @@ try {
   await p.locator('.home-chores').getByText('1 of 1 done').waitFor();
   const before = parseCalendar(await readFile(original, 'utf8'));
   assert.equal(before.chores[0].doneOn, day);
+  assert.equal(before.chores[1].repeat, 'wholeWeek');
+  assert.equal(new Set(before.members.map((person) => person.color)).size, 12);
   assert.equal(before.events.length, 4500);
   log('Saved and reread the chore in ' + (Date.now() - saveStart) + ' ms');
   await button(p, 'Settings').click();

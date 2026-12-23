@@ -10,11 +10,11 @@ First run
 1. On Home, tap Demo, then Use my household. Add a household name and each
    person, or restore a household backup. Demo stays separate. Its sample
    events are view-only. Press F1 or use Settings > Quick guide for help.
-2. Tap Connect Google Calendar or use Settings > Google calendars. The
+2. On Home, tap Settings > Google calendars. The
    display needs one Google Cloud Desktop app client file for this PC.
    Use the Google setup guide below. Each person signs in through the
    default browser and chooses what to share with this household.
-3. Tap Add next to a calendar and choose a default person or Everyone.
+3. Tap Add next to a calendar and choose one or more people or Everyone.
    Allow edits only on calendars anyone at this screen may change. Choose
    Show calendar. Repeat for other calendars and other people.
 4. Tap a date to see its schedule. Swipe to change the month or week.
@@ -22,8 +22,9 @@ First run
    calendars for people, titles, places and notes.
 5. Tap + Event and choose a Google calendar, or tap an appointment and
    choose Edit event. Save to Google updates that calendar across devices.
-   On a repeating event, edits and deletions affect one occurrence. Use
-   Google Calendar for the whole series. Google can notify existing guests.
+   On a repeating event, use Edit occurrence for one date or Edit series
+   to change the whole schedule, repeat pattern and ending. Deleting
+   removes one occurrence. Google can notify existing guests of changes.
    A start time without an end creates a one-hour event.
 
 Who an appointment is for
@@ -35,9 +36,13 @@ share one appointment. Ambiguous names fall back to the calendar default.
 
 In Family > Family members, tap a person and enter any other names such
 as Mom. Separate them with commas. To correct a match, open the appointment,
-tap Show for and choose the people or Everyone. Automatic returns to name
-matching. These labels stay on this display. They never invite people or
-move Google appointments.
+tap Show for and choose one or more people or Everyone. For a repeating
+event you can apply a label to one date or the entire series. Automatic
+follows the series label, then the title and calendar default. Labels
+stay on this display and never send invitations.
+
+In Family members, pick a color for each person. Initials mark colors
+already used by someone else. Tap a color to see who uses it.
 
 Google setup
 
@@ -77,7 +82,9 @@ also add JPEG, PNG or WebP files. Keep your originals.
 
 The slideshow starts after two idle minutes by default. Tap once to
 return. Editing pauses the timer. Change timing in Display & time.
-In Family, pin a chore to show it on Home when due. In Meals tap the
+In Family, choose Chore, a person and Repeat > Whole week to give someone
+the same task each day for a single week. Check the dates before saving.
+Pin a chore to show it on Home when due. In Meals tap the
 heading to switch mealtimes. Review Weekly groceries before sending
 ingredients to Lists. In Lists, Item > Add several accepts one per line.
 
@@ -108,3 +115,11 @@ Sign out of the default browser if necessary. See app/PRIVACY.md for details.
 
 If a household cannot be read, review a recovery copy or open a backup.
 If a file changed outside the app, copy any unsaved text before reopening.
+
+Weather in Demo is an example. In your household, open Settings > Weather
+location and search by U.S. city or ZIP code. Tap the temperature on Home for
+hourly and weekly forecasts and radar. Updates need internet access. Check
+the timestamp on saved forecasts. Alerts use the selected city point and
+can differ at your address. Keep official emergency notifications enabled.
+Turn off weather in Weather location to remove the saved forecast and city.
+Weather stays on this display when you move a backup to another PC.

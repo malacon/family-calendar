@@ -60,7 +60,8 @@ export function currentOrNext(events: CalendarEvent[], time: string, day?: Day) 
 export function eventMember(d: Dashboard, event: CalendarEvent) {
   const member = d.members.find((p) => p.id === event.personId);
   const ids = event.google?.people ?? (member ? [member.id] : []);
-  return { name: displayLabel(d.members, ids), color: member ? palette[member.color] : palette.Teal };
+  const colors = ids.map((id) => palette[d.members.find((p) => p.id === id)?.color ?? 'Teal']);
+  return { name: displayLabel(d.members, ids), primaryName: member?.name, colors };
 }
 
 // Detach just one occurrence from a repeating event. The exception stays attached
@@ -81,6 +82,8 @@ export function due(chore: Chore, today: Day) {
       return chore.doneOn === null || chore.doneOn === today;
     case 'daily':
       return true;
+    case 'wholeWeek':
+      return today <= addDays(chore.start, 6);
     case 'weekdays':
       return weekday(today) !== 0 && weekday(today) !== 6;
     case 'weekly':

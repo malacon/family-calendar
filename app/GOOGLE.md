@@ -32,12 +32,20 @@ If you imported the wrong Desktop app client, go to **Google setup → Change cl
 
 ## Show a calendar and make changes
 
-1. Open **Google calendars**. Leave **Request editing access** checked for a person who wants to edit here, or uncheck it for a read-only connection. Choose **Connect a Google account**. Look for the expected app name and account in your normal browser. Review Google’s consent screen, then return to the Windows app.
-2. Tap **Add** next to a calendar. Choose a default family member for its color and filter, or **Everyone** for shared events. Check **Allow edits on this display** only if the household may edit this calendar. Tap **Show calendar**.
+1. Open **Settings → Google calendars**. Leave **Request editing access** checked for a person who wants to edit here, or uncheck it for a read-only connection. Choose **Connect a Google account**. Look for the expected app name and account in your normal browser. Review Google’s consent screen, then return to the Windows app.
+2. Tap **Add** next to a calendar. Pick one or more people under **Show events for**, or **Everyone** for shared events. Check **Allow edits on this display** only if the household may edit this calendar. Tap **Show calendar**. Use **Manage** to change these choices later.
 3. Repeat for other calendars and other people. A shared calendar already displayed through one account is marked **Already shown** on another. To switch which account supplies it, stop showing the original first.
 4. To create an appointment use **+ Event** on Home, Calendar or a day’s agenda. Pick the destination and choose **Save to Google**. A start without an end gives a one-hour appointment. Choose an end date for an overnight event. For an all-day trip, enter the last day you want included.
-5. Tap an event for details, then **Edit event** to change it. Use the trash button and confirm **Delete from Google** to delete it across devices. When there are guests, Google can send them updates. Recurring changes affect only the displayed occurrence. Edit the whole series in Google Calendar. Invitations organized elsewhere, locked and special Google events, Demo and earlier PC-only entries stay view-only.
+5. Tap an event for details, then **Edit event** to change it. For a repeating event, choose **Edit occurrence** for one date or **Edit series** for the whole schedule. Use the trash button and confirm **Delete from Google** to delete an event or one occurrence across devices. When there are guests, Google can send them updates. Invitations organized elsewhere, locked and special Google events, Demo and earlier PC-only entries stay view-only.
 6. Verify the event in [Google Calendar](https://calendar.google.com/) on another device using the same calendar. Changes made elsewhere arrive on a refresh. To check immediately tap **Google calendars → Refresh now**.
+
+### Change a repeating event
+
+Open an occurrence and tap **Edit series**. The editor loads the first date and the time zone of the original series, even if you opened a date that was moved. On the dashboard the times still follow the household clock.
+
+Choose a pattern under **Repeat**. For example, choose **Weekly**, enter **2** in **Repeat every** and select the weekdays for an every-other-week schedule. The first date must fall on a selected day. Choose **Never**, **On a date** (inclusive), or **After** a number of occurrences. The first date counts toward the total.
+
+Tap **Save series**, review the effect on past and future dates, then tap **Update series**. The dashboard refreshes the dates from Google. If someone else changed the series, reopen it to review the latest version. **Keep Google pattern** preserves a custom schedule unless you choose a replacement. A change to the name, location or notes alone leaves the schedule intact.
 
 ### Who an appointment is for
 
@@ -54,7 +62,11 @@ With Christina as the calendar default, the display handles these titles as foll
 
 The display checks **only the title** on this PC. It uses whole names, a unique first name and other names you enter. It ignores case and accents. For longer names it can recognize a single typo after the first two letters, including swapped adjacent letters. An ambiguous name by itself leaves the calendar default in place. Names that are also ordinary words or place names can cause mistakes. Matching does not try to infer family relationships or who is driving.
 
-**Shown for** previews a new appointment's label. For a correction, open an appointment and tap **Show for**. Choose one or more people, **Everyone**, or **Automatic** and tap **Apply to display**. The choice follows that occurrence on this PC through refreshes while it remains in the calendar copy. This works on view-only calendars too. It never moves the event, adds a guest, sends an invitation or changes its Google title. Use **Edit event** to change the actual Google appointment. If a person is removed from the household, the chosen recipient takes over their chores, calendar defaults and manual labels. Automatic labels are recomputed using the remaining names.
+**Shown for** previews the label while you create or edit an appointment. Tap **Show for** to choose one or more people, **Everyone**, or **Automatic**. On an existing appointment, you can also use **Show for → Apply to display** without editing the Google event. This works on view-only calendars too. These choices stay on this PC and send no invitations.
+
+On a repeating appointment, choose **This occurrence** or **Entire series**. An individual date keeps its own label when you change the series label. Pick **Automatic** on that date to follow the series again. When the series has no label, the title and then the calendar default determine who appears. Each person’s filter includes the appointment, which appears only once on Home.
+
+Choices persist through refreshes while the event or series remains in the calendar copy. If a person is removed from the household, the chosen recipient takes over their chores, calendar defaults and manual labels. Automatic labels are recomputed using the remaining names.
 
 ### When an event is missing
 

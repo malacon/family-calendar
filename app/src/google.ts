@@ -5,19 +5,32 @@ import { host, type Workspace } from './host.ts';
 
 export type SetupPage =
   'project' | 'calendar' | 'photos' | 'branding' | 'audience' | 'scopes' | 'clients' | 'connections';
+type EventSave = {
+  key: string;
+  change: GoogleChange;
+  changeLabel?: boolean;
+  memberIds?: string[] | null;
+};
 export type GoogleCommand =
   | { action: 'setupPage'; key: SetupPage }
-  | { action: 'labelEvent'; sourceKey: string; eventId: string; memberIds: string[] | null }
+  | {
+      action: 'labelEvent';
+      sourceKey: string;
+      eventId: string;
+      memberIds: string[] | null;
+      series?: boolean;
+    }
   | { action: 'reassign'; key: string; personId: string }
   | { action: 'removePhoto'; key: string }
   | { action: 'captionPhoto'; key: string; content: string }
   | { action: 'finishPhotos'; keys: string[]; replace: boolean }
   | { action: 'disconnect' | 'hide'; key: string }
   | { action: 'delete'; key: string; change: Pick<GoogleChange, 'id' | 'etag'> }
-  | { action: 'create' | 'update'; key: string; change: GoogleChange }
+  | ({ action: 'create' | 'update' } & EventSave)
+  | ({ action: 'updateSeries'; eventId: string } & EventSave)
   | { action: 'status' | 'configure' | 'refresh' }
   | { action: 'connect'; editable: boolean; key?: string }
-  | { action: 'show'; key: string; editable: boolean; personId: string | null };
+  | { action: 'show'; key: string; editable: boolean; memberIds: string[] };
 export type Connections = {
   configured: boolean;
   accounts: Account[];

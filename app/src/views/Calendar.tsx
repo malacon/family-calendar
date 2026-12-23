@@ -1,3 +1,4 @@
+import { ForecastIcon } from './Weather.tsx';
 import { CalendarStatus } from './Google.tsx';
 import { AddEvent } from './GoogleEvent.tsx';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -19,7 +20,7 @@ import { palette, type CalendarEvent } from '../domain/model.ts';
 import { eventMember, eventsOn } from '../domain/planner.ts';
 import { Button, DemoMark, FormActions, Modal, Segments, Stepper } from '../ui.tsx';
 import { DayField } from './Pickers.tsx';
-import { DayAgenda, EventDetails, EventRows, eventTime } from './Events.tsx';
+import { DayAgenda, EventDetails, EventRows, eventStyle, eventTime } from './Events.tsx';
 import { EventSearch } from './EventSearch.tsx';
 
 const modes = ['Month', 'Week', 'Agenda'] as const;
@@ -186,13 +187,14 @@ function MonthCell({ day, capacity }: { day: Day; capacity: number }) {
     >
       <span class="cell-date">
         <span class="date-dot">{dayNumber(day)}</span>
+        <ForecastIcon day={day} />
         {extra > 0 && <span class="more-events">+{extra}</span>}
       </span>
       {events.slice(0, capacity).map((event) => (
         <span
           class="event-tag cut"
           key={event.id}
-          style={{ '--member': eventMember(data, event).color }}
+          style={eventStyle(eventMember(data, event))}
         >
           {event.title}
         </span>
@@ -244,7 +246,8 @@ function WeekTag({ event, day }: { event: CalendarEvent; day: Day }) {
     <button
       class="week-tag"
       type="button"
-      style={{ '--member': member.color }}
+      style={eventStyle(member)}
+      aria-description={member.name}
       onClick={() => open(<EventDetails event={event} day={day} />)}
     >
       <time>{eventTime(event, data.preferences.use24h, day)}</time>
@@ -279,6 +282,7 @@ function WeekWall() {
               <span class="long-day">{fmt(day, 'weekday')}</span>
               <span class="short-day">{fmt(day, 'dow')}</span>
               <strong class="date-dot">{dayNumber(day)}</strong>
+              <ForecastIcon day={day} />
             </button>
             <div class="scroll week-events">
               {events.map((event) => (
@@ -322,7 +326,7 @@ function Agenda() {
                   {dayNumber(date)}
                   <span class="dots">
                     {events.slice(0, 4).map((e) => (
-                      <i key={e.id} style={{ background: eventMember(data, e).color }} />
+                      <i key={e.id} style={eventStyle(eventMember(data, e))} />
                     ))}
                   </span>
                 </span>
@@ -333,7 +337,7 @@ function Agenda() {
       </section>
       <section class="panel agenda-details" aria-label="Selected day">
         <div class="panel-heading">
-          <h2>{fmt(day)}</h2>
+          <h2>{fmt(day)} <ForecastIcon day={day} /></h2>
         </div>
         <EventRows day={day} />
       </section>

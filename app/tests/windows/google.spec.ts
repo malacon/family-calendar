@@ -1,4 +1,6 @@
+import { once } from 'node:events';
 import { readFile, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import path from 'node:path';
 import { expect, top, action, button, household, field } from './fixtures.ts';
 
@@ -11,7 +13,30 @@ import {
   sampleEvent,
   showCalendar,
   connectCalendar,
+  openCalendarSettings,
+  closeCalendarSettings,
 } from '../google.ts';
+
+test('Home leaves Google account controls in Settings and keeps Add event handy', async ({
+  calendar,
+  google,
+}) => {
+  const p = calendar.page;
+  google.events[google.account] = [];
+  await household(p);
+  await expect(p.getByRole('button', { name: /Google calendar/i })).toHaveCount(0);
+  await button(p, 'Settings').click();
+  await top(p)
+    .getByRole('button', { name: /Google calendars/ })
+    .click();
+  await action(p, 'Choose client file').click();
+  await action(p, 'Connect a Google account').click();
+  await showCalendar(p, 'Alex’s calendar');
+  await action(p, 'Close').click();
+  await action(p, 'Close').click();
+  await expect(button(p, 'Add event')).toBeVisible();
+  await expect(p.getByRole('button', { name: /Google calendar/i })).toHaveCount(0);
+});
 
 test('Google setup accepts a desktop client only, keeps it out of household saves, and survives restart', async ({
   calendar,
@@ -19,7 +44,7 @@ test('Google setup accepts a desktop client only, keeps it out of household save
 }) => {
   let p = calendar.page;
   await household(p);
-  await button(p, 'Connect Google Calendar').click();
+  await openCalendarSettings(p);
   await expect(top(p)).toHaveAccessibleName('Google calendars');
   const file = path.join(folder, 'google-client.json');
   await writeFile(file, JSON.stringify({ web: client.installed }));
@@ -61,6 +86,38 @@ test('one sign-in offers personal and shared Google calendars across pages, with
   await expect(p.locator('body')).not.toContainText('fake-access-');
 });
 
+test('the Windows app starts a TLS handshake when refreshing Google calendars', async ({
+  calendar,
+  folder,
+  google,
+}) => {
+  const p = calendar.page;
+  await configure(p);
+  await action(p, 'Connect a Google account').click();
+  await expect(top(p)).toContainText(google.account);
+
+  // The ordinary Google fixture uses plain HTTP. Exercise HTTPS in the actual
+  // Windows process without installing a certificate or changing trust settings.
+  let handshake = false;
+  const probe = createServer((socket) => {
+    socket.once('data', (packet) => {
+      handshake = packet[0] === 0x16; // TLS handshake record
+      socket.destroy();
+    });
+  });
+  probe.listen(0, '127.0.0.1');
+  await once(probe, 'listening');
+  try {
+    const { port } = probe.address() as { port: number };
+    await writeFile(path.join(folder, 'google-test.https-port'), String(port));
+    await action(p, 'Refresh now').click();
+    await expect(top(p)).toContainText('Could not reach Google');
+    expect(handshake).toBe(true);
+  } finally {
+    probe.close();
+  }
+});
+
 test('two people can share their Google schedules with independent access and the same school calendar only once', async ({
   calendar,
   google,
@@ -85,7 +142,7 @@ test('two people can share their Google schedules with independent access and th
   await showCalendar(p, 'Devon’s calendar', 'Devon');
   expect(google.scopes).toContain('calendar.events.readonly');
   await expect(top(p)).toContainText('Already shown');
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
   const schedule = p.locator('.event-rows');
   await expect(schedule.locator('.event-row')).toHaveCount(4);
   await expect(schedule).not.toContainText('Canceled appointment');
@@ -168,7 +225,7 @@ test('an edit patches the visible Google occurrence with its version and leaves 
   await p.locator('.event-row').click();
   await expect(top(p)).toContainText('Alex’s calendar');
   await expect(top(p)).toContainText('occurrence');
-  await action(p, 'Edit event').click();
+  await action(p, 'Edit occurrence').click();
   await field(p, 'Event name').fill('Piano recital');
   await action(p, 'Save to Google').click();
   await expect(p.locator('dialog')).toHaveCount(0);
@@ -194,7 +251,7 @@ test('deleting an occurrence requires confirmation and removes it only after Goo
   ];
   await connectCalendar(p);
   await p.locator('.event-row').click();
-  await action(p, 'Edit event').click();
+  await action(p, 'Edit occurrence').click();
   await action(p, 'Delete').click();
   await expect(top(p)).toContainText('Team supper');
   await expect(top(p)).toContainText('occurrence');
@@ -228,7 +285,7 @@ test('restart keeps a complete protected schedule through a partial outage, refr
   await action(p, 'Connect a Google account').click();
   await showCalendar(p, 'Alex’s calendar', 'Alex');
   await showCalendar(p, 'School calendar');
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
   google.events[home][0].summary = 'Title from phone';
   google.events[school][0].summary = 'Back to school';
   google.failPage[home] = 503;
@@ -245,14 +302,14 @@ test('restart keeps a complete protected schedule through a partial outage, refr
         new URLSearchParams(r.body).get('grant_type') === 'refresh_token',
     ),
   ).toBe(true);
-  await p.getByRole('button', { name: /Google calendars/ }).click();
+  await openCalendarSettings(p);
   await expect(top(p)).toContainText('Last refreshed');
   await expect(top(p)).toContainText('Offline copy');
   delete google.failPage[home];
   google.events[home].pop();
   await action(p, 'Refresh now').click();
   await expect(top(p)).not.toContainText('Offline copy');
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
   await expect(p.locator('.event-rows')).toContainText('Title from phone');
   await expect(p.locator('.event-rows')).not.toContainText('Earlier name');
   await expect(p.locator('.event-rows')).not.toContainText('Second page');
@@ -321,16 +378,16 @@ test('people can lock and remove calendars or disconnect one account without del
   let p = calendar.page;
   google.events[google.account] = [sampleEvent('Chess meet', dateKey())];
   await connectCalendar(p);
-  await p.getByRole('button', { name: /Google calendars/ }).click();
+  await openCalendarSettings(p);
   await action(p, 'Manage Alex’s calendar').click();
   await top(p).getByRole('checkbox', { name: 'Allow edits on this display' }).uncheck();
   await action(p, 'Save settings').click();
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
   await expect(button(p, 'Add event')).toHaveCount(0);
   await p.locator('.event-row').click();
   await expect(top(p)).toContainText('View only');
   await action(p, 'Close').click();
-  await p.getByRole('button', { name: /Google calendars/ }).click();
+  await openCalendarSettings(p);
   await action(p, 'Manage Alex’s calendar').click();
   await action(p, 'Stop showing').click();
   await action(p, 'Remove from display').click();
@@ -344,7 +401,7 @@ test('people can lock and remove calendars or disconnect one account without del
   await action(p, 'Disconnect alex@example.test').click();
   await action(p, 'Disconnect account').click();
   await expect(top(p)).not.toContainText('alex@example.test');
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
   p = await calendar.restart();
   await expect(p.locator('.event-row')).toContainText('Park picnic');
   await expect(p.locator('.event-rows')).not.toContainText('Chess meet');
@@ -364,7 +421,7 @@ test('revocation clears the offline copy and reconnect accepts only the same acc
   await expect(p.getByText('Check sync', { exact: true })).toBeVisible();
   await expect(p.locator('.event-row')).toHaveCount(0);
   await expect(button(p, 'Add event')).toHaveCount(0);
-  await p.getByRole('button', { name: /Google calendars/ }).click();
+  await openCalendarSettings(p);
   await expect(top(p)).toContainText('new sign-in');
   google.revoke = false;
   google.account = 'devon@example.test';
@@ -374,7 +431,7 @@ test('revocation clears the offline copy and reconnect accepts only the same acc
   google.account = 'alex@example.test';
   await action(p, 'Reconnect alex@example.test').click();
   await expect(top(p)).not.toContainText('new sign-in');
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
   await expect(p.locator('.event-row')).toContainText('Book groupAlex');
 });
 
@@ -452,11 +509,11 @@ async function appointmentsFor(p: import('@playwright/test').Page, names: string
     await field(p, 'Person ' + (index + 1)).fill(name);
   }
   await action(p, 'Create household').click();
-  await button(p, 'Connect Google Calendar').click();
+  await openCalendarSettings(p);
   await action(p, 'Choose client file').click();
   await action(p, 'Connect a Google account').click();
   await showCalendar(p, 'Alex’s calendar', names[0]);
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
 }
 
 test('a named child is the only person shown for an appointment on a parent’s calendar', async ({
@@ -594,7 +651,7 @@ test('correct a title match on a view-only calendar for this display, keep it af
   await configure(p);
   await action(p, 'Connect a Google account').click();
   await showCalendar(p, 'School calendar', 'Alex');
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
   await expect(p.locator('.event-row .badge')).toHaveText('Devon');
   await p.locator('.event-row').click();
   await expect(action(p, 'Edit event')).toHaveCount(0);
@@ -658,19 +715,19 @@ test('a temporary Google quota limit keeps the last complete calendar and the ne
     status: 403,
     data: { error: { code: 403, errors: [{ domain: 'usageLimits', reason: 'userRateLimitExceeded' }] } },
   };
-  await p.getByRole('button', { name: /Google calendars/ }).click();
+  await openCalendarSettings(p);
   await action(p, 'Refresh now').click();
   await expect(top(p)).toContainText('Google is busy', { timeout: 2400 });
   await expect(top(p)).toContainText('Offline copy');
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
   await expect(p.locator('.event-row')).toContainText('Family walk');
   await expect(button(p, 'Add event')).toHaveCount(0);
   google.listFailure = undefined;
   google.events[google.account][0].summary = 'Family walk at the park';
-  await p.getByRole('button', { name: /Google calendars/ }).click();
+  await openCalendarSettings(p);
   await action(p, 'Refresh now').click();
   await expect(top(p)).not.toContainText('Offline copy');
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
   await expect(p.locator('.event-row')).toContainText('Family walk at the park');
   await expect(button(p, 'Add event')).toBeVisible();
 });
@@ -684,10 +741,10 @@ test('an access token that expires early is renewed once for refresh or save wit
   await connectCalendar(p);
   google.expired = 1;
   google.events[google.account][0].summary = 'Phone reminder';
-  await p.getByRole('button', { name: /Google calendars/ }).click();
+  await openCalendarSettings(p);
   await action(p, 'Refresh now').click();
   await expect(action(p, 'Refresh now')).toBeEnabled();
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
   await expect(p.locator('.event-row')).toContainText('Phone reminder', { timeout: 2800 });
   google.expired = 1;
   await button(p, 'Add event').click();
@@ -710,7 +767,7 @@ test('the setup guide opens only Google setup pages, and a client can be correct
 }) => {
   const p = calendar.page;
   await household(p);
-  await button(p, 'Connect Google Calendar').click();
+  await openCalendarSettings(p);
   await expect(action(p, 'Google setup')).toBeVisible({ timeout: 2200 });
   await action(p, 'Google setup').click();
   await expect(top(p)).toContainText('Desktop app');
@@ -917,12 +974,12 @@ test('incomplete Google replies preserve the earlier schedule and corrected disp
   google.events[google.account][0].summary = 'Riverside walk';
   for (const incomplete of ['time', 'calendar', undefined] as const) {
     google.incomplete = incomplete;
-    await p.getByRole('button', { name: /Google calendars/ }).click();
+    await openCalendarSettings(p);
     await action(p, 'Refresh now').click();
     await expect(action(p, 'Refresh now')).toBeEnabled();
     if (incomplete) await expect(top(p)).toContainText('incomplete', { timeout: 1800 });
     else await expect(top(p)).not.toContainText('Offline copy');
-    await action(p, 'Close').click();
+    await closeCalendarSettings(p);
     await expect(p.locator('.event-row')).toContainText(incomplete ? 'Park walk' : 'Riverside walk');
     await expect(p.locator('.event-row .badge')).toHaveText('Devon');
   }
@@ -983,9 +1040,9 @@ test('an appointment outside the downloaded window carries a warning before it i
   await expect(p.locator('dialog')).toHaveCount(0);
   expect(google.events[google.account]).toHaveLength(1);
   await expect(p.locator('body')).toContainText('Outside the display range');
-  await p.getByRole('button', { name: /Google calendars/ }).click();
+  await openCalendarSettings(p);
   await action(p, 'Refresh now').click();
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
   await button(p, 'Calendar').click();
   await button(p, 'Find an event').click();
   await expect(top(p)).not.toContainText('Future plans');

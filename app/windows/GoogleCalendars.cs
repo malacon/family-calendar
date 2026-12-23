@@ -27,6 +27,7 @@ namespace WarmModern
         public bool selected { get; set; }
         public bool allowEdits { get; set; }
         public string personId { get; set; }
+        public string[] memberIds { get; set; }
         public string lastSync { get; set; }
         public List<GoogleEvent> events { get; set; }
         // Event ID to family member IDs. An empty list explicitly means
@@ -167,6 +168,7 @@ namespace WarmModern
             ForgetEvents(source);
             source.selected = false;
             source.personId = null;
+            source.memberIds = null;
             source.issue = null;
             Save(data);
         }
@@ -239,7 +241,7 @@ namespace WarmModern
                 accounts = data.accounts.Select(a => new {
                     a.key, a.name, a.editAccess, a.issue,
                     calendars = a.calendars.Select(c => new {
-                        c.key, c.name, c.role, c.primary, c.selected, c.personId, editPreference = c.allowEdits,
+                        c.key, c.name, c.role, c.primary, c.selected, memberIds = CalendarMembers(c), editPreference = c.allowEdits,
                         allowEdits = c.allowEdits && a.issue == null && c.issue == null,
                         issue = c.issue ?? a.issue, c.lastSync, c.events, c.labels, elsewhere = !c.selected && selected.Contains(c.id)
                     }).ToArray()

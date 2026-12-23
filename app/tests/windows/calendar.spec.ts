@@ -125,7 +125,7 @@ connectedTest(
     await action(p, 'Close').click();
     await p.locator('[data-day="2028-01-12"]').click();
     await top(p).getByText('Instrument lesson').click();
-    await action(p, 'Edit event').click();
+    await action(p, 'Edit occurrence').click();
     await field(p, 'Date').fill('2028-01-13');
     await field(p, 'Event name').fill('Makeup lesson');
     await action(p, 'Save to Google').click();
@@ -214,8 +214,8 @@ connectedTest(
     }));
     await google.setSyncDay('2027-09-02');
     await freeze(p, '2027-09-02T10:10:00');
-    await expect(p.getByText('Google calendars', { exact: true })).toBeVisible();
     await nav(p, 'Calendar');
+    await expect(p.getByText('Google calendars', { exact: true })).toBeVisible();
     await button(p, 'Devon and shared events').click();
     await button(p, 'Find an event').click();
     await field(p, 'Search all events').fill('cafe apron ALEX');
@@ -225,7 +225,7 @@ connectedTest(
     await expect(top(p).locator('.option-row')).toContainText('Aug 30, 2027');
     await action(p, 'From today').click();
     await top(p).locator('.option-row').first().click();
-    await action(p, 'Edit event').click();
+    await action(p, 'Edit occurrence').click();
     await expect(field(p, 'Date')).toHaveValue('2027-09-06');
     await field(p, 'Event name').fill('Make-up class');
     await action(p, 'Save to Google').click();

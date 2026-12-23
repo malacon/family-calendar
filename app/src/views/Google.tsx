@@ -2,7 +2,9 @@ import { useState } from 'preact/hooks';
 import { host } from '../host.ts';
 import { useApp } from '../context.ts';
 import type { Account, Source } from '../domain/google-calendar.ts';
-import { Button, Check, Choice, Confirm, FormActions, Modal } from '../ui.tsx';
+import { Button, Check, Confirm, FormActions, Modal } from '../ui.tsx';
+import { displayLabel } from '../domain/event-people.ts';
+import { PeoplePicker } from './PeoplePicker.tsx';
 import type { SetupPage } from '../google.ts';
 
 export function GoogleHelp() {
@@ -132,10 +134,9 @@ export function GoogleSetup() {
 
 export function CalendarStatus() {
   const { google, workspace, open, page } = useApp();
-  if (workspace !== 'family' || (!google.accounts.length && page === 'Home' && !google.problem))
-    return null;
   const stale =
     google.problem || google.accounts.some((a) => a.issue) || google.sources.some((c) => c.issue);
+  if (workspace !== 'family' || (page === 'Home' && !stale)) return null;
   const text = stale
     ? 'Check sync'
     : google.refreshing
@@ -263,8 +264,7 @@ export function GoogleCalendars() {
                   <span>
                     {c.name}
                     <small>
-                      {c.selected &&
-                        (data.members.find((m) => m.id === c.personId)?.name || 'Everyone') + ' · '}
+                      {c.selected && displayLabel(data.members, c.memberIds) + ' · '}
                       {c.elsewhere
                         ? 'Already shown'
                         : a.editAccess && c.role !== 'reader' && (!c.selected || c.allowEdits)
@@ -339,14 +339,14 @@ function CalendarOptions({ account, source }: { account: Account; source: Source
         and all its events.
       </Confirm>,
     );
-  const [person, setPerson] = useState(
-    data.members.some((m) => m.id === source.personId) ? source.personId! : '',
+  const [memberIds, setMemberIds] = useState(() =>
+    source.memberIds.filter((id) => data.members.some((m) => m.id === id)),
   );
   const canEdit = account.editAccess && source.role !== 'reader';
   const [editable, setEditable] = useState(canEdit && (!source.selected || source.editPreference));
   const save = () =>
     task(async () => {
-      await google.run({ action: 'show', key: source.key, editable, personId: person || null });
+      await google.run({ action: 'show', key: source.key, editable, memberIds });
       close();
     });
   return (
@@ -358,18 +358,14 @@ function CalendarOptions({ account, source }: { account: Account; source: Source
         <FormActions save={busy ? 'Connecting…' : source.selected ? 'Save settings' : 'Show calendar'} />
       }
     >
-      <Choice
+      <PeoplePicker
         label="Show events for"
-        value={person}
-        onValue={setPerson}
-        choices={[
-          { value: '', name: 'Everyone' },
-          ...data.members.map((m) => ({ value: m.id, name: m.name })),
-        ]}
+        value={memberIds}
+        onChange={(ids) => setMemberIds(ids ?? [])}
       />
       <small>
-        Used when no family name is recognized in the event title. Tap an event and choose Show for to
-        correct a match.
+        Choose one or more people. Names in the event title take priority. To change a match, open the
+        event and choose Show for.
       </small>
       {canEdit ? (
         <Check checked={editable} disabled={busy} onChange={setEditable}>

@@ -1,3 +1,5 @@
+import { WeatherLocation } from './Weather.tsx';
+import { placeName } from '../weather.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { useApp } from '../context.ts';
 import { pictureKeys, type Preferences } from '../domain/model.ts';
@@ -38,6 +40,7 @@ function Setting({
 }
 
 export function Settings() {
+  const {weather} = useApp();
   const { data, album, workspace, version, task, switchTo, open, today, fullscreen, toggleFullscreen } =
     useApp();
   const demo = workspace === 'demo';
@@ -72,6 +75,9 @@ export function Settings() {
             onClick={() => open(<GoogleCalendars />)}
           />
         )}
+        {!demo && <Setting icon="weather" title="Weather location"
+          description={weather.place ? placeName(weather.place) : 'Set up local forecasts and NWS alerts'}
+          onClick={() => open(<WeatherLocation />)} />}
         <Setting
           icon="Family"
           title="Family members"

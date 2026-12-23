@@ -50,7 +50,9 @@ export function titleMatcher(members: Member[]) {
       return variants.filter((parts) => parts.length).map((parts) => ({ id, parts }));
     })
     .sort((a, b) => b.parts.length - a.parts.length);
-  return (title: string, defaultId?: string | null, label?: string[]) => {
+  const valid = (ids?: string[]): ids is string[] =>
+    Array.isArray(ids) && ids.every((id) => members.some((m) => id === m.id));
+  return (title: string, defaults?: string | string[] | null, label?: string[], series?: string[]) => {
     const people = new Set<string>();
     let similar = false;
     const tokens = words(title);
@@ -67,13 +69,23 @@ export function titleMatcher(members: Member[]) {
       }
       i += length;
     }
-    const fallback = defaultId && members.some((m) => m.id === defaultId) ? [defaultId] : [];
-    const automatic = people.size ? [...people] : fallback;
-    const custom = Array.isArray(label) && label.every((id) => members.some((m) => id === m.id));
+    const ids = Array.isArray(defaults) ? defaults : defaults ? [defaults] : [];
+    const fallback = [...new Set(ids)].filter((id) => members.some((m) => m.id === id));
+    const inherited = valid(series);
+    const automatic = inherited ? series : people.size ? [...people] : fallback;
+    const custom = valid(label);
     return {
       automatic,
       people: custom ? label : automatic,
-      reason: custom ? 'chosen' : similar ? 'similar' : people.size ? 'title' : 'default',
+      reason: custom
+        ? 'chosen'
+        : inherited
+          ? 'series'
+          : similar
+            ? 'similar'
+            : people.size
+              ? 'title'
+              : 'default',
     } as const;
   };
 }

@@ -1,5 +1,6 @@
 // The six navigation glyphs follow the line icons in the original reference.
 const paths = {
+  weather: 'M7 19a4 4 0 1 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7ZM5 7l-2-2M10 5V2M4 10H2',
   Home: 'M3 10 12 3 21 10V21H15V14H9V21H3Z',
   Calendar: 'M3 6H21V21H3ZM7 3V8M17 3V8M3 11H21',
   Lists: 'M3 6L5 8 9 3M12 6H21M3 16L5 18 9 13M12 16H21',

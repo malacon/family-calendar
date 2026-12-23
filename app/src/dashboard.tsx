@@ -18,6 +18,7 @@ import {
 } from './context.ts';
 import { googleEvents } from './domain/google-calendar.ts';
 import { useGoogle } from './google.ts';
+import { useWeather } from './weather.ts';
 import { useClock, useIdle } from './clock.ts';
 import { dayNumber, duringHours } from './domain/dates.ts';
 import { groceryId, parseCalendar, validated, type Dashboard, type Mutation } from './domain/model.ts';
@@ -25,6 +26,7 @@ import { demoCalendar } from './domain/seed.ts';
 import { host, type Workspace } from './host.ts';
 import { Button, IsTopDialog, Nav } from './ui.tsx';
 import { Home } from './views/Home.tsx';
+import { WeatherBanner } from './views/Weather.tsx';
 import { Calendar } from './views/Calendar.tsx';
 import { Lists } from './views/Lists.tsx';
 import { Family } from './views/Family.tsx';
@@ -42,6 +44,7 @@ import './styles/photos.css';
 import './styles/settings.css';
 import './styles/pickers.css';
 import './styles/responsive.css';
+import './styles/weather.css';
 
 type DialogEntry = { id: number; content: ComponentChildren };
 type Frame = 'manual' | 'idle' | null;
@@ -125,6 +128,7 @@ function DashboardApp({
   const { workspace, data } = session;
   const { day: today, time } = useClock();
   const google = useGoogle(workspace);
+  const weather = useWeather(workspace === 'family');
   const schedule = useMemo(
     () =>
       workspace === 'demo' ? data : { ...data, events: googleEvents(google.sources, data.members) },
@@ -325,6 +329,7 @@ function DashboardApp({
 
   const value: ActiveApp = {
     ...session,
+    weather,
     google,
     album: [
       ...data.photos,
@@ -359,6 +364,7 @@ function DashboardApp({
   const Screen = { Home, Calendar, Lists, Meals, Family, Photos: Home }[page];
   return (
     <AppContext.Provider value={value}>
+      <WeatherBanner />
       <div class={'dashboard screen-' + page.toLowerCase() + (wide ? ' expanded' : '')}>
         <Screen />
         {!wide && <Nav />}

@@ -15,6 +15,8 @@ namespace WarmModern
         public string sourceKey { get; set; }
         public string eventId { get; set; }
         public string[] memberIds { get; set; }
+        public bool series { get; set; }
+        public bool changeLabel { get; set; }
         public bool replace { get; set; }
         public string[] keys { get; set; }
         public int index { get; set; }
@@ -143,6 +145,8 @@ namespace WarmModern
                 case "finishPhotos": CommitPhotos(data, command); break;
                 case "endGooglePhotos": EndSelection(data); return null;
                 case "refresh": Refresh(data, cancel); break;
+                case "readSeries": return ReadSeries(data, command, cancel);
+                case "updateSeries":
                 case "delete":
                 case "update":
                 case "create": return SubmitChange(data, command, cancel);

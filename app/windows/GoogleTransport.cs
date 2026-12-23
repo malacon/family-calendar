@@ -39,8 +39,6 @@ namespace WarmModern
 
         static HttpClient CreateHttp()
         {
-            // Let Windows choose the current TLS versions even with the older csc.
-            ServicePointManager.SecurityProtocol = (SecurityProtocolType)0;
             var handler = new HttpClientHandler {
                 UseCookies = false, AllowAutoRedirect = false,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
@@ -75,9 +73,11 @@ namespace WarmModern
                 throw new InvalidDataException("Unexpected Google destination.");
 #if TEST_BUILD
             // In an isolated test profile even accidental requests stay on loopback.
-            int port = Int32.Parse(File.ReadAllText(Path.Combine(root, "google-test.port")));
+            string tlsPort = Path.Combine(root, "google-test.https-port");
+            bool https = File.Exists(tlsPort);
+            int port = Int32.Parse(File.ReadAllText(https ? tlsPort : Path.Combine(root, "google-test.port")));
             if (port < 1024 || port > 65535) throw new InvalidDataException("Invalid test port.");
-            return new Uri("http://127.0.0.1:" + port + "/" + uri.Host + uri.PathAndQuery);
+            return new Uri((https ? "https" : "http") + "://127.0.0.1:" + port + "/" + uri.Host + uri.PathAndQuery);
 #else
             return uri;
 #endif

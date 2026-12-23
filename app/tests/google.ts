@@ -30,6 +30,7 @@ const scope = 'https://www.googleapis.com/auth/';
 // follow the same code paths. All accounts and answers here are fictional.
 export class GoogleExample {
   events: Record<string, SampleEvent[]> = {};
+  series: Record<string, SampleEvent> = {};
   failPage: Record<string, number> = {};
   expandedSeries: SampleEvent[] = [];
   failWrite = 0;
@@ -281,9 +282,27 @@ export class GoogleExample {
       const id = decodeURIComponent(instance[1]);
       expect(identity).toBe(id);
       const entries = this.events[id];
-      const index = entries.findIndex((e) => e.id === decodeURIComponent(instance[2]));
+      const eventId = decodeURIComponent(instance[2]);
+      const parent = this.series[eventId];
+      if (parent) {
+        if (method === 'GET') {
+          expect(url.searchParams.get('fields')).toContain('recurrence');
+          return { data: parent };
+        }
+        expect(method).toBe('PATCH');
+        if (headers['if-match'] !== parent.etag) return { status: 412 };
+        const changed = { ...parent, ...JSON.parse(body), etag: '"series-2"' };
+        this.series[eventId] = changed;
+        this.events[id] = [
+          ...entries.filter((e) => e.recurringEventId !== eventId),
+          ...this.expandedSeries.map((e) => ({ ...e, recurringEventId: eventId })),
+        ];
+        return { data: changed };
+      }
+      const index = entries.findIndex((e) => e.id === eventId);
       const event = entries[index];
       if (!event) return { status: 404 };
+      if (method === 'GET') return { data: event };
       if (headers['if-match'] !== event.etag) return { status: 412 };
       if (method === 'DELETE') {
         entries.splice(index, 1);
@@ -312,11 +331,12 @@ export class GoogleExample {
           organizer: { self: true },
         };
         if (this.events[id]?.some((e) => e.id === created.id)) return { status: 409 };
-        if (created.recurrence)
+        if (created.recurrence) {
+          this.series[created.id] = created;
           (this.events[id] ??= []).push(
             ...this.expandedSeries.map((e) => ({ ...e, recurringEventId: created.id })),
           );
-        else (this.events[id] ??= []).push(created);
+        } else (this.events[id] ??= []).push(created);
         return { data: created };
       }
       expect(method).toBe('GET');
@@ -354,12 +374,13 @@ export type SampleEvent = {
   status: string;
   eventType: string;
   organizer: { self: boolean };
-  start: { date?: string; dateTime?: string };
-  end: { date?: string; dateTime?: string };
+  start: { date?: string; dateTime?: string; timeZone?: string };
+  end: { date?: string; dateTime?: string; timeZone?: string };
   location?: string;
   description?: string;
   locked?: boolean;
   recurringEventId?: string;
+  recurrence?: string[];
   attendees?: { self?: boolean; responseStatus?: string }[];
 };
 
@@ -401,9 +422,23 @@ export const test = windows.extend<{ google: GoogleExample }>({
   },
 });
 
+export async function openCalendarSettings(p: Page) {
+  await button(p, 'Settings').click();
+  await top(p)
+    .getByRole('button', { name: /Google calendars/ })
+    .click();
+  await expect(top(p)).toHaveAccessibleName('Google calendars');
+}
+
+export async function closeCalendarSettings(p: Page) {
+  await action(p, 'Close').click();
+  await expect(top(p)).toHaveAccessibleName('Settings');
+  await action(p, 'Close').click();
+}
+
 export async function configure(p: Page) {
   await household(p);
-  await button(p, 'Connect Google Calendar').click();
+  await openCalendarSettings(p);
   await action(p, 'Choose client file').click();
   await expect(action(p, 'Connect a Google account')).toBeEnabled();
 }
@@ -413,7 +448,10 @@ export const calendarScopes = [scope + 'calendar.calendarlist.readonly', scope +
 
 export async function showCalendar(p: Page, name: string, person = 'Everyone') {
   await action(p, 'Add ' + name).click();
-  await top(p).getByLabel('Show events for', { exact: true }).selectOption({ label: person });
+  await top(p)
+    .getByRole('group', { name: 'Show events for' })
+    .getByRole('checkbox', { name: person, exact: true })
+    .check();
   await action(p, 'Show calendar').click();
   await expect(top(p)).toHaveAccessibleName('Google calendars');
 }
@@ -422,7 +460,7 @@ export async function connectCalendar(p: Page) {
   await configure(p);
   await action(p, 'Connect a Google account').click();
   await showCalendar(p, 'Alex’s calendar', 'Alex');
-  await action(p, 'Close').click();
+  await closeCalendarSettings(p);
 }
 
 export const connectedTest = test.extend<{ connected: void }>({
@@ -438,10 +476,11 @@ export const connectedTest = test.extend<{ connected: void }>({
 });
 
 export async function showSeededCalendar(p: Page, opening: 'Home' | 'Week') {
-  if (opening === 'Home') await button(p, 'Connect Google Calendar').click();
+  if (opening === 'Home') await openCalendarSettings(p);
   else await p.getByRole('button', { name: /Google calendars/ }).click();
   await action(p, 'Choose client file').click();
   await action(p, 'Connect a Google account').click();
   await showCalendar(p, 'Alex’s calendar');
-  await action(p, 'Close').click();
+  if (opening === 'Home') await closeCalendarSettings(p);
+  else await action(p, 'Close').click();
 }

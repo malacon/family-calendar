@@ -3,18 +3,41 @@ import * as v from 'valibot';
 import { isDay } from './dates.ts';
 
 export const palette = {
+  // Give the first eight people distinct hues before offering related shades.
+  Cobalt: '#2459c6',
+  Tangerine: '#dc610a',
+  Emerald: '#00844f',
+  Violet: '#833ac2',
+  Sunflower: '#e1ac08',
+  Ruby: '#bd2045',
+  Lagoon: '#009bba',
+  Graphite: '#414559',
+
+  Periwinkle: '#7884db',
+  Coral: '#f47b62',
+  Lime: '#90b534',
+  Lilac: '#b77add',
+  Peach: '#f5a35d',
+  Pink: '#ec69a3',
+  Aqua: '#40bca9',
+  Stone: '#98918a',
+
+  Blue: '#4d78a7',
   Clay: '#b96839',
   Sage: '#758955',
   Plum: '#976688',
-  Blue: '#4d78a7',
-  Rose: '#b4586d',
   Ochre: '#aa7824',
-  Indigo: '#6967a2',
-  Olive: '#777b3d',
-  Cocoa: '#885b47',
+  Rose: '#b4586d',
   Sky: '#367d95',
-  Berry: '#af4b86',
+  Cocoa: '#885b47',
+
+  Indigo: '#6967a2',
+  Rust: '#993b1e',
   Pine: '#40795a',
+  Berry: '#af4b86',
+  Olive: '#777b3d',
+  Wine: '#77264e',
+  Navy: '#163964',
   // The shared calendar uses teal. Assign other colors to new people first.
   Teal: '#47827c',
 };
@@ -71,7 +94,7 @@ const choreSchema = v.strictObject({
   id,
   title: name(90),
   personId: id,
-  repeat: v.picklist(['once', 'daily', 'weekdays', 'weekly']),
+  repeat: v.picklist(['once', 'daily', 'weekdays', 'weekly', 'wholeWeek']),
   start: day,
   doneOn: v.nullable(day),
   pinned: v.boolean(),

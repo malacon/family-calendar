@@ -1,3 +1,4 @@
+import { HomeWeather, ForecastIcon } from './Weather.tsx';
 import { CalendarStatus } from './Google.tsx';
 import { AddEvent } from './GoogleEvent.tsx';
 import { useApp } from '../context.ts';
@@ -84,7 +85,7 @@ export function Home() {
           </div>
         </div>
         <div class="toolbar">
-          {workspace === 'demo' && <SampleWeather />}
+          {workspace === 'demo' ? <SampleWeather /> : <HomeWeather />}
           <CalendarStatus />
           <AddEvent day={today} />
           <Button
@@ -120,6 +121,7 @@ export function Home() {
               >
                 <span>{fmt(day, 'dow')}</span>
                 {dayNumber(day)}
+                <ForecastIcon day={day} />
               </button>
             ))}
           </div>
