@@ -18,6 +18,7 @@
     "test:rollover": "node tests/rollover.ts",
     "test:soak": "node tests/soak.ts",
     "test:wall": "node tests/wall.ts",
+    "screenshots": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-windows.ps1 -TestBuild && node tests/screenshots.ts",
     "test": "tsc --noEmit && powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-windows.ps1 -TestBuild && node --test tests/unit/*.test.ts && playwright test"
   },
   "dependencies": {

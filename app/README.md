@@ -1,5 +1,7 @@
 # Family Calendar for Windows
 
+[Follow the illustrated setup guide](SETUP.md) or [see the dashboard screenshots](../README.md#screenshots).
+
 Open **Family Calendar** from the desktop or the Start menu. If you have the Windows ZIP, extract it and double-click **Family Calendar.exe**. For a fresh checkout, follow the [Windows build instructions](#for-development).
 
 Family Calendar opens full screen on the landscape Fujitsu. It runs as a standalone Windows app. No browser tab or server needs to stay open. Household tools work offline. Sign-in, Google Calendar refresh and edits, and new Google Photos selections require an internet connection. The x64 build uses .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime, both installed on this PC.
@@ -115,6 +117,7 @@ pnpm install:windows
 ```
 
 - `pnpm test` checks TypeScript, compiles a separate Windows test executable, runs the domain tests, then launches the Windows interaction tests. One test waits for the real idle timer. The Playwright tests use the installed WebView2 runtime.
+- `pnpm screenshots` builds the test app and [refreshes the GitHub screenshots](screenshots/README.md) with a temporary sample household. It works without a Google account.
 - After a test build, `pnpm test:quick` skips the real-time idle test. `pnpm test:soak` exercises the demo over repeated seven-minute cycles. `pnpm test:wall` runs twelve five-minute cycles with a test household in a full-screen weekly calendar and restarts between groups of cycles.
 - `pnpm test:capacity` copies a large test household to a new profile and verifies the complete calendar, 100 album photos and 150 cookbook pages. It uses sample fixtures in temporary folders.
 - `pnpm test:dates` checks the entire date range against independent calendar arithmetic and checks every minute against display hours with quarter-hour endpoints. It requires no app window.
