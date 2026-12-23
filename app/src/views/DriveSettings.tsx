@@ -1,104 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useApp } from '../context.ts';
-import { Button, Confirm, Modal, TextField, FormActions } from '../ui.tsx';
-import { InstallLists } from './InstallLists.tsx';
-import { PersonalSheets } from './PersonalSheets.tsx';
+import { Button, Confirm, Modal } from '../ui.tsx';
 import { host } from '../host.ts';
-
-function ShoppingLink() {
-  const { google, task, close } = useApp();
-  const [link, setLink] = useState('');
-  return (
-    <Modal
-      title="Link shopping sheet"
-      onSave={async () => {
-        const ok = await task(async () => {
-          const match =
-            /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]{1,256})(?:[/?#].*)?$/.exec(
-              link.trim(),
-            );
-          if (!match || !google.driveKey)
-            throw Error('Paste the shopping sheet link from the groceries app.');
-          await google.run({ action: 'linkShopping', key: google.driveKey, file: match[1] });
-        });
-        if (ok) close();
-      }}
-      footer={<FormActions save="Merge groceries" />}
-    >
-      <p>
-        Open the independent shopping app with the household owner’s Google account. Create or open a
-        sheet, then copy the link under Sharing &amp; account.
-      </p>
-      <TextField required label="Shopping sheet link" value={link} maxLength={500} onValue={setLink} />
-      <p>
-        Merging sends this display’s grocery history, including removed items, to everyone with access to
-        the sheet. Their purchases will appear here too. Only use a sheet shared with trusted editors.
-      </p>
-      <Button
-        kind="text"
-        onClick={() =>
-          void task(async () => {
-            await google.run({ action: 'setupPage', key: 'sheets' });
-          })
-        }
-      >
-        Enable the Sheets API
-      </Button>
-    </Modal>
-  );
-}
-
-function SharedShopping() {
-  const { google, drive, busy, task, open, close } = useApp();
-  const key = google.driveKey;
-  if (!key) return null;
-  return (
-    <>
-      <h3>Shop while the display sleeps</h3>
-      {google.shoppingSheet ? (
-        <>
-          <strong>{drive.shopping.status || 'Connecting shopping sheet…'}</strong>
-          {drive.shopping.problem && <p class="note">{drive.shopping.problem}</p>}
-          <p>Phones with access sync through the shopping sheet. This display catches up when awake.</p>
-          <Button
-            kind="quiet"
-            disabled={busy || drive.shopping.running}
-            onClick={() =>
-              open(
-                <Confirm
-                  title="Unlink shopping sheet?"
-                  action="Unlink"
-                  onConfirm={async () => {
-                    if (
-                      await task(async () => {
-                        await google.run({ action: 'unlinkShopping', key });
-                      })
-                    )
-                      close();
-                  }}
-                >
-                  Keep both lists. Phones can still use the sheet and this display keeps its Drive
-                  archive. Manage access separately in Drive.
-                </Confirm>,
-              )
-            }
-          >
-            Unlink shopping sheet
-          </Button>
-        </>
-      ) : (
-        <>
-          <p>
-            Use one Google Sheet for shopping from separate accounts, even when private sharing is off.
-          </p>
-          <Button kind="quiet" disabled={busy} onClick={() => open(<ShoppingLink />)}>
-            Link shopping sheet
-          </Button>
-        </>
-      )}
-    </>
-  );
-}
 
 export function DriveSettings() {
   const { google, drive, busy, task, open, close } = useApp();
@@ -133,8 +36,7 @@ export function DriveSettings() {
       </Confirm>,
     );
   return (
-    <Modal title="Google Drive" subtitle="Optional · Household sharing">
-      <Button onClick={() => open(<InstallLists />)}>Install Family lists</Button>
+    <Modal title="Google Drive" subtitle="Optional · Grocery sync and archive">
       {google.driveKey ? (
         <div class="google-box">
           <h3 role="status">{drive.linked ? drive.status || 'Starting sync…' : 'Drive sync paused'}</h3>
@@ -185,8 +87,9 @@ export function DriveSettings() {
                   Open Drive folder
                 </Button>
               </div>
-              <SharedShopping />
-              <PersonalSheets />
+              <p>
+                To shop or check chores while this display sleeps, open Settings → Phones → Family lists.
+              </p>
             </>
           )}
           <Button kind="remove" onClick={disconnect} disabled={busy}>
@@ -202,7 +105,7 @@ export function DriveSettings() {
           </p>
           <small>
             The archive uses your Drive storage. For independent shopping, connect Drive and then link a
-            shopping sheet created on a phone. Paired browsers can still use private sharing.
+            shopping sheet under Phones → Family lists. Paired browsers can still use private sharing.
           </small>
           <div class="google-box">
             <Button

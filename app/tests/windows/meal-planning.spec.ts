@@ -1,4 +1,15 @@
-import { test, expect, top, nav, action, button, field, freeze, household } from './fixtures.ts';
+import {
+  test,
+  expect,
+  top,
+  nav,
+  action,
+  button,
+  field,
+  freeze,
+  household,
+  setting,
+} from './fixtures.ts';
 import { dateKey, addDays } from '../../src/domain/dates.ts';
 
 test('dinner has side dishes, serves guests and reserves only the lunches available after a swap', async ({
@@ -104,7 +115,7 @@ test('a new household on the wall defaults to the number of people and can chang
   const p = calendar.page;
   await household(p, 'Juniper', ['Ari', 'Bea', 'Chris']);
   await button(p, 'Settings').click();
-  await top(p).getByText('Display & time').click();
+  await setting(p, 'Name & servings');
   await expect(field(p, 'Household servings')).toHaveValue('3');
   await field(p, 'Household servings').fill('5');
   await action(p, 'Save').click();

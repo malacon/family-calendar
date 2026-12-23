@@ -1,6 +1,17 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { test, expect, household, button, field, action, top, nav } from './fixtures.ts';
+import {
+  test,
+  expect,
+  household,
+  button,
+  field,
+  action,
+  top,
+  nav,
+  setting,
+  section,
+} from './fixtures.ts';
 import { test as phoneTest, offerPairing, openIcon, pair } from './phones.ts';
 import { printedPage, sidewaysPage } from '../printed.ts';
 import { install, chatGPT, codexResponse, signInCheck } from '../reader-client.ts';
@@ -27,9 +38,7 @@ const claudeResponse = [
 
 async function readerSettings(p: Page) {
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Cookbook reader/ })
-    .click();
+  await setting(p, 'Cookbook reader');
   return field(p, 'Online reader');
 }
 
@@ -59,7 +68,6 @@ phoneTest(
     await action(wall, 'Close').click();
     await button(icon, 'Photos').click();
     await icon.getByLabel('Choose cookbook pages').setInputFiles(await printedPage(icon));
-    await expect(icon.getByText(/ChatGPT or Claude/)).toContainText('Windows');
     await icon.getByLabel('Recipe name').fill('Soup from the phone');
     await button(icon, 'Save to Cookbooks').click();
     await expect(icon.getByText('Saved to Cookbooks')).toBeVisible({ timeout: 20000 });
@@ -73,6 +81,113 @@ phoneTest(
     await expect(field(wall, 'Recognized text')).toHaveValue(recipe);
     await action(wall, 'Cancel').click();
     await expect(field(wall, 'Recipe name')).toHaveValue('Soup from the phone');
+  },
+);
+
+phoneTest(
+  'a phone that can add recipes reads a page with the display’s ChatGPT after confirming it, then reviews the amounts',
+  async ({ calendar, folder, phone }) => {
+    const wall = calendar.page;
+    await phone.setViewportSize({ width: 320, height: 670 });
+    await household(wall);
+    install(folder, 'codex');
+    await writeFile(path.join(folder, 'codex-status'), chatGPT);
+    await writeFile(path.join(folder, 'codex-reply'), response);
+    const address = await offerPairing(wall);
+    await pair(wall, phone, address, true);
+    await action(wall, 'Close').click();
+    await button(phone, 'Photos').click();
+    await phone.getByLabel('Choose cookbook pages').setInputFiles(await printedPage(phone));
+    await expect(button(phone, 'Read with local AI')).toBeVisible();
+    await expect(button(phone, 'Read with ChatGPT')).toHaveCount(0);
+    await setting(wall, 'Cookbook reader');
+    await field(wall, 'Online reader').selectOption('openai');
+    await action(wall, 'Save reader').click();
+    await setting(wall, 'Paired devices');
+    await action(wall, 'Permissions for Kitchen phone').click();
+    await expect(top(wall)).toContainText('ChatGPT subscription on this PC');
+    await action(wall, 'Cancel').click();
+    await action(wall, 'Close').click();
+    await action(wall, 'Close').click();
+    const read = button(phone, 'Read with ChatGPT');
+    await read.click();
+    await expect(phone.getByRole('heading', { name: 'Send this page to OpenAI?' })).toBeVisible();
+    expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await button(phone, 'Cancel').click();
+    await expect(read).toBeVisible();
+    expect(await readdir(folder)).not.toContain('codex-request');
+    await read.click();
+    await button(phone, 'Send to OpenAI').click();
+    const draft = phone.getByLabel('Recognized text');
+    await expect(draft).toHaveValue(recipe, { timeout: 20000 });
+    const page = await readFile(path.join(folder, 'codex-page'));
+    expect(page.includes('Private test camera note')).toBe(false);
+    await expect(button(phone, 'Use corrected text')).toBeDisabled();
+    await phone.getByLabel('I checked the amounts and directions against this page').check();
+    await button(phone, 'Use corrected text').click();
+    await expect(phone.getByLabel('Recipe name')).toHaveValue('Summer Soup');
+    await button(phone, 'Save to Cookbooks').click();
+    await expect(phone.getByText('Saved to Cookbooks')).toBeVisible({ timeout: 20000 });
+    expect(await phone.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/openai|Summer Soup/);
+    await nav(wall, 'Meals');
+    await button(wall, 'Cookbooks').click();
+    await expect(top(wall).locator('.recipe-link').filter({ hasText: 'Summer Soup' })).toHaveCount(1);
+  },
+);
+
+phoneTest(
+  'a phone cannot send a page without photo access, a matching reader or a verified subscription',
+  async ({ calendar, folder, phone }) => {
+    const wall = calendar.page;
+    await household(wall);
+    install(folder, 'codex');
+    const signIn = path.join(folder, 'codex-status');
+    await writeFile(signIn, chatGPT);
+    await writeFile(path.join(folder, 'codex-reply'), response);
+    await (await readerSettings(wall)).selectOption('openai');
+    await action(wall, 'Save reader').click();
+    await action(wall, 'Close').click();
+    const address = await offerPairing(wall);
+    await pair(wall, phone, address, true);
+    await button(phone, 'Photos').click();
+    const file = await printedPage(phone);
+    await phone.getByLabel('Choose cookbook pages').setInputFiles(file);
+    // Speak the private protocol directly, as a modified browser could.
+    const ask = (provider: string) =>
+      phone.evaluate(async (provider) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 40;
+        const content = canvas.toDataURL('image/jpeg').split(',')[1];
+        const token = localStorage.getItem('family-calendar.browser');
+        const transfer = crypto.randomUUID();
+        const send = async (body: object) =>
+          (
+            await fetch('/exchange', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ token, transfer, ...body }),
+            })
+          ).json();
+        await send({ action: 'chunk', page: 0, sequence: 0, content });
+        for (;;) {
+          const { status } = await send({ action: 'readPage', provider });
+          if (status !== 'reading') return status as string;
+          await new Promise((resolve) => setTimeout(resolve, 150));
+        }
+      }, provider);
+    expect(await ask('claude')).toBe('readerChanged');
+    expect(await ask('other')).toBe('invalid');
+    await writeFile(signIn, 'Logged in using an API key - sk-private');
+    await button(phone, 'Read with ChatGPT').click();
+    await button(phone, 'Send to OpenAI').click();
+    await expect(phone.getByRole('alert')).toContainText('No page was sent', { timeout: 20000 });
+    await writeFile(signIn, chatGPT);
+    await action(wall, 'Permissions for Kitchen phone').click();
+    await field(wall, 'Allow recipe and album photos').uncheck();
+    await action(wall, 'Save permissions').click();
+    expect(await ask('openai')).toBe('forbidden');
+    await expect(button(phone, 'Photos')).toHaveCount(0);
+    expect(await readdir(folder)).not.toContain('codex-request');
   },
 );
 
@@ -120,9 +235,7 @@ test('Windows rejects an unconfirmed page, the wrong provider and a disabled rea
   expect(await send('openai', false)).toMatch(/confirm this page/);
   expect(await send('claude', true)).toMatch(/confirm this page/);
   expect(await send('other', true)).toMatch(/confirm this page/);
-  await top(p)
-    .getByRole('button', { name: /^Administrator PIN/ })
-    .click();
+  await setting(p, 'Administrator PIN');
   await field(p, 'New PIN').fill('3505');
   await field(p, 'Confirm PIN').fill('3505');
   await action(p, 'Save PIN').click();
@@ -280,7 +393,8 @@ test('online reading starts off for the household and setup explains a missing c
 }) => {
   const p = calendar.page;
   await button(p, 'Settings').click();
-  await expect(top(p).getByText('Cookbook reader')).toHaveCount(0);
+  await expect(section(p, 'Household')).toBeVisible();
+  await expect(section(p, 'Connections')).toHaveCount(0);
   await action(p, 'Close').click();
   await household(p);
   const reader = await readerSettings(p);

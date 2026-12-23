@@ -1,4 +1,4 @@
-import { test, expect, button, top, action, household } from './fixtures.ts';
+import { test, expect, button, top, action, household, setting } from './fixtures.ts';
 import { companion, homeNetwork, startAtHome, visit } from '../home.ts';
 
 test('a display crash also closes the home HTTPS listener', async ({ calendar, folder }) => {
@@ -35,9 +35,7 @@ test('a phone connection never starts without a prior address review on the disp
   await household(wall);
   await homeNetwork(folder);
   await button(wall, 'Settings').click();
-  await top(wall)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(wall, 'Phone companion');
   await action(wall, 'Start sharing').click();
   await expect(top(wall)).toContainText('Set up a home address');
   await action(wall, 'Cancel').click();

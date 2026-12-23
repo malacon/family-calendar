@@ -106,6 +106,95 @@
     max-height: calc(var(--visible-height) - 112px);
   }
 }
+.modal.settings-panel {
+  width: min(1060px, calc(100vw - 36px));
+}
+.settings-panel .modal-header {
+  border-bottom: 1px solid var(--divider);
+}
+.settings-panel .modal-body {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.settings-panel .modal-body > .settings-layout {
+  flex: 0 1 auto;
+}
+.demo-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.5em 1.35em;
+  background: var(--wash);
+}
+.demo-strip .btn {
+  flex: none;
+}
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(190px, 0.38fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 31em;
+  min-height: 0;
+}
+.settings-sections {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.6em;
+  padding: 0.7em;
+  border-right: 1px solid var(--divider);
+}
+.settings-sections button {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.7em 0.75em;
+  margin-bottom: 0.2em;
+  border-radius: 0.8em;
+  color: var(--muted);
+  font-weight: 600;
+  text-align: left;
+}
+.settings-sections button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.settings-sections button i {
+  width: 0.6em;
+  height: 0.6em;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--danger);
+}
+.settings-sections small {
+  display: block;
+  padding-inline: 0.9em;
+  font-size: 0.78em;
+}
+.settings-rows {
+  padding: 0.4em 1.35em;
+}
+.setting {
+  min-height: 3.7em;
+}
+.option-row.setting > .setting-value {
+  flex: 0 1 auto;
+  max-width: 45%;
+  color: var(--muted);
+  text-align: right;
+}
+.setting > .segments {
+  flex: none;
+  align-self: center;
+}
+.setting .needs-attention {
+  color: var(--danger);
+  font-weight: 600;
+}
 .setup-person {
   display: flex;
   gap: 0.65em;

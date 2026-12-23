@@ -1,6 +1,6 @@
 import { test, offerPairing, pair } from './phones.ts';
 import { scan } from '../scan.ts';
-import { expect, button, action, nav, household, top } from './fixtures.ts';
+import { expect, button, action, nav, household, top, setting } from './fixtures.ts';
 import { launchNative } from '../native.ts';
 import { openSheet, shoppingCloud } from '../shop.ts';
 import type { Page } from '@playwright/test';
@@ -9,9 +9,7 @@ import { homeNetwork, installer, reservePort, visit } from '../home.ts';
 async function showInstaller(p: Page) {
   await household(p);
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Google Drive/ })
-    .click();
+  await setting(p, 'Family lists');
   await action(p, 'Install Family lists').click();
   await action(p, 'Show installation code').click();
 }
@@ -162,9 +160,7 @@ test('ending installation leaves the private Companion and its existing pairing 
   await action(p, 'Close').click();
   await expect(phone.getByRole('status')).toHaveText('Synced');
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Google Drive/ })
-    .click();
+  await setting(p, 'Family lists');
   await action(p, 'Install Family lists').click();
   await action(p, 'Show installation code').click();
   const installer = await top(p).getByLabel('Family lists address').innerText();

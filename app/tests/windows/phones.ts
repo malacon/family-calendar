@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test as base } from '../google.ts';
-import { expect, button, top, action, field } from './fixtures.ts';
+import { expect, button, top, action, field, setting } from './fixtures.ts';
 
 export const test = base.extend<{ phone: Page; guest: Page }>({
   channel: async ({ browserName }, use) => {
@@ -26,9 +26,7 @@ export const test = base.extend<{ phone: Page; guest: Page }>({
 
 export async function offerPairing(wall: Page) {
   await button(wall, 'Settings').click();
-  await top(wall)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(wall, 'Phone companion');
   await action(wall, 'Start sharing').click();
   await expect(top(wall).getByRole('img', { name: 'Scan to open the companion' })).toBeVisible();
   const address = await top(wall).getByLabel('Companion address').innerText();

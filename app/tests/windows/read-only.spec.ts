@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseCalendar } from '../../src/domain/model.ts';
-import { test, expect, button, action, field, household, nav, top } from './fixtures.ts';
+import { test, expect, button, action, field, household, nav, top, setting } from './fixtures.ts';
 
 test('Demo shows details without an edit or add action at every calendar entry point', async ({
   calendar,
@@ -74,9 +74,7 @@ test('an upgrade keeps earlier entries for reference without making a local hous
   await action(p, 'Close').click();
   await nav(p, 'Home');
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /Earlier on this PC/ })
-    .click();
+  await setting(p, 'Earlier on this PC');
   await top(p).getByText('Before the upgrade').click();
   await expect(top(p)).toContainText('View only');
   await expect(top(p)).toContainText('Alex');

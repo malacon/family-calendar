@@ -1,7 +1,7 @@
 import { connectedTest, sampleEvent } from '../google.ts';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { test, expect, button, action, field, freeze, nav, top, tap } from './fixtures.ts';
+import { test, expect, button, action, field, freeze, nav, top, tap, choose } from './fixtures.ts';
 import { parseCalendar } from '../../src/domain/model.ts';
 import { dateKey, fmt } from '../../src/domain/dates.ts';
 
@@ -155,10 +155,8 @@ test('month overflow count opens every event and change to 24-hour Monday week s
   await p.keyboard.press('Escape');
   await nav(p, 'Home');
   await button(p, 'Settings').click();
-  await top(p).getByText('Display & time').click();
-  await field(p, 'Week starts on').selectOption('1');
-  await field(p, 'Clock').selectOption('24');
-  await action(p, 'Save').click();
+  await choose(p, 'Week starts on', 'Monday');
+  await choose(p, 'Clock', '24 hour');
   await expect(top(p)).toHaveAccessibleName('Settings');
   await action(p, 'Close').click();
   p = await calendar.restart();

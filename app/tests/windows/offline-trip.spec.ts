@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, button, top, action, field, household, nav } from './fixtures.ts';
+import { expect, button, top, action, field, household, nav, setting } from './fixtures.ts';
 import { test, offerPairing, pair } from './phones.ts';
 
 test.use({ hasTouch: true, viewport: { width: 320, height: 648 } });
@@ -48,9 +48,7 @@ test('a long offline trip survives a reload and lost first reply, leaving a keyb
   await nav(wall, 'Home');
   await expect(wall.getByText('Grocery activity')).toHaveCount(0);
   await button(wall, 'Settings').click();
-  await top(wall)
-    .getByRole('button', { name: /^Grocery activity/ })
-    .click();
+  await setting(wall, 'Grocery activity');
   const log = top(wall).getByRole('listitem');
   await expect(log).toHaveCount(50);
   await expect(log.first()).toContainText('Checked off Purchase 53');

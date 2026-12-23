@@ -1,5 +1,5 @@
 import { browseAtHome, companion, startAtHome } from '../home.ts';
-import { expect, button, top, action, field, household, nav } from './fixtures.ts';
+import { expect, button, top, action, field, household, nav, setting } from './fixtures.ts';
 import { test, offerPairing, openIcon, pair } from './phones.ts';
 
 test.use({ hasTouch: true, viewport: { width: 360, height: 740 } });
@@ -160,9 +160,7 @@ test.describe('adding the private address to the Home Screen', () => {
     await expect(action(wall, 'Start sharing')).toBeEnabled();
     const restarted = await calendar.restart();
     await button(restarted, 'Settings').click();
-    await top(restarted)
-      .getByRole('button', { name: /^Phone companion/ })
-      .click();
+    await setting(restarted, 'Phone companion');
     await action(restarted, 'Start sharing').click();
     await expect(top(restarted).getByLabel('Companion address')).toHaveText(companion);
     await icon.context().addCookies(cookies);
@@ -441,9 +439,7 @@ test('items added on a paired phone and on the wall reach each other and survive
   await nav(fresh, 'Home');
   await expect(fresh.getByText('Grocery activity')).toHaveCount(0);
   await button(fresh, 'Settings').click();
-  await top(fresh)
-    .getByRole('button', { name: /^Grocery activity/ })
-    .click();
+  await setting(fresh, 'Grocery activity');
   const entries = top(fresh).getByRole('listitem');
   await expect(entries).toHaveCount(3);
   await expect(entries.nth(0)).toContainText('Kitchen phone');

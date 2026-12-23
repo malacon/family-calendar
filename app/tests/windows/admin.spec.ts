@@ -1,4 +1,15 @@
-import { test, expect, household, button, field, action, top, nav } from './fixtures.ts';
+import {
+  test,
+  expect,
+  household,
+  button,
+  field,
+  action,
+  top,
+  nav,
+  setting,
+  section,
+} from './fixtures.ts';
 
 test('an optional administrator PIN protects pairing and member management but leaves groceries accessible', async ({
   calendar,
@@ -6,9 +17,7 @@ test('an optional administrator PIN protects pairing and member management but l
   let p = calendar.page;
   await household(p);
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Administrator PIN/ })
-    .click();
+  await setting(p, 'Administrator PIN');
   await field(p, 'New PIN').fill('391084');
   await field(p, 'Confirm PIN').fill('391084');
   await action(p, 'Save PIN').click();
@@ -30,16 +39,14 @@ test('an optional administrator PIN protects pairing and member management but l
   await field(p, 'Administrator PIN').fill('123456');
   await action(p, 'Unlock').click();
   await expect(top(p).getByRole('alert')).toContainText('Check the PIN');
-  await expect(top(p).getByText('Phone companion')).toHaveCount(0);
+  await expect(section(p, 'Phones')).toHaveCount(0);
   await field(p, 'Administrator PIN').fill('391084');
   await action(p, 'Unlock').click();
-  await expect(top(p).getByText('Phone companion')).toBeVisible();
-  await top(p)
-    .getByRole('button', { name: /^Administrator PIN/ })
-    .click();
+  await expect(section(p, 'Phones')).toBeVisible();
+  await setting(p, 'Administrator PIN');
   await field(p, 'Current PIN').fill('391084');
   await action(p, 'Remove PIN').click();
   await expect(p.locator('dialog')).toHaveCount(0);
   await button(p, 'Settings').click();
-  await expect(top(p).getByText('Phone companion')).toBeVisible();
+  await expect(section(p, 'Phones')).toBeVisible();
 });

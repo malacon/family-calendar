@@ -345,7 +345,7 @@ function ShoppingCopy({ list }: { list: SharedList }) {
             your notes. Skip any web search.
           </p>
           <small>
-            For a list that updates as you shop, pair your phone in Settings → Phone companion.
+            For a list that updates as you shop, pair your phone in Settings → Phones → Phone companion.
           </small>
         </div>
       </div>

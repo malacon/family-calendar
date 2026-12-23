@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import path from 'node:path';
-import { expect, top, action, button, household, field } from './fixtures.ts';
+import { expect, top, action, button, household, field, setting } from './fixtures.ts';
 
 import { addDays, dateKey } from '../../src/domain/dates.ts';
 import {
@@ -26,9 +26,7 @@ test('Home leaves Google account controls in Settings and keeps Add event handy'
   await household(p);
   await expect(p.getByRole('button', { name: /Google calendar/i })).toHaveCount(0);
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /Google calendars/ })
-    .click();
+  await setting(p, 'Google calendars');
   await action(p, 'Choose client file').click();
   await action(p, 'Connect a Google account').click();
   await showCalendar(p, 'Alex’s calendar');
@@ -62,9 +60,7 @@ test('Google setup accepts a desktop client only, keeps it out of household save
   await writeFile(file, '{}');
   p = await calendar.restart();
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /Google calendars/ })
-    .click();
+  await setting(p, 'Google calendars');
   await expect(action(p, 'Connect a Google account')).toBeVisible();
   await expect(p.locator('body')).not.toContainText(client.installed.client_secret);
   await expect(p.locator('body')).not.toContainText(client.installed.client_id);

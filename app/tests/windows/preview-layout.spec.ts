@@ -1,6 +1,6 @@
 import { test, offerPairing, pair } from './phones.ts';
 import { printedPage } from '../printed.ts';
-import { button, expect, action, field, top, household, nav } from './fixtures.ts';
+import { button, expect, action, field, household, nav, setting } from './fixtures.ts';
 import { checkScreen } from './accessibility.ts';
 import { shoppingCloud, openSheet } from '../shop.ts';
 import { simulated, voiceSettings, say } from '../voice/actions.ts';
@@ -94,9 +94,7 @@ test('installation, voice and meal choices fit the smallest display', async ({ c
   await nav(p, 'Home');
   await household(p);
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Google Drive/ })
-    .click();
+  await setting(p, 'Family lists');
   await action(p, 'Install Family lists').click();
   await action(p, 'Show installation code').click();
   await expect(p.getByRole('img', { name: 'Install Family lists on your phone' })).toBeVisible();

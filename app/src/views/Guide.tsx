@@ -14,7 +14,7 @@ const topics: Topic[] = [
     tips: [
       'Try the sample plans in Demo. To start fresh, tap Demo on Home, then Use my household. Enter a household name and at least one person, or restore a backup.',
       'Home shows today’s events, your next planned meal and pinned chores. Tap a weekday to see its agenda. Tap the meal to see the plan.',
-      'To type on a phone, use Settings → Phone companion. Connect both devices to your home network. Start sharing, review the secure address, scan the code and compare the six digits before you approve.',
+      'To type on a phone, use Settings → Phones → Phone companion. Connect both devices to your home network. Start sharing, review the secure address, scan the code and compare the six digits before you approve.',
       'In Chrome on iPhone, wait for Synced, then tap Share → Add to Home Screen → Add. Open the new icon on home Wi-Fi. Keep the same pairing on Windows.',
     ],
   },
@@ -35,11 +35,11 @@ const topics: Topic[] = [
     title: 'Google',
     heading: 'Connect Google calendars',
     tips: [
-      'Open your household on Home. Tap Settings, then Google calendars. Set up the Google client once on this PC. Each person signs in through their browser.',
+      'Open your household on Home. Tap Settings, then Connections → Google calendars. Set up the Google client once on this PC. Each person signs in through their browser.',
       'Tap Add by a calendar. Choose one or more people or Everyone, then decide whether anyone at this display can edit it. Tap Manage to change those choices or stop showing it.',
       'Names in a title take priority over calendar defaults. Show for lets you choose people for one appointment or an entire series on this display. Automatic follows the series, then the title and calendar. These choices send no invitations.',
       'Tap + Event to create an appointment. Choose a calendar, then Save to Google. Check Google calendars to refresh or reconnect. If offline, you can still read the last complete copy. An unsaved draft stays in the open form.',
-      'Google checks for updates every ten minutes. The schedule covers the last twelve months and the next eighteen. Earlier appointments saved only on this PC are available in Settings under Earlier on this PC.',
+      'Google checks for updates every ten minutes. The schedule covers the last twelve months and the next eighteen. Earlier appointments saved only on this PC are available under Settings → Backup & demo → Earlier on this PC.',
     ],
   },
   {
@@ -62,7 +62,7 @@ const topics: Topic[] = [
       'Tap Item to add a quantity and section. For a longer list, tap Item, then Add several. Type or paste one item per line.',
       'Tap an item to check it off. Use its pencil to change the details. Clear checked removes completed entries after you confirm.',
       'Tap the family note to edit it or rename the list. Recipes always send ingredients to the same grocery list, even after you rename it.',
-      'The phone icon beside unchecked groceries gives you a QR copy. For live shopping, pair a browser in Settings → Phone companion. Wait for Synced and Available offline before heading out.',
+      'The phone icon beside unchecked groceries gives you a QR copy. For live shopping, pair a browser in Settings → Phones → Phone companion. Wait for Synced and Available offline before heading out.',
     ],
   },
   {
@@ -73,7 +73,7 @@ const topics: Topic[] = [
     tips: [
       'Tap the heading to switch between breakfast, lunch and dinner. Select a day to plan a quick meal or choose a recipe. Use Change meal to move or swap meals.',
       'In Cookbooks, add pages, read printed text and check quantities against the original. Save ingredients one per line. Use food types, notes and stars to find favorites.',
-      'For online reading in your household, choose Settings → Cookbook reader. Set up your own ChatGPT or Claude subscription, confirm each page and review the draft before saving.',
+      'For online reading in your household, choose Settings → Connections → Cookbook reader and sign in to ChatGPT or Claude on this PC. Paired phones that can add recipe photos can use it too. Confirm each page and review the draft before saving.',
       'Add sides and extra portions to any meal. Plan those extras as Leftovers on a later day. Weekly groceries counts a dish when you cook it.',
       'Choose a shopping window in Weekly groceries. Check the sources and pantry staples before you tap Add selected.',
     ],
@@ -84,7 +84,7 @@ const topics: Topic[] = [
     page: 'Photos',
     heading: 'Choose your slideshow',
     tips: [
-      'In Settings, tap Photo album to add JPEG, PNG or WebP images. Tap a photo to change its caption or remove it from the album.',
+      'In Settings → Display, tap Photo album to add JPEG, PNG or WebP images. Tap a photo to change its caption or remove it from the album.',
       'For Google Photos, choose pictures in the browser. Choose again to add more or replace the Google selection. The slideshow uses protected copies. Removing a picture here leaves the Google original alone.',
       'The first personal photo turns off the sample landscapes. Pictures fit the screen by default. To fill the frame, turn on cropping in Photo album.',
       'By default, the slideshow starts after two idle minutes. Tap once to return. Open editors pause the timer. In manual Photos, swipe to change pictures or tap the picture to leave.',
@@ -96,7 +96,7 @@ const topics: Topic[] = [
     heading: 'Use the landscape screen',
     tips: [
       'The display opens full screen by default. Tap the full-screen icon on Home or press F11. Expand on Calendar hides the bottom menu. Tap Show menu or press Esc to bring it back.',
-      'Settings → Wall display controls full-screen launch across Demo and your household. It also lets you choose a starting view and awake hours. The app can keep a plugged-in screen awake while it is in front and full screen.',
+      'Settings → Display has an Opening view for the first screen and full-screen launch, plus Awake hours. Full-screen launch covers Demo and your household. The app can keep a plugged-in screen awake while it is in front and full screen.',
       'Windows still controls sign-in and sleep. The app cannot wake a sleeping computer. Press F1 from a dashboard view to return to this guide.',
     ],
   },
@@ -105,7 +105,7 @@ const topics: Topic[] = [
     title: 'Backups',
     heading: 'Keep a second copy',
     tips: [
-      'To copy household data to another computer, open Settings, then Backup & recovery, then Save backup.',
+      'To copy household data to another computer, open Settings → Backup & demo → Backup & recovery, then Save backup.',
       'The backup includes chores, lists, meals, recipes, pictures added from files and earlier local events. It has no password. Keep it private.',
       'Restoring a backup replaces those household items. Your Google calendars and Google Photos selection stay separate. Connect them again on a new PC.',
     ],

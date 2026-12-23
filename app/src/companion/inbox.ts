@@ -1,6 +1,7 @@
 import { interpretPage } from '../recipe-help.ts';
 import { maxPhotos, maxRecipePages, recipePages } from '../domain/model.ts';
 import type { ActiveApp } from '../context.ts';
+import type { OnlineReader } from '../host.ts';
 import { preparePicture, prepareCookbookPage, saveJpeg, jpegFromText } from '../pictures.ts';
 import {
   chunkSize,
@@ -66,7 +67,8 @@ export class PhotoInbox {
 
   // A reading is temporary, private to this paired device, and never writes a
   // recipe. Polling through the normal channel keeps slow PCs responsive.
-  read(key: string, id: string, cancel: boolean): PhoneResponse {
+  // A repeated request returns the same reading and never sends a page twice.
+  read(key: string, id: string, cancel: boolean, provider?: OnlineReader): PhoneResponse {
     const transfer = this.transfers.get(key);
     if (!transfer || id !== transfer.id || transfer.expires <= Date.now()) return { status: 'invalid' };
     if (cancel) {
@@ -84,19 +86,26 @@ export class PhotoInbox {
       const image = jpegFromText(transfer.pages[0].join(''));
       transfer.pages = [];
       if (image.size > 4 * 1024 * 1024) throw Error('Page too large.');
-      const clean = await preparePicture(new File([image], 'page.jpg', { type: 'image/jpeg' }));
-      return interpretPage(clean, reader.controller.signal);
+      // An online reading prepares its own copy just before sending it.
+      const page = provider
+        ? image
+        : await preparePicture(new File([image], 'page.jpg', { type: 'image/jpeg' }));
+      return interpretPage(page, reader.controller.signal, provider);
     };
     void decode()
       .then((text) => {
         reader.reply = { status: 'transcription', text };
       })
       .catch((error) => {
+        const reason = error instanceof Error ? error.message : '';
         reader.reply = {
-          status:
-            error instanceof Error && error.message.includes('Recipes pack')
-              ? 'readerUnavailable'
-              : 'readingFailed',
+          status: reason.includes('Recipes pack')
+            ? 'readerUnavailable'
+            : reason.includes('No page was sent')
+              ? 'readerSignIn'
+              : reason.includes('confirm this page again')
+                ? 'readerChanged'
+                : 'readingFailed',
         };
       });
     return reader.reply;

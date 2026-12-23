@@ -1,7 +1,7 @@
 import { checkScreen } from './accessibility.ts';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { test, expect, top, button, action, household } from './fixtures.ts';
+import { test, expect, top, button, action, household, setting } from './fixtures.ts';
 
 test('sharing asks before publishing a home address and cancel keeps setup local', async ({
   calendar,
@@ -11,9 +11,7 @@ test('sharing asks before publishing a home address and cancel keeps setup local
   await household(p);
   await writeFile(path.join(folder, 'home-network.json'), JSON.stringify({ profile: 'private' }));
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(p, 'Phone companion');
   await expect(action(p, 'Home address')).toHaveCount(0);
   await action(p, 'Start sharing').click();
   await expect(top(p)).toContainText('Set up a home address');
@@ -42,9 +40,7 @@ test('a public network stays closed and the owner can retry after returning to p
   await writeFile(network, JSON.stringify({ profile: 'public' }));
   await household(p);
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(p, 'Phone companion');
   await action(p, 'Start sharing').click();
   await expect(top(p)).toContainText('Private network');
   await expect(action(p, 'Open network settings')).toBeVisible();
@@ -106,9 +102,7 @@ test('scan the home HTTPS address, pair a browser and reconnect after a display 
   await expect(visit(folder, companion)).rejects.toThrow();
   p = await calendar.restart();
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(p, 'Phone companion');
   await action(p, 'Start sharing').click();
   await expect(top(p).getByLabel('Companion address')).toHaveText(companion);
   expect(await send('open')).toMatchObject({
@@ -129,9 +123,7 @@ test('a router blocking the new DNS name leaves no QR or open port and retry kee
   await household(p);
   await homeNetwork(folder, { dns: 'blocked' });
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(p, 'Phone companion');
   await action(p, 'Start sharing').click();
   await top(p)
     .getByRole('checkbox', { name: /I agree/ })
@@ -201,9 +193,7 @@ test('a failed certificate request can resume on the saved address without publi
   await household(p);
   await homeNetwork(folder, { certificate: 'unavailable' });
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(p, 'Phone companion');
   await action(p, 'Start sharing').click();
   await top(p)
     .getByRole('checkbox', { name: /I agree/ })
@@ -299,9 +289,7 @@ test('review only the selected home network and read every agreement on a small 
   await p.setViewportSize({ width: 960, height: 540 });
   await homeNetwork(folder, { adapters: 'two' });
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(p, 'Phone companion');
   await action(p, 'Start sharing').click();
   const chooser = top(p).getByLabel('Home network');
   const terms = top(p).getByRole('checkbox', { name: /I agree/ });
@@ -378,9 +366,7 @@ test('stop setup while waiting for a certificate keeps the reservation and never
   await household(p);
   await homeNetwork(folder, { certificate: 'waiting' });
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(p, 'Phone companion');
   await action(p, 'Start sharing').click();
   await top(p)
     .getByRole('checkbox', { name: /I agree/ })

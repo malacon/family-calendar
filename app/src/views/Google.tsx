@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { host } from '../host.ts';
-import { useApp } from '../context.ts';
+import { useApp, type ActiveApp } from '../context.ts';
 import { Admin } from './Admin.tsx';
 import type { Account, Source } from '../domain/google-calendar.ts';
 import { Button, Check, Confirm, FormActions, Modal } from '../ui.tsx';
@@ -133,10 +133,12 @@ export function GoogleSetup() {
   );
 }
 
+export const needsSync = (google: ActiveApp['google']) =>
+  !!google.problem || google.accounts.some((a) => a.issue) || google.sources.some((c) => c.issue);
+
 export function CalendarStatus() {
   const { google, workspace, open, page } = useApp();
-  const stale =
-    google.problem || google.accounts.some((a) => a.issue) || google.sources.some((c) => c.issue);
+  const stale = needsSync(google);
   if (workspace !== 'family' || (page === 'Home' && !stale)) return null;
   const text = stale
     ? 'Check sync'

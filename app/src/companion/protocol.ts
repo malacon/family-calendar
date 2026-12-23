@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import type { OnlineReader } from '../host.ts';
 import { validClient, validPickerKey } from '../list-project.ts';
 import { colors, groceryChange, listSchema, phoneWriter, recipeMetadata } from '../domain/model.ts';
 import { isDay } from '../domain/dates.ts';
@@ -48,7 +49,13 @@ const setupFields = {
   }),
 };
 export const phoneRequest = v.variant('action', [
-  v.strictObject({ action: v.literal('readPage'), token, transfer: token }),
+  // Naming a provider records the cook's confirmation for this one page.
+  v.strictObject({
+    action: v.literal('readPage'),
+    token,
+    transfer: token,
+    provider: v.optional(v.picklist(['openai', 'claude'])),
+  }),
   v.strictObject({ action: v.literal('cancelReading'), token, transfer: token }),
   v.strictObject({
     action: v.literal('chunk'),
@@ -168,6 +175,8 @@ const offlineView = v.strictObject({
   groceries: listSchema,
 });
 export type SharedView = v.InferOutput<typeof offlineView> & {
+  // The display's online reader. Known only while connected.
+  reader?: OnlineReader;
   setupAccess?: SetupProgress;
   agenda?: { title: string; when: string }[];
 };
@@ -213,7 +222,7 @@ export type GoogleOptions =
       skipped: number;
     };
 export type PhoneResponse =
-  | { status: 'reading' | 'readerUnavailable' | 'readingFailed' }
+  | { status: 'reading' | 'readerUnavailable' | 'readingFailed' | 'readerSignIn' | 'readerChanged' }
   | { status: 'transcription'; text: string }
   | GoogleOptions
   | { status: 'googleReserved'; ticket: string; needsClient: boolean }

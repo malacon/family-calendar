@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { copyFile, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import path from 'node:path';
-import { test, expect, button, action, top, field, nav, freeze } from './fixtures.ts';
+import { test, expect, button, action, top, field, nav, freeze, setting } from './fixtures.ts';
 import { launchNative } from '../native.ts';
 
 test('a new display opens full screen, and a deliberate windowed choice survives restart', async ({
@@ -16,7 +16,7 @@ test('a new display opens full screen, and a deliberate windowed choice survives
   await p.keyboard.press('Escape');
   await expect(button(p, 'Full screen')).toBeVisible();
   await button(p, 'Settings').click();
-  await top(p).getByText('Wall display').click();
+  await setting(p, 'Opening view');
   const pref = field(p, 'Open in full screen');
   await expect(pref).toBeChecked();
   await pref.uncheck();
@@ -66,12 +66,14 @@ test('the Windows window remembers expanded weekly launch and full screen, Esc r
 }) => {
   let p = calendar.page;
   await button(p, 'Settings').click();
-  await top(p).getByText('Wall display').click();
+  await setting(p, 'Opening view');
   await field(p, 'Open the app to').selectOption('Week');
   await field(p, 'Hide the menu on opening').check();
   await field(p, 'Open in full screen').check();
-  await expect(field(p, 'Keep the screen awake while plugged in')).not.toBeChecked();
   await action(p, 'Save').click();
+  await setting(p, 'Awake hours');
+  await expect(field(p, 'Keep the screen awake while plugged in')).not.toBeChecked();
+  await action(p, 'Cancel').click();
   await expect(top(p)).toHaveAccessibleName('Settings');
   p = await calendar.restart();
   await expect(button(p, 'Show menu')).toBeVisible();
@@ -137,10 +139,10 @@ test('display hours span midnight and release the request on battery, background
   const off = { requested: false, held: false };
   const on = { requested: true, held: true };
   await button(p, 'Settings').click();
-  await top(p).getByText('Display & time').click();
+  await setting(p, 'Slideshow timing');
   await field(p, 'Start photos after inactivity').selectOption('0');
   await action(p, 'Save').click();
-  await top(p).getByText('Wall display').click();
+  await setting(p, 'Awake hours');
   await field(p, 'Keep the screen awake while plugged in').check();
   await field(p, 'Limit to certain hours').check();
   await field(p, 'From').fill('22:00');

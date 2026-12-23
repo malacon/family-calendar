@@ -1,6 +1,6 @@
 import { companion, homeNetwork, reservePort, startAtHome, visit } from '../home.ts';
 import { scan } from '../scan.ts';
-import { test, expect, top, button, action, household, nav, field } from './fixtures.ts';
+import { test, expect, top, button, action, household, nav, field, setting } from './fixtures.ts';
 
 test('private sharing leaves an occupied port alone and checks the destination and browser origin', async ({
   calendar,
@@ -10,9 +10,7 @@ test('private sharing leaves an occupied port alone and checks the destination a
   await household(wall);
   await homeNetwork(folder);
   await button(wall, 'Settings').click();
-  await top(wall)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(wall, 'Phone companion');
   const release = await reservePort(8748);
   try {
     await action(wall, 'Start sharing').click();
@@ -99,9 +97,7 @@ test('the display notices an interrupted private route even when Settings is clo
   await homeNetwork(folder, { profile: 'public' });
   await expect(active).toHaveCount(0, { timeout: 12000 });
   await button(wall, 'Settings').click();
-  await top(wall)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(wall, 'Phone companion');
   await expect(top(wall)).toContainText('Check your home network');
   await expect(action(wall, 'Start sharing')).toBeEnabled();
   await homeNetwork(folder);

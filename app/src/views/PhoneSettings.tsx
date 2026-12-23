@@ -5,7 +5,9 @@ import { deviceKeys, type Device } from '../companion/access.ts';
 import { useApp } from '../context.ts';
 import { writerId } from '../domain/model.ts';
 import { host } from '../host.ts';
+import { readers } from '../readers.ts';
 import { Button, Check, Choice, Confirm, FormActions, Modal } from '../ui.tsx';
+import { useReader } from './ReaderSettings.tsx';
 
 function Address({ url }: { url: string }) {
   return (
@@ -124,11 +126,18 @@ function Permissions({
   allowPhotos: (value: boolean) => void;
   allowEvents: (value: boolean) => void;
 }) {
+  const [reader] = useReader();
   return (
     <>
       <Check checked={photos} onChange={allowPhotos}>
         Allow recipe and album photos
       </Check>
+      {photos && reader !== 'off' && (
+        <small>
+          Includes reading recipe pages with the {readers[reader].name} subscription on this PC. The
+          person using the device confirms each page before it goes to {readers[reader].company}.
+        </small>
+      )}
       <Check checked={events} onChange={allowEvents}>
         Show today’s event titles and times
       </Check>
@@ -195,6 +204,69 @@ function SetupPermission({ device }: { device: Device }) {
         </>
       )}
     </Confirm>
+  );
+}
+
+function DeviceList() {
+  const { data, phones, open } = useApp();
+  return (
+    <>
+      {phones.devices.map((device) => (
+        <div class="paired-device" key={device.key}>
+          <span>
+            {device.name}
+            <small>
+              {data.members.find((m) => m.id === device.member)?.name ?? 'Member removed'}
+              {!!device.icons?.length && ' · Home Screen linked'}
+              {device.photos && ' · Can send photos'}
+              {device.events && ' · Sees today’s events'}
+            </small>
+          </span>
+          <Button
+            kind="quiet"
+            label={'Permissions for ' + device.name}
+            onClick={() => open(<EditPermissions device={device} />)}
+          >
+            Permissions
+          </Button>
+          {phones.address &&
+            data.members.some((m) => m.id === device.member) &&
+            (phones.setup.editor === device.key ? (
+              <Button kind="quiet" onClick={() => phones.setup.end(device.key)}>
+                End setup
+              </Button>
+            ) : (
+              <Button
+                kind="quiet"
+                label={'Allow setup on ' + device.name}
+                onClick={() => open(<SetupPermission device={device} />)}
+              >
+                Allow setup
+              </Button>
+            ))}
+          <Button
+            kind="remove"
+            label={'Revoke ' + device.name}
+            onClick={() => phones.revoke(device.key)}
+          >
+            Revoke
+          </Button>
+        </div>
+      ))}
+      <small>
+        Revoking blocks the browser and its linked icons immediately. Each clears its offline copy and
+        unsent edits when it reconnects.
+      </small>
+    </>
+  );
+}
+
+export function PairedDevices() {
+  const { data, phones } = useApp();
+  return (
+    <Modal title="Paired devices" subtitle={'Private access to ' + data.household} wide>
+      {phones.devices.length ? <DeviceList /> : <p>No devices are paired with this display.</p>}
+    </Modal>
   );
 }
 
@@ -330,52 +402,7 @@ export function PhoneSettings() {
       {!setup && devices.length > 0 && (
         <div>
           <h3>Remembered devices</h3>
-          {devices.map((device) => (
-            <div class="paired-device" key={device.key}>
-              <span>
-                {device.name}
-                <small>
-                  {data.members.find((m) => m.id === device.member)?.name ?? 'Member removed'}
-                  {!!device.icons?.length && ' · Home Screen linked'}
-                  {device.photos && ' · Can send photos'}
-                  {device.events && ' · Sees today’s events'}
-                </small>
-              </span>
-              <Button
-                kind="quiet"
-                label={'Permissions for ' + device.name}
-                onClick={() => open(<EditPermissions device={device} />)}
-              >
-                Permissions
-              </Button>
-              {address &&
-                data.members.some((m) => m.id === device.member) &&
-                (phones.setup.editor === device.key ? (
-                  <Button kind="quiet" onClick={() => phones.setup.end(device.key)}>
-                    End setup
-                  </Button>
-                ) : (
-                  <Button
-                    kind="quiet"
-                    label={'Allow setup on ' + device.name}
-                    onClick={() => open(<SetupPermission device={device} />)}
-                  >
-                    Allow setup
-                  </Button>
-                ))}
-              <Button
-                kind="remove"
-                label={'Revoke ' + device.name}
-                onClick={() => phones.revoke(device.key)}
-              >
-                Revoke
-              </Button>
-            </div>
-          ))}
-          <small>
-            Revoking blocks the browser and its linked icons immediately. Each clears its offline copy
-            and unsent edits when it reconnects.
-          </small>
+          <DeviceList />
         </div>
       )}
     </Modal>

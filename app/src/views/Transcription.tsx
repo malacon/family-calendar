@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { interpretPage } from '../recipe-help.ts';
 import type { OnlineReader } from '../host.ts';
-import { readers } from './ReaderSettings.tsx';
+import { readers } from '../readers.ts';
 import { useAmountReview } from './AmountReview.tsx';
 import { useApp } from '../context.ts';
 import { Button, Confirm, Field, FormActions, Modal } from '../ui.tsx';
@@ -95,10 +95,10 @@ export function Transcription({
         </button>
         <p>
           {online.client} will send a copy of page {pageNumber}, including any handwriting, to{' '}
-          {online.company} for a draft. Only send it with your own {online.name} subscription.
+          {online.company} for a draft. It uses the {online.name} subscription signed in on this PC.
         </p>
         <small>
-          Your plan’s usage limits and privacy settings apply. Canceling after sending can’t recall the
+          That plan’s usage limits and privacy settings apply. Canceling after sending can’t recall the
           page.
         </small>
       </Confirm>

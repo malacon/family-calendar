@@ -1,5 +1,16 @@
 # Windows verification
 
+## Windows 0.5.2-preview.1
+
+Windows file details show **0.5.2.0**. On December 23, 2026, TypeScript, all 72 unit tests and all 256 Windows and browser cases passed on the Fujitsu. The Windows cases ran in three groups with up to two at once. Every case that needs a loopback port stayed in one group.
+
+- [Settings](tests/windows/settings.spec.ts) checks that each section shows its current choices and fits 1366 × 768 without scrolling. Every row stays reachable at 800 × 450. A Google account that stops syncing marks its section. The other Windows tests now open each dialog through its section.
+- [Phone reading](tests/windows/online-reader.spec.ts) confirms a page on a paired phone, sends it once through the display’s client and returns a draft. The button stays hidden without photo permission. The display refuses the page if it has switched readers or can’t verify the sign-in. These tests use stand-in clients.
+- An earlier run exposed two problems. **Sync now** was missing from **Family lists**, so a shopping or personal sheet problem could only be retried from **Google Drive**. It’s now in both places. The [test network](tests/home.ts) also failed a case when a phone polled while sharing was stopped. It now refuses the connection the way a real network does.
+- Packaging verified 45 embedded files, 16 entries in the Windows ZIP and 10 in the Family lists ZIP. The per-user installation matched all 16 release files and both shortcuts.
+
+Reading a page with a live subscription from a physical phone still needs a check by the subscription holder. Follow [Read a page with ChatGPT or Claude](OFFLINE.md#read-a-page-with-chatgpt-or-claude) with a nonprivate page.
+
 ## Windows 0.5.1-preview.1
 
 Windows file details show **0.5.1.0**. The Windows build checks the executable’s file and product versions against the manifest and package before publishing. The [gallery script](tests/screenshots.ts) checks that **Settings** shows the product version.

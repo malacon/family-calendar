@@ -47,7 +47,7 @@ export async function writeGuide() {
       ${await example(
         'phone-linked',
         'Kitchen phone listed once with Home Screen linked and Can send photos.',
-        'Look under Settings → Phone companion → Remembered devices. The link remains visible when sharing is off.',
+        'Look under Settings → Phones → Paired devices. The link remains visible when sharing is off.',
       )}</details>`,
     ],
     [
@@ -106,7 +106,7 @@ export async function writeGuide() {
     <h2>On the Windows display</h2>
     <p>Extract the ZIP and open <strong>Family Calendar.exe</strong> on an x64 PC with .NET Framework 4.8 and Microsoft Edge WebView2.</p>
     <p><strong>First time?</strong> Choose <strong>Demo → Use my household</strong>. Enter names here or choose <strong>Set up on a phone</strong> before typing.</p>
-    <p><strong>Already set up?</strong> Open <strong>Settings → Phone companion</strong>.</p>
+    <p><strong>Already set up?</strong> Open <strong>Settings → Phones → Phone companion</strong>.</p>
   </div>
   <figure><img src="${connect}" alt="The Phone companion dialog on Windows offers Start sharing and How to connect.">
   <figcaption>Connect both devices to your home network. Choose <strong>Start sharing</strong> to review setup.</figcaption></figure>

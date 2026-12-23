@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { imageTypes, preparePicture, prepareCookbookPage } from '../pictures.ts';
 import { useAmountReview } from '../views/AmountReview.tsx';
+import type { OnlineReader } from '../host.ts';
+import { readers } from '../readers.ts';
 import { readPrintedPage, recipeText } from '../reader.ts';
 import { applyPage, distinctLabels } from '../domain/cookbooks.ts';
 import { upload, readOnDisplay, UnconfirmedSave } from './client.ts';
@@ -56,10 +58,12 @@ function TakePhoto({
 export function Camera({
   token,
   offline,
+  reader,
   lock,
 }: {
   token: string;
   offline: boolean;
+  reader?: OnlineReader;
   lock: (inProgress: boolean) => void;
 }) {
   const [pages, setPages] = useState<Page[]>([]);
@@ -71,6 +75,7 @@ export function Camera({
   const [types, setTypes] = useState('');
   const [ocr, setOCR] = useState<string>();
   const [assisted, assist] = useState(false);
+  const [asking, ask] = useState<OnlineReader>();
   const amounts = useAmountReview(ocr ?? '', assisted && ocr !== undefined);
   const [zoom, enlarge] = useState(false);
   useEffect(() => {
@@ -88,7 +93,13 @@ export function Camera({
   const busy = !!progress;
   const readOnly = busy || unconfirmed;
   const current = pages[index];
-  useEffect(() => setReadError(''), [current, ocr]);
+  useEffect(() => {
+    setReadError('');
+    ask(undefined);
+  }, [current, ocr]);
+  // Ask again if the display switches readers while the question is open.
+  const online = reader && readers[reader];
+  const confirming = online && asking === reader ? online : undefined;
   const release = (page: Page) => {
     for (const url of [page.url, page.original]) {
       URL.revokeObjectURL(url);
@@ -156,8 +167,9 @@ export function Camera({
       lock(false);
     }
   };
-  const read = async (localAI = false) => {
+  const read = async (localAI = false, provider?: OnlineReader) => {
     assist(localAI);
+    ask(undefined);
     setReadError('');
     setError('');
     setProgress('Reading this page on your device…');
@@ -168,7 +180,7 @@ export function Camera({
     try {
       const text = await Promise.race([
         localAI
-          ? readOnDisplay(current.jpeg, token, controller.signal, setProgress)
+          ? readOnDisplay(current.jpeg, token, controller.signal, setProgress, provider)
           : readPrintedPage(current.jpeg, controller.signal),
         new Promise<never>((_, reject) =>
           controller.signal.addEventListener('abort', () => reject(Error('Canceled')), { once: true }),
@@ -352,6 +364,28 @@ export function Camera({
                 </button>
                 <p role="status">{progress}</p>
               </>
+            ) : confirming ? (
+              <section class="note" aria-label={'Send this page to ' + confirming.company + '?'}>
+                <h2>Send this page to {confirming.company}?</h2>
+                <p>
+                  The display sends a copy of page {index + 1}, including any handwriting, to{' '}
+                  {confirming.company}. It uses the {confirming.name} subscription signed in there.
+                </p>
+                <button
+                  type="button"
+                  disabled={readOnly || offline}
+                  onClick={() => void read(true, asking)}
+                >
+                  Send to {confirming.company}
+                </button>
+                <button type="button" class="minimal" onClick={() => ask(undefined)}>
+                  Cancel
+                </button>
+                <small>
+                  Check the whole photo for private details first. Canceling after sending can’t recall
+                  the page.
+                </small>
+              </section>
             ) : (
               <>
                 <div class="page-readers">
@@ -361,11 +395,18 @@ export function Camera({
                   <button type="button" disabled={readOnly || offline} onClick={() => void read(true)}>
                     Read with local AI
                   </button>
+                  {online && (
+                    <button type="button" disabled={readOnly || offline} onClick={() => ask(reader)}>
+                      Read with {online.name}
+                    </button>
+                  )}
                 </div>
                 {readError && <p role="alert">{readError}</p>}
                 <p class="reader-hint">
-                  Print is read here. Local AI reads this page on your display. For ChatGPT or Claude,
-                  save to Cookbooks, then open the recipe on Windows and choose Edit.
+                  Print is read here. Local AI reads this page on your display.{' '}
+                  {online
+                    ? online.name + ' can also read handwriting. It asks before sending each page.'
+                    : 'To use ChatGPT or Claude, choose a Cookbook reader in Settings on Windows.'}
                 </p>
               </>
             ))}

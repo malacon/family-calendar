@@ -28,12 +28,12 @@ Choose **Read printed text** for print, or **Read with local AI** for print or h
 
 ## Read a page with ChatGPT or Claude
 
-Online reading starts **off**. It works in your household on the Windows display. You need internet access and an eligible subscription. You can skip the offline Recipes pack. Use your own subscription and check your plan’s limits and extra usage settings first.
+Online reading starts **off**. It works in your household on the Windows display and on paired phones that can add recipe photos. You need internet access and an eligible subscription signed in on the PC. You can skip the offline Recipes pack. Every reading counts toward that one subscription, so check its limits and extra usage settings first. If other people will use it, check your provider’s terms on sharing an account.
 
-1. Open **Settings → Cookbook reader**. You can also choose **Set up online reading** beside a page in the recipe editor. If this display has an administrator PIN, enter it for setup and each online reading.
+1. Open **Settings → Connections → Cookbook reader**. You can also choose **Set up online reading** beside a page in the recipe editor. If this display has an administrator PIN, enter it for setup and each online reading at the display.
 2. Choose **ChatGPT by OpenAI** or **Claude by Anthropic**. Family Calendar checks the official Windows client. If needed, open the guide and use the native Windows installer for [Codex CLI](https://developers.openai.com/codex/cli/) or [Claude Code](https://code.claude.com/docs/en/setup). Choose **Check again**.
 3. If prompted, open the client’s sign-in and finish in your browser. You can also run `codex login` or `claude auth login --claudeai` in Windows PowerShell. Use the [ChatGPT sign-in](https://developers.openai.com/codex/auth/) or [Claude subscription](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan). Changing sign-in affects that client elsewhere on this PC. Choose **Check again → Save reader**. You don’t need to enter an API key.
-4. Go to **Meals → Cookbooks → Choose scan or photo**. For a saved page, including one from a paired phone, open its recipe and choose **Edit**. Select the page and tap **Read with ChatGPT** or **Read with Claude**. Enlarge the preview if needed. Check the whole image for private details before choosing **Send to OpenAI** or **Send to Anthropic**. Cancel here to share nothing.
+4. Go to **Meals → Cookbooks → Choose scan or photo**. For a saved page, including one from a paired phone, open its recipe and choose **Edit**. Select the page and tap **Read with ChatGPT** or **Read with Claude**. Enlarge the preview if needed. Check the whole image for private details before choosing **Send to OpenAI** or **Send to Anthropic**. Cancel here to share nothing. On a paired phone, choose the page under **Photos → Cookbooks** and use the same buttons there.
 5. Compare the draft with the photo. Correct the text, check the review box and choose **Use corrected text**. Review each additional page separately. After the first page, the reader appends ingredients and directions. Choose **Save recipe** to keep your changes.
 
 **If reading stops**, check the connection, client updates, sign-in and usage limits. Cancel the reading to return to your draft. You can still read print, use the local model or type by hand. To change providers without closing the draft, tap **Reader settings**. To disable online reading, choose **Off → Save reader**. This leaves the client signed in. [Privacy](PRIVACY.md#recipe-and-voice-privacy) explains what is shared.
@@ -44,7 +44,7 @@ While adding a dish in **Meals**, choose **Suggest a recipe**. The shortlist com
 
 ## Try voice in Demo
 
-1. Choose **Settings → Voice commands → Enable voice commands**. Select **Read replies aloud** if you want replies through the speakers. Save. Demo and your household have separate settings.
+1. Choose **Settings → Display → Voice commands → Enable voice commands**. Select **Read replies aloud** if you want replies through the speakers. Save. Demo and your household have separate settings.
 2. Tap **Speak**, wait until the display is listening and say one short command. The microphone listens for at most eight seconds per command. Try “Show tomorrow”, “Show this week”, “What’s for dinner tonight?” or “What chores are left today?”.
 3. Try “Add milk to Groceries” or “Mark feed the fish complete” for a matching chore. Check what the display heard before choosing **Confirm** or **Cancel**. Use **Answer by voice** if needed. Say “Yes, confirm” or “Cancel”. With no clear confirmation within the time limit, the proposal expires.
 4. Tap **Stop** to interrupt listening. **Turn voice off** ends the session and disables voice. Settings can also disable it.

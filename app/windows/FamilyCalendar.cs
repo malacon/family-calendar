@@ -19,8 +19,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Family Calendar")]
 [assembly: AssemblyProduct("Family Calendar")]
 [assembly: AssemblyDescription("Warm Modern family dashboard")]
-[assembly: AssemblyVersion("0.5.1.0")]
-[assembly: AssemblyInformationalVersion("0.5.1-preview.1")]
+[assembly: AssemblyVersion("0.5.2.0")]
+[assembly: AssemblyInformationalVersion("0.5.2-preview.1")]
 #if TEST_BUILD
 [assembly: AssemblyConfiguration("Test")]
 #else

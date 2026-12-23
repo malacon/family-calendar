@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { action, button, field, top } from '../windows/fixtures.ts';
+import { action, button, field, setting } from '../windows/fixtures.ts';
 
 export async function simulated(p: Page, kind = 'simulate', command = '') {
   return p.evaluate(
@@ -23,9 +23,7 @@ export async function simulated(p: Page, kind = 'simulate', command = '') {
 
 export async function voiceSettings(p: Page) {
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Voice commands/ })
-    .click();
+  await setting(p, 'Voice commands');
 }
 export async function turnOn(p: Page, spoken = false, wake = false) {
   await voiceSettings(p);

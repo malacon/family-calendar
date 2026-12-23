@@ -33,7 +33,7 @@ On **Home**, tap **Demo** beside the clock, then **Use my household**. Enter a h
 
 To change a name or color later, go to **Family → Family members**. Initials on the color swatches show which colors are in use.
 
-New households start with one serving per person. To change the default, or to set one after upgrading, open **Settings → Display & time → Household servings**. Leave it blank to start from the recipe’s yield. You can change servings for a single dish when planning a meal.
+New households start with one serving per person. To change the default, or to set one after upgrading, open **Settings → Household → Name & servings**. Leave it blank to start from the recipe’s yield. You can change servings for a single dish when planning a meal.
 
 ## Use a phone or another computer
 
@@ -45,7 +45,7 @@ To shop together with Windows asleep, [install Family lists](CLOUD.md). It conne
 | --- | --- |
 | [![Three items left to buy, lemons in the cart and groceries available offline.](screenshots/phone-lists.png)](screenshots/phone-lists.png) | [![My day with chores and a dinner time for one person.](screenshots/phone-day.png)](screenshots/phone-day.png) |
 
-For direct access to the display, join your home Wi-Fi. On Windows choose **Settings → Phone companion → Start sharing**. The display needs a Private network profile on a trusted connection. Review the optional [home address](COMPANION.md#what-happens-to-the-address) before continuing. A random name and the PC’s local IP appear in public DNS. Scan the code in a browser on the same home network and compare all six digits before approving.
+For direct access to the display, join your home Wi-Fi. On Windows choose **Settings → Phones → Phone companion → Start sharing**. The display needs a Private network profile on a trusted connection. Review the optional [home address](COMPANION.md#what-happens-to-the-address) before continuing. A random name and the PC’s local IP appear in public DNS. Scan the code in a browser on the same home network and compare all six digits before approving.
 
 ![Phone companion on Windows with the Start sharing and How to connect controls.](screenshots/phone-companion.png)
 
@@ -57,7 +57,7 @@ If you agree, choose **Create address and share**. When Windows asks about netwo
 
 On iPhone with iOS 17.2 or later, wait for **Synced** in the paired Chrome tab. Choose **Share → Add to Home Screen → Add** and open the new icon right away on home Wi-Fi while Windows is sharing. If an older icon asks to pair, keep your Windows pairing and [add a new icon from the paired browser](COMPANION.md#add-a-home-screen-icon-after-pairing). Sync any pending edits before removing an old icon.
 
-On Windows, check **Settings → Phone companion → Remembered devices**. Look for **Home Screen linked** under the original phone. **Revoke** removes access for the browser and its linked icons together.
+On Windows, check **Settings → Phones → Paired devices**. Look for **Home Screen linked** under the original phone. **Revoke** removes access for the browser and its linked icons together.
 
 [![One remembered Kitchen phone with Home Screen linked. The link remains visible when sharing is off.](screenshots/phone-linked.png)](screenshots/phone-linked.png)
 
@@ -71,9 +71,9 @@ The first phone can create the household. Existing households open to Shopping. 
 
 Printed text and [local AI](OFFLINE.md#read-a-cookbook-page-or-handwritten-card) work without a subscription. Online reading starts off. Try the [sample recipe](COMPANION.md#try-one-page-before-sharing-family-photos) before using a personal photo.
 
-1. In your Windows household, open **Settings → Cookbook reader**. [Connect ChatGPT or Claude](OFFLINE.md#read-a-page-with-chatgpt-or-claude) with your own subscription and choose **Save reader**. The examples below use a simulated ChatGPT sign-in.
-2. Open **Meals → Cookbooks → Choose scan or photo**. If you took the picture on your phone, choose **Save to Cookbooks** there, then open the recipe on Windows and choose **Edit**.
-3. Select a page and choose **Read with ChatGPT** or **Read with Claude**. Check the entire photo, including handwritten notes. Choose **Cancel** to keep it private or confirm the provider to send just that page. Your plan’s limits and charges apply.
+1. In your Windows household, open **Settings → Connections → Cookbook reader**. [Connect ChatGPT or Claude](OFFLINE.md#read-a-page-with-chatgpt-or-claude) on this PC and choose **Save reader**. The examples below use a simulated ChatGPT sign-in.
+2. Open **Meals → Cookbooks → Choose scan or photo**. On a paired phone that can add recipe photos, open **Photos → Cookbooks** and choose the page there instead.
+3. Select a page and choose **Read with ChatGPT** or **Read with Claude**. Check the entire photo, including handwritten notes. Choose **Cancel** to keep it private or confirm the provider to send just that page. The limits and charges of the subscription on the PC apply.
 
 | Connect a reader | Confirm the selected page |
 | --- | --- |
@@ -104,12 +104,16 @@ The people you choose are the calendar default. A name in an event title can tak
 
 ## Set the opening view
 
-Open **Home → Settings → Wall display**. Pick Home, Month, Week or Agenda. To start like the example below, choose **Calendar · Week**, check **Open in full screen** and tap **Save**. Close and reopen the app to see your starting view. **F11** toggles full screen for the current window.
+**Settings** groups everything into five sections and shows each current choice. Clock and week start save as soon as you tap them. A dot marks a section that needs attention.
 
-![Wall display configured to open the weekly calendar in full screen with the menu visible.](screenshots/wall-display.png)
+![Settings open to the Display section with the clock, opening view, slideshow and photo choices.](screenshots/settings.png)
 
-- **Photos** — Add pictures under **Settings → Photo album**. Choose the idle delay under **Display & time**. Tap the idle slideshow once to return.
-- **Weather** — Choose a city or ZIP code under **Settings → Weather location**. [Weather and alerts](README.md#weather)
+Open **Home → Settings → Display → Opening view**. Pick Home, Month, Week or Agenda. To start like the example below, choose **Calendar · Week**, check **Open in full screen** and tap **Save**. Close and reopen the app to see your starting view. **F11** toggles full screen for the current window.
+
+![Opening view configured to show the weekly calendar in full screen with the menu visible.](screenshots/wall-display.png)
+
+- **Photos** — Add pictures under **Settings → Display → Photo album**. Choose the idle delay under **Slideshow timing**. Tap the idle slideshow once to return.
+- **Weather** — Choose a city or ZIP code under **Settings → Household → Weather location**. [Weather and alerts](README.md#weather)
 - **Help** — Open **Settings → Quick guide** or press **F1**.
 
 ## Try two everyday tasks

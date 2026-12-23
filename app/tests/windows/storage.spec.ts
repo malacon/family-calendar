@@ -1,6 +1,6 @@
 import { copyFile, mkdir, readFile, readdir, rename, rmdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { test, expect, action, button, field, household, nav, top } from './fixtures.ts';
+import { test, expect, action, button, field, household, nav, top, setting } from './fixtures.ts';
 import { parseCalendar } from '../../src/domain/model.ts';
 
 test('a blocked write keeps the draft and the original file, then recovers on retry', async ({
@@ -70,7 +70,7 @@ test('daily history keeps seven snapshots, plus the immediately previous save', 
   expect(files).toContain('demo-previous.json');
   expect(files).not.toContain('demo-2022-01-03.json');
   await button(p, 'Settings').click();
-  await top(p).getByText('Backup & recovery').click();
+  await setting(p, 'Backup & recovery');
   await top(p)
     .getByText(/Previous save/)
     .click();
@@ -104,7 +104,7 @@ test('export and restore a local album with its source calendar, caption and pho
   await expect(p.locator('.caption')).toHaveText('Hiking day');
   await button(p, 'Back to Home').click();
   await button(p, 'Settings').click();
-  await top(p).getByText('Backup & recovery').click();
+  await setting(p, 'Backup & recovery');
   await action(p, 'Save backup').click();
   await expect(top(p).getByRole('status')).toHaveText('Backup saved.');
   const backup = path.join(folder, 'transfer.familycalendar');
@@ -124,7 +124,7 @@ test('export and restore a local album with its source calendar, caption and pho
   await expect(p.getByText('Added after export').first()).toBeVisible();
   await nav(p, 'Home');
   await button(p, 'Settings').click();
-  await top(p).getByText('Backup & recovery').click();
+  await setting(p, 'Backup & recovery');
   await action(p, 'Restore file').click();
   await expect(top(p)).toContainText('2 photos');
   await action(p, 'Restore').click();
@@ -146,7 +146,7 @@ test('invalid backup cannot replace a good calendar', async ({ calendar, folder 
   const current = await readFile(dataPath, 'utf8');
   await writeFile(path.join(folder, 'transfer.familycalendar'), 'Not a calendar');
   await button(p, 'Settings').click();
-  await top(p).getByText('Backup & recovery').click();
+  await setting(p, 'Backup & recovery');
   await action(p, 'Restore file').click();
   await expect(top(p).getByRole('alert')).toBeVisible();
   expect(await readFile(dataPath, 'utf8')).toBe(current);
@@ -166,14 +166,14 @@ test('a fresh PC can restore a household directly, without placing it in Demo', 
   await action(p, 'Create list').click();
   await nav(p, 'Home');
   await button(p, 'Settings').click();
-  await top(p).getByText('Backup & recovery').click();
+  await setting(p, 'Backup & recovery');
   await action(p, 'Save backup').click();
   await expect(top(p).getByRole('status')).toHaveText('Backup saved.');
   // Simulate a fresh profile, leaving the exported backup outside of Data.
   await rename(path.join(folder, 'Data'), path.join(folder, 'old-profile'));
   p = await calendar.restart();
   await button(p, 'Settings').click();
-  await top(p).getByText('Backup & recovery').click();
+  await setting(p, 'Backup & recovery');
   await action(p, 'Restore file').click();
   await expect(top(p).getByRole('alert')).toContainText('household backup');
   await action(p, 'Close').click();
@@ -210,7 +210,7 @@ test('a broken profile selector and a missing calendar with only a daily copy bo
   p = await calendar.restart();
   await expect(p.locator('.home-heading')).toContainText('Juniper');
   await button(p, 'Settings').click();
-  await action(p, 'Switch to demo').click();
+  await setting(p, 'Switch to demo');
   await expect(p.locator('.demo-mark')).toBeVisible();
   await rename(path.join(data, 'family.json'), path.join(folder, 'moved-calendar'));
   await rename(path.join(data, 'Recovery', 'family-previous.json'), path.join(folder, 'moved-previous'));
@@ -243,7 +243,7 @@ test('a damaged JPEG does not replace a good export, and adding the original aga
   };
   const saveCopy = async () => {
     await button(p, 'Settings').click();
-    await top(p).getByText('Backup & recovery').click();
+    await setting(p, 'Backup & recovery');
     await action(p, 'Save backup').click();
   };
   await upload();

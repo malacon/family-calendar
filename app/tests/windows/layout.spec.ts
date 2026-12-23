@@ -8,7 +8,19 @@ import {
 import { dateKey } from '../../src/domain/dates.ts';
 import { checkScreen } from './accessibility.ts';
 import type { Page } from '@playwright/test';
-import { action, button, expect, field, freeze, household, nav, test, top } from './fixtures.ts';
+import {
+  action,
+  button,
+  expect,
+  field,
+  freeze,
+  household,
+  nav,
+  test,
+  top,
+  setting,
+  section,
+} from './fixtures.ts';
 
 googleTest(
   'the series, people, color and week controls stay accessible with eight family members',
@@ -76,13 +88,16 @@ test('all six views, calendar modes and main editing dialogs pass automated acce
   await action(p, 'Use my household').click();
   await checkScreen(p, 'Household setup');
   await action(p, 'Cancel').click();
-  await top(p).getByText('Display & time').click();
-  await checkScreen(p, 'Display settings');
-  await action(p, 'Cancel').click();
-  await top(p).getByText('Wall display').click();
-  await checkScreen(p, 'Wall display');
-  await action(p, 'Cancel').click();
-  await top(p).getByText('Backup & recovery').click();
+  for (const name of ['Display', 'Phones', 'Backup & demo'] as const) {
+    await section(p, name).click();
+    await checkScreen(p, name + ' settings');
+  }
+  for (const name of ['Name & servings', 'Opening view', 'Awake hours', 'Slideshow timing']) {
+    await setting(p, name);
+    await checkScreen(p, name);
+    await action(p, 'Cancel').click();
+  }
+  await setting(p, 'Backup & recovery');
   await checkScreen(p, 'Backups');
   await action(p, 'Close').click();
   await action(p, 'Close').click();

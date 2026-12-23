@@ -126,7 +126,10 @@ function Phone() {
     try {
       localStorage.setItem(
         cacheKey,
-        JSON.stringify({ view: { ...screen, agenda: undefined, setupAccess: undefined }, pending }),
+        JSON.stringify({
+          view: { ...screen, agenda: undefined, setupAccess: undefined, reader: undefined },
+          pending,
+        }),
       );
       persisted(true);
     } catch {
@@ -353,7 +356,12 @@ function Phone() {
           </nav>
           {view.photos && token && (
             <div hidden={page !== 'photos'}>
-              <Camera token={token} offline={disconnected} lock={lock} />
+              <Camera
+                token={token}
+                offline={disconnected}
+                reader={live ? view.reader : undefined}
+                lock={lock}
+              />
             </div>
           )}
           {grant && token && (

@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { configure, closeCalendarSettings, sampleEvent, showCalendar } from '../google.ts';
 import { dateKey } from '../../src/domain/dates.ts';
 import { DriveExample } from '../drive.ts';
-import { expect, button, top, action, field, household, nav } from './fixtures.ts';
+import { expect, button, top, action, field, household, nav, setting, section } from './fixtures.ts';
 import { test, offerPairing, pair } from './phones.ts';
 
 test.use({ hasTouch: true, viewport: { width: 360, height: 740 } });
@@ -37,11 +37,12 @@ test('a wall-approved phone sets up a household without reading or editing Demo'
   await expect(phone.getByLabel('Device name')).toHaveCount(0);
   expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   await button(wall, 'Settings').click();
-  await top(wall).getByText('Display & time').click();
-  await expect(field(wall, 'Week starts on')).toHaveValue('1');
+  await section(wall, 'Display').click();
+  await expect(action(wall, 'Monday')).toHaveAttribute('aria-pressed', 'true');
+  await setting(wall, 'Name & servings');
   await expect(field(wall, 'Household servings')).toHaveValue('6');
   await action(wall, 'Cancel').click();
-  await action(wall, 'Switch to demo').click();
+  await setting(wall, 'Switch to demo');
   await expect(wall.locator('.home-heading')).toContainText('Baker family');
 });
 
@@ -139,9 +140,7 @@ test('recovering a damaged household clears old pairings and leaves the previous
   await pair(wall, phone, address);
   await expect(phone.getByRole('heading', { name: 'Groceries' })).toBeVisible();
   await action(wall, 'Close').click();
-  await top(wall)
-    .getByRole('button', { name: /^Google Drive/ })
-    .click();
+  await setting(wall, 'Google Drive');
   await action(wall, 'Connect Google Drive').click();
   await expect(top(wall)).toContainText('Groceries synced', { timeout: 15000 });
   const writes = drive.writes;
@@ -150,15 +149,11 @@ test('recovering a damaged household clears old pairings and leaves the previous
   await wall.getByRole('button', { name: /Previous save/ }).click();
   await button(wall, 'Replace with this copy').click();
   await button(wall, 'Settings').click();
-  await top(wall)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(wall, 'Phone companion');
   await expect(top(wall)).toHaveAccessibleName('Phone companion');
   await expect(top(wall)).not.toContainText('Kitchen phone');
   await action(wall, 'Close').click();
-  await top(wall)
-    .getByRole('button', { name: /^Google Drive/ })
-    .click();
+  await setting(wall, 'Google Drive');
   await expect(top(wall)).toContainText('Drive sync paused');
   await expect(action(wall, 'Sync now')).toHaveCount(0);
   expect(drive.writes).toBe(writes);
@@ -238,7 +233,7 @@ test('the setup phone can add people and adjust display defaults while preservin
   await button(phone, 'Save setup').waitFor({ state: 'visible' });
   await expect(phone.getByLabel('Household name')).toHaveValue('Stale draft');
   await button(wall, 'Settings').click();
-  await top(wall).getByText('Display & time').click();
+  await setting(wall, 'Name & servings');
   await field(wall, 'Household name').fill('Pine Grove');
   await action(wall, 'Save').click();
   await action(wall, 'Close').click();
@@ -255,7 +250,7 @@ test('the setup phone can add people and adjust display defaults while preservin
   await expect(phone.getByText('Household settings saved')).toBeVisible();
   await button(wall, 'Settings').click();
   await expect(top(wall)).toContainText('Cass, Lee');
-  await top(wall).getByText('Display & time').click();
+  await setting(wall, 'Name & servings');
   await expect(field(wall, 'Household servings')).toHaveValue('5');
   expect(await phone.evaluate(() => JSON.stringify(localStorage))).not.toContain('Lee');
 });

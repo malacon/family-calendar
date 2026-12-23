@@ -191,11 +191,7 @@ function MonthCell({ day, capacity }: { day: Day; capacity: number }) {
         {extra > 0 && <span class="more-events">+{extra}</span>}
       </span>
       {events.slice(0, capacity).map((event) => (
-        <span
-          class="event-tag cut"
-          key={event.id}
-          style={eventStyle(eventMember(data, event))}
-        >
+        <span class="event-tag cut" key={event.id} style={eventStyle(eventMember(data, event))}>
           {event.title}
         </span>
       ))}
@@ -337,7 +333,9 @@ function Agenda() {
       </section>
       <section class="panel agenda-details" aria-label="Selected day">
         <div class="panel-heading">
-          <h2>{fmt(day)} <ForecastIcon day={day} /></h2>
+          <h2>
+            {fmt(day)} <ForecastIcon day={day} />
+          </h2>
         </div>
         <EventRows day={day} />
       </section>

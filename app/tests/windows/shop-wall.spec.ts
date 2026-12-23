@@ -2,7 +2,8 @@ import { test } from './phones.ts';
 import { configure, closeCalendarSettings } from '../google.ts';
 import { shoppingCloud, openSheet } from '../shop.ts';
 import { DriveExample } from '../drive.ts';
-import { button, action, field, top, expect, nav } from './fixtures.ts';
+import { connectDrive } from '../personal.ts';
+import { button, action, field, top, expect, nav, setting } from './fixtures.ts';
 
 test('Windows merges the owner’s shopping sheet with wall edits after a restart without private sharing', async ({
   calendar,
@@ -64,11 +65,8 @@ test('Windows merges the owner’s shopping sheet with wall edits after a restar
   await action(p, 'Add item').click();
   await nav(p, 'Home');
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Google Drive/ })
-    .click();
-  await action(p, 'Connect Google Drive').click();
-  await expect(top(p)).toContainText('Groceries synced', { timeout: 16000 });
+  await setting(p, 'Family lists');
+  await connectDrive(p);
   await action(p, 'Link shopping sheet').click();
   await field(p, 'Shopping sheet link').fill('https://docs.google.com/spreadsheets/d/basket/edit');
   await action(p, 'Merge groceries').click();
@@ -158,11 +156,8 @@ test('two independent shoppers and the returning display converge without starti
     await configure(p);
     await closeCalendarSettings(p);
     await button(p, 'Settings').click();
-    await top(p)
-      .getByRole('button', { name: /^Google Drive/ })
-      .click();
-    await action(p, 'Connect Google Drive').click();
-    await expect(top(p)).toContainText('Groceries synced', { timeout: 15000 });
+    await setting(p, 'Family lists');
+    await connectDrive(p);
     await action(p, 'Link shopping sheet').click();
     await field(p, 'Shopping sheet link').fill('https://docs.google.com/spreadsheets/d/' + id + '/edit');
     await action(p, 'Merge groceries').click();

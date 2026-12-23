@@ -7,7 +7,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseCalendar, type Dashboard } from '../src/domain/model.ts';
 import { clearTestFolder, launchNative, testFolder } from './native.ts';
-import { action, button, expect, nav, top } from './windows/fixtures.ts';
+import { action, button, expect, nav, top, setting } from './windows/fixtures.ts';
 import { browseAtHome, companion, startAtHome } from './home.ts';
 import { pair } from './windows/phones.ts';
 
@@ -72,7 +72,7 @@ async function withDisplay(dir: string, run: (page: Page) => Promise<void>, bina
 
 async function save(page: Page) {
   await button(page, 'Settings').click();
-  await top(page).getByText('Backup & recovery').click();
+  await setting(page, 'Backup & recovery');
   await action(page, 'Save backup').click();
   await expect(top(page).getByRole('status')).toHaveText('Backup saved.');
 }

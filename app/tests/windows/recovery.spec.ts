@@ -1,7 +1,7 @@
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseCalendar } from '../../src/domain/model.ts';
-import { test, expect, action, button, household } from './fixtures.ts';
+import { test, expect, action, button, household, setting } from './fixtures.ts';
 
 test('a damaged household can be left safely on startup and during a profile switch', async ({
   calendar,
@@ -56,7 +56,7 @@ test('all eight recovery options and the household switch are reachable on a sho
   let p = calendar.page;
   await household(p, 'Magnolia House');
   await button(p, 'Settings').click();
-  await action(p, 'Switch to demo').click();
+  await setting(p, 'Switch to demo');
   await expect(p.locator('.demo-mark')).toBeVisible();
   const data = path.join(folder, 'Data');
   const demo = path.join(data, 'demo.json');

@@ -8,12 +8,19 @@ A shared Windows dashboard for the kitchen or hallway. See who has practice, wha
 
 [![Home shows today’s appointments, tonight’s dinner and three chores for the sample Rivera family.](app/screenshots/home.png)](app/screenshots/home.png)
 
-## What’s new in 0.5.1-preview.1
+## What’s new in 0.5.2-preview.1
 
-- **[Read a cookbook photo](app/SETUP.md#read-a-cookbook-photo)** with your ChatGPT or Claude subscription. On Windows, choose **Settings → Cookbook reader**. You decide which pages to send and review the draft beside the original before saving.
+- **[A simpler Settings menu](app/SETUP.md#set-the-opening-view).** Everything is in five sections: Household, Display, Phones, Connections, and Backup & demo. Each row shows its current choice, and a dot marks a section that needs attention.
+- **[ChatGPT or Claude on your phone](app/OFFLINE.md#read-a-page-with-chatgpt-or-claude).** Any phone allowed to add recipe photos can read a cookbook page with the subscription signed in on the display. Confirm each page on the phone before it’s sent.
+
+[![Settings open to the Display section with the clock, opening view, slideshow and photo choices.](app/screenshots/settings.png)](app/screenshots/settings.png)
+
+### Added in 0.5.1
+
+- **[Read a cookbook photo](app/SETUP.md#read-a-cookbook-photo)** with your ChatGPT or Claude subscription. On Windows, choose **Settings → Connections → Cookbook reader**. You decide which pages to send and review the draft beside the original before saving.
 - **[Keep your iPhone pairing](app/COMPANION.md#add-a-home-screen-icon-after-pairing)** when adding the Companion to your Home Screen. On iOS 17.2 or later, wait for **Synced** in the paired Chrome tab, choose **Share → Add to Home Screen → Add** and open the new icon on home Wi-Fi. Keep your existing pairing on Windows.
 
-After updating, close the previous window and reopen the desktop shortcut. Check the version at the bottom of **Settings**.
+After updating, close the previous window and reopen the desktop shortcut. Check the version below the list of sections in **Settings**.
 
 ## Screenshots
 
@@ -33,7 +40,7 @@ Select any image to see it at full size. These screenshots use a fictional house
 
 1. [Open the Windows app](app/SETUP.md#open-the-app) and explore **Demo**. You can try the sample household without signing in.
 2. On Home, tap **Demo → Use my household** to [add your family](app/SETUP.md#create-your-household).
-3. Open **Settings → Google calendars** to [choose which calendars appear](app/SETUP.md#choose-your-calendars). You can keep each one view-only or allow edits where Google permits them.
+3. Open **Settings → Connections → Google calendars** to [choose which calendars appear](app/SETUP.md#choose-your-calendars). You can keep each one view-only or allow edits where Google permits them.
 
 ## Guides
 

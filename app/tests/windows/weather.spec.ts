@@ -135,7 +135,10 @@ test('NWS warning shows between forecasts on all views, opens instructions and e
   await expect(top(p)).toContainText('Tornado Warning');
   const photoAlert = top(p).getByRole('alert');
   const menu = button(p, 'Manage album');
-  for (const [width, height] of [[1366, 768], [800, 450]]) {
+  for (const [width, height] of [
+    [1366, 768],
+    [800, 450],
+  ]) {
     await p.setViewportSize({ width, height });
     const bar = (await photoAlert.boundingBox())!;
     expect(bar.y).toBe(0);

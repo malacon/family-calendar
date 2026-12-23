@@ -1,15 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, button, top, action, nav, field } from './fixtures.ts';
+import { expect, button, top, action, nav, field, setting } from './fixtures.ts';
 import { test, configure, closeCalendarSettings } from '../google.ts';
 import { DriveExample } from '../drive.ts';
 
 async function driveSettings(p: Page) {
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Google Drive/ })
-    .click();
+  await setting(p, 'Google Drive');
   await expect(top(p)).toHaveAccessibleName('Google Drive');
 }
 async function close(p: Page) {

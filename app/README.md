@@ -8,18 +8,18 @@ Open **Family Calendar** from the desktop or the Start menu. If you have the Win
 
 Family Calendar opens full screen on the landscape Fujitsu. It runs as a standalone Windows app. The wall works on its own. The paired Companion uses home Wi-Fi, the running display and a browser. Its optional [home address](COMPANION.md#what-happens-to-the-address) uses public DNS and a trusted certificate. [Family lists](CLOUD.md) can sync through Google while the display sleeps. [Recipe assistance and voice](OFFLINE.md) run on Windows with optional downloads. Household tools work offline. Sign-in, Google Calendar refresh and edits, and new Google Photos selections require an internet connection. The x64 build uses .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime, both installed on this PC.
 
-**Updating an open display.** Finish any edits, close the existing window and reopen Family Calendar from the desktop or Start menu. Opening a shortcut while the original window is running brings that window forward. The bottom of **Settings** should now show **Family Calendar 0.5.1-preview.1**. Windows file details show **0.5.1.0**.
+**Updating an open display.** Finish any edits, close the existing window and reopen Family Calendar from the desktop or Start menu. Opening a shortcut while the original window is running brings that window forward. **Settings** should now show **Family Calendar 0.5.2-preview.1** below the list of sections. Windows file details show **0.5.2.0**.
 
-This update adds [optional ChatGPT or Claude reading](SETUP.md#read-a-cookbook-photo) and lets a new [iPhone Home Screen icon](COMPANION.md#add-a-home-screen-icon-after-pairing) use your existing Companion pairing.
+This update groups **Settings** into five sections and lets [paired phones that can add recipe photos](COMPANION.md) read a page with the ChatGPT or Claude subscription signed in on the display.
 
 ## First run
 
 1. **Try Demo.** Read-only sample events, example weather, recipes and pictures are labeled. Changes to lists, meals and chores in Demo stay separate.
 2. **Start your household.** On Home, tap **Demo → Use my household**. Enter a household name and at least one person, or choose **Restore a household backup**. You can add people later in Family.
-3. **[Connect Google](GOOGLE.md).** Open **Settings → Google calendars**. Tap **Google setup** for help creating a Desktop app client, select the downloaded JSON on this PC and let each person sign in. Tap **Add** by a calendar, pick one or more family members or Everyone, then choose whether to allow editing. Google Calendar owns all new events.
+3. **[Connect Google](GOOGLE.md).** Open **Settings → Connections → Google calendars**. Tap **Google setup** for help creating a Desktop app client, select the downloaded JSON on this PC and let each person sign in. Tap **Add** by a calendar, pick one or more family members or Everyone, then choose whether to allow editing. Google Calendar owns all new events.
 4. **Check who an event is for.** A name in a Google title takes precedence over the calendar default. “Dentist appointment Claire” on a parent’s calendar appears for Claire alone. Add nicknames in **Family → Family members**. Tap an event and choose **Show for** to [correct the display label](GOOGLE.md#who-an-appointment-is-for) without changing Google.
-5. **Choose photos.** Open **Settings → Photo album → Google Photos**. Choose pictures in the browser. Repeat to add or replace the selection. The app keeps protected copies for offline playback.
-6. **Choose a starting view.** In **Home → Settings → Wall display**, select Home, Month, Week or Agenda. Full screen, hiding the calendar menu, and keeping the display awake are optional.
+5. **Choose photos.** Open **Settings → Display → Photo album → Google Photos**. Choose pictures in the browser. Repeat to add or replace the selection. The app keeps protected copies for offline playback.
+6. **Choose a starting view.** In **Home → Settings → Display → Opening view**, select Home, Month, Week or Agenda. Full screen and hiding the calendar menu are optional. **Awake hours** can keep the display on.
 7. **Find help.** Open **Settings → Quick guide** or press **F1** on a dashboard view.
 
 On a repeating Google event, **Edit occurrence** changes one date. **Edit series** opens the original schedule, including the first date, repeat pattern and ending. **Show for** changes the people shown on this display for a single date or an entire series.
@@ -28,7 +28,7 @@ In **Family → Family members**, choose from 32 calendar colors. Initials mark 
 
 ## Weather
 
-In your household, tap **Set up weather** on Home or **Settings → Weather location**. Search for a U.S. city or ZIP code and select a result. Tap the temperature for the next 24 hours, a seven-day forecast, UV, air quality, sunrise and sunset. Tap any day for its hourly forecast. Temperatures use Fahrenheit. Times follow the selected city. The percentages show the chance of precipitation, including snow. Calendar icons follow the forecast dates.
+In your household, tap **Set up weather** on Home or **Settings → Household → Weather location**. Search for a U.S. city or ZIP code and select a result. Tap the temperature for the next 24 hours, a seven-day forecast, UV, air quality, sunrise and sunset. Tap any day for its hourly forecast. Temperatures use Fahrenheit. Times follow the selected city. The percentages show the chance of precipitation, including snow. Calendar icons follow the forecast dates.
 
 Open **Radar** to play or scrub through recent NOAA observations. Drag to pan, use the zoom controls or tap **Recenter**. Radar requires a connection. The forecast and air quality refresh every 15 minutes. If the forecast fails, check the saved timestamp before relying on it.
 
@@ -38,9 +38,9 @@ Forecasts use [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://cr
 
 ## Dashboard controls
 
-To revisit something you saved in Demo, use **Home → Settings → Switch to demo**. Use **Demo → Use my household** to go back. On an upgraded PC, **Settings → Earlier on this PC** preserves earlier local household events for reference. The app never uploads them automatically.
+To revisit something you saved in Demo, use **Home → Settings → Backup & demo → Switch to demo**. Use **Demo → Use my household** to go back. On an upgraded PC, **Settings → Backup & demo → Earlier on this PC** preserves earlier local household events for reference. The app never uploads them automatically.
 
-For a landscape display that stays on the week, choose **Week** under **Settings → Wall display**, enable **Open in full screen** and **Hide the menu on opening**, then save. Under **Display & time**, set **Start photos after inactivity** to **Off**. The full-screen launch preference applies to both Demo and your household on this PC. The starting view, expanded menu and slideshow timing are specific to the selected profile. Opening the app at Windows sign-in is a separate Windows setting.
+For a landscape display that stays on the week, choose **Week** under **Settings → Display → Opening view**, enable **Open in full screen** and **Hide the menu on opening**, then save. Under **Slideshow timing**, set **Start photos after inactivity** to **Off**. The full-screen launch preference applies to both Demo and your household on this PC. The starting view, expanded menu and slideshow timing are specific to the selected profile. Opening the app at Windows sign-in is a separate Windows setting.
 
 | Control | What it does |
 | --- | --- |
@@ -54,11 +54,12 @@ For a landscape display that stays on the week, choose **Week** under **Settings
 | Lists → Item → Add several | Type or paste one item per line. Matching entries keep their quantities and sections. Checked entries are unchecked |
 | Tap the Meals heading | Switches breakfast, lunch and dinner |
 | Lists → Groceries → Phone icon | Take a QR copy of unchecked items, even without pairing |
-| Settings → Phone companion | Pair a browser and grant setup, photo or event access |
-| Settings → Grocery activity | Review recent changes without adding a feed to Home |
-| Settings → Google Drive | Install Family lists, link a shopping sheet, share a personal week or keep an owner archive |
-| Settings → Voice commands | After installing the Voice pack, turn on tap-to-speak, spoken replies or a temporary wake phrase |
-| Settings → Cookbook reader | [Set up ChatGPT or Claude](OFFLINE.md#read-a-page-with-chatgpt-or-claude) for one page at a time on this display. Online reading starts off |
+| Settings → Phones → Phone companion | Pair a browser and grant setup, photo or event access |
+| Settings → Phones → Grocery activity | Review recent changes without adding a feed to Home |
+| Settings → Phones → Family lists | Install the phone app, link a shopping sheet or share a personal week |
+| Settings → Connections → Google Drive | Sync groceries and keep an owner archive |
+| Settings → Display → Voice commands | After installing the Voice pack, turn on tap-to-speak, spoken replies or a temporary wake phrase |
+| Settings → Connections → Cookbook reader | [Set up ChatGPT or Claude](OFFLINE.md#read-a-page-with-chatgpt-or-claude) for one page at a time, here or on a phone that can add recipe photos. Online reading starts off |
 | Cookbooks | Read a photo locally or confirm an online reading. Check amounts and directions before using the draft. Search, rate and add notes |
 | Weekly groceries | Pick a week, the next 3, 5 or 7 days or custom dates and meals. Check scaled amounts and staples before adding |
 | Swipe in manual Photos | Steps through the album |
@@ -66,11 +67,11 @@ For a landscape display that stays on the week, choose **Week** under **Settings
 
 Choose **+ Event** or open an event and tap **Edit event**. **Save to Google** sends the change to the chosen Google calendar. A recurring edit or deletion applies to the selected occurrence only. Google confirms the save before the dashboard shows it. The app creates no PC-only events and queues no offline calendar edits. Other household editors save to this PC. **Cancel** leaves the saved version alone. After an edit, the **X** and **Esc** let you keep editing or discard the draft. If you close the whole window and Windows asks whether to discard an unsaved edit, choose **No** to keep working.
 
-The idle slideshow starts after two minutes by default. Use **Settings → Display & time** to change or disable it. Open editors pause the timer. The app can request that Windows keep the display awake while the app is in front, full screen and plugged in during your chosen hours. It cannot wake a sleeping PC. Windows startup, sign-in, screen lock and power plan settings stay under your control.
+The idle slideshow starts after two minutes by default. Use **Settings → Display → Slideshow timing** to change or disable it. Open editors pause the timer. The app can request that Windows keep the display awake while the app is in front, full screen and plugged in during your chosen hours. It cannot wake a sleeping PC. Windows startup, sign-in, screen lock and power plan settings stay under your control.
 
 ## Saved data and moving to another PC
 
-Use **Home → Settings → Backup & recovery → Save backup**. Keep the resulting `.familycalendar` file somewhere private outside the PC. Allow phones to finish syncing first. A backup includes the household or Demo, recorded grocery changes, earlier local events, lists, chores, meals, recipes, cookbook pages and photos added from files. Device pairings, the settings PIN, pending phone changes, Drive credentials, calendar connections, event copies and selected Google photos are excluded. Restoring your household removes pairing access and detaches the previous Drive folder. See the [privacy notice](PRIVACY.md). It is a ZIP archive without password protection. Demo backups and household backups have separate restore paths.
+Use **Home → Settings → Backup & demo → Backup & recovery → Save backup**. Keep the resulting `.familycalendar` file somewhere private outside the PC. Allow phones to finish syncing first. A backup includes the household or Demo, recorded grocery changes, earlier local events, lists, chores, meals, recipes, cookbook pages and photos added from files. Device pairings, the settings PIN, pending phone changes, Drive credentials, calendar connections, event copies and selected Google photos are excluded. Restoring your household removes pairing access and detaches the previous Drive folder. See the [privacy notice](PRIVACY.md). It is a ZIP archive without password protection. Demo backups and household backups have separate restore paths.
 
 Check the folder shown in the Windows Save dialog. On this Fujitsu, Documents is inside OneDrive. A backup saved there may sync with OneDrive. To keep a backup offline, select a private removable drive or another folder outside any synced location.
 
@@ -90,7 +91,7 @@ All installations under the same Windows profile use `%LOCALAPPDATA%\Family Cale
 | `Runtime` | The dashboard, artwork, libraries, guide and notices unpacked from the executable |
 | `WebView` | The embedded display's local browser profile |
 
-Use **Settings → Photo album** to select JPEG, PNG or WebP pictures up to 32 MB each. A mixed selection keeps the readable pictures and lets you review any skipped files. Tall photos fit the landscape frame by default. Turn on **Crop my photos to fill the screen** to use the whole display instead.
+Use **Settings → Display → Photo album** to select JPEG, PNG or WebP pictures up to 32 MB each. A mixed selection keeps the readable pictures and lets you review any skipped files. Tall photos fit the landscape frame by default. Turn on **Crop my photos to fill the screen** to use the whole display instead.
 
 Recovery copies share local images. Removing a photo from the album does not delete the source file, and earlier copies may still rely on the saved JPEG. The app stores up to 100 album photos and 150 cookbook pages. Images are resized to a maximum side of 2,300 pixels. Keep your originals. Removing or replacing the program leaves the saved household on this PC.
 
@@ -104,7 +105,7 @@ An interrupted display process can reload the latest saved calendar. An unsaved 
 
 Install the new build under the same Windows account. The desktop and Start menu shortcuts point to the installed program under `%LOCALAPPDATA%\Programs\Family Calendar`. If the app is already open during an update, the installer can place the new build in `Versions` and point the shortcuts there. Finish any draft and close the old window normally. Open **Family Calendar** from the updated shortcut to use the new build. If you use the ZIP by itself, extract the new version into a separate folder before opening it. Both entry points use the same saved household.
 
-When retiring a display, sync outstanding phone changes, stop both websites and use **Settings → Phone companion → Home address → Remove address** before deleting the Windows profile.
+When retiring a display, sync outstanding phone changes, stop both websites and use **Settings → Phones → Phone companion → Home address → Remove address** before deleting the Windows profile.
 
 For a manual uninstall, close Family Calendar and remove its two shortcuts and its program folder under `%LOCALAPPDATA%\Programs`. This leaves your household, Google connections, photos, recovery copies and display files under `%LOCALAPPDATA%\Family Calendar`. Keep that folder if you intend to reinstall.
 

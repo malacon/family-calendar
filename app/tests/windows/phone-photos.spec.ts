@@ -4,7 +4,7 @@ import path from 'node:path';
 import { parseCalendar } from '../../src/domain/model.ts';
 import { companion, startAtHome, browseAtHome } from '../home.ts';
 import { printedPage, sidewaysPage } from '../printed.ts';
-import { expect, button, top, action, field, household, nav } from './fixtures.ts';
+import { expect, button, top, action, field, household, nav, setting } from './fixtures.ts';
 import { test, offerPairing, pair } from './phones.ts';
 
 test.use({ hasTouch: true, viewport: { width: 360, height: 740 } });
@@ -62,9 +62,7 @@ test('album uploads require separate permission, include a caption and are safe 
 
   await pair(wall, phone, address, true);
   await action(wall, 'Close').click();
-  await top(wall)
-    .getByRole('button', { name: /^Photo album/ })
-    .click();
+  await setting(wall, 'Photo album');
   await button(phone, 'Photos').click();
   await button(phone, 'Slideshow').click();
   await phone.getByLabel('Choose album photo').setInputFiles(await printedPage(phone, 'Farm'));
@@ -142,9 +140,7 @@ test('a permitted phone reads a printed page locally and sends a reviewed recipe
   await action(wall, 'Close').click();
   await nav(wall, 'Home');
   await button(wall, 'Settings').click();
-  await top(wall)
-    .getByRole('button', { name: /^Photo album/ })
-    .click();
+  await setting(wall, 'Photo album');
   await expect(top(wall)).toContainText('0 of 100');
 });
 
@@ -382,9 +378,7 @@ test.describe('a phone connected to the home address', () => {
     await expect(phone.getByText('Saved to the slideshow')).toBeVisible();
     await nav(wall, 'Home');
     await button(wall, 'Settings').click();
-    await top(wall)
-      .getByRole('button', { name: /^Photo album/ })
-      .click();
+    await setting(wall, 'Photo album');
     await expect(action(wall, 'Edit In the garden')).toBeVisible();
   });
 });

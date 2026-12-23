@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, offerPairing, pair } from './phones.ts';
-import { expect, button, action, household, top } from './fixtures.ts';
+import { expect, button, action, household, top, setting } from './fixtures.ts';
 import { openSheet, shoppingCloud } from '../shop.ts';
 
 const project = {
@@ -9,9 +9,7 @@ const project = {
 };
 async function install(p: Page) {
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Google Drive/ })
-    .click();
+  await setting(p, 'Family lists');
   await action(p, 'Install Family lists').click();
 }
 async function show(p: Page) {

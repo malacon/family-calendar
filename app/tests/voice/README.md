@@ -18,11 +18,11 @@ The benchmark runs eleven clips twice per model through the Windows audio gate a
 
 On the dual-core Intel i5-7200U with 8 GB RAM, one isolated run produced the following measurements. First means the first voiced clip for a model. Warm times cover the ten voiced clips in its second pass. Figures include the 600 ms endpoint allowance and a fresh CLI process per voiced clip. Windows file caching can affect both passes. This is time to a decoded action, excluding UI, scheduling, microphone drivers and speech playback. It is not a cold-boot or distance test.
 
-| Model | Correct outcomes | False actions on controls | First | Warm median | Warm maximum | Peak child working set |
-| --- | --- | --- | --- | --- | --- | --- |
-| tiny.en | 16/22 | 0/4 | 5.53 s | 1.16 s | 2.47 s | 135 MiB |
-| base.en | 22/22 | 0/4 | 1.75 s | 1.43 s | 2.03 s | 216 MiB |
-| small.en | 20/22 | 0/4 | 3.84 s | 3.13 s | 4.22 s | 594 MiB |
+| Model    | Correct outcomes | False actions on controls | First  | Warm median | Warm maximum | Peak child working set |
+| -------- | ---------------- | ------------------------- | ------ | ----------- | ------------ | ---------------------- |
+| tiny.en  | 16/22            | 0/4                       | 5.53 s | 1.16 s      | 2.47 s       | 135 MiB                |
+| base.en  | 22/22            | 0/4                       | 1.75 s | 1.43 s      | 2.03 s       | 216 MiB                |
+| small.en | 20/22            | 0/4                       | 3.84 s | 3.13 s      | 4.22 s       | 594 MiB                |
 
 Tiny missed the dinner question and both grocery wordings. Small missed the chore completion. Base matched all intended outcomes in this small set. Its slowest second-pass trial exceeded the two-second target. The result supports base.en as the current pack and says little about other voices or room noise.
 
@@ -34,11 +34,11 @@ The app starts loading base.en when a command begins. Loading overlaps recording
 
 On December 23, 2026 the Fujitsu displayed all 27 expected replies in three runs. Each run used three passes with the same dinner, chores and grocery recordings. Overall, 25 of 27 replies appeared within two seconds. The median over all three runs was 1.37 seconds. Touch controls stayed available.
 
-| Run | First reply | Median | Range | Within two seconds |
-| --- | --- | --- | --- | --- |
-| Other checks in progress | 1.44 s | 1.44 s | 1.20–2.17 s | 8/9 |
-| Full local suite | 1.32 s | 1.26 s | 1.19–1.43 s | 9/9 |
-| Release build alongside Windows checks | 1.32 s | 1.62 s | 1.17–2.20 s | 8/9 |
+| Run                                    | First reply | Median | Range       | Within two seconds |
+| -------------------------------------- | ----------- | ------ | ----------- | ------------------ |
+| Other checks in progress               | 1.44 s      | 1.44 s | 1.20–2.17 s | 8/9                |
+| Full local suite                       | 1.32 s      | 1.26 s | 1.19–1.43 s | 9/9                |
+| Release build alongside Windows checks | 1.32 s      | 1.62 s | 1.17–2.20 s | 8/9                |
 
 In the last run navigation canceled a command in 112 ms. The native process stayed at 57–72 MiB during the idle probes and the Whisper worker peaked at 216 MiB. None of the 26 endpoint samples showed an open socket. Background load and scheduling can affect latency. Treat two seconds as a target. The clips are synthetic, the speaker output goes to memory and this method cannot measure microphone latency.
 

@@ -10,7 +10,7 @@ import { printedPage } from './printed.ts';
 import { demoCalendar } from '../src/domain/seed.ts';
 import { clearTestFolder, launchNative, testFolder } from './native.ts';
 import { GoogleExample, closeCalendarSettings, openCalendarSettings, sampleEvent } from './google.ts';
-import { action, button, expect, field, nav, top } from './windows/fixtures.ts';
+import { action, button, expect, field, nav, top, setting } from './windows/fixtures.ts';
 
 const homeOnly = process.argv.includes('--home-only');
 const day = '2026-09-15';
@@ -90,13 +90,12 @@ async function setup(p: Page, google: GoogleExample) {
   await action(p, 'Create household').click();
   await expect(p.locator('dialog[open]')).toHaveCount(0);
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /Wall display/ })
-    .click();
+  await setting(p, 'Opening view');
   await field(p, 'Open the app to').selectOption('Week');
   await field(p, 'Open in full screen').check();
-  await capture(p, 'wall-display', 'Wall display');
+  await capture(p, 'wall-display', 'Opening view');
   await action(p, 'Cancel').click();
+  await capture(p, 'settings', 'Settings');
   await action(p, 'Close').click();
 
   // The test host routes Google requests to GoogleExample on loopback.
@@ -192,9 +191,7 @@ async function companion(wall: Page, folder: string) {
     await button(wall, 'Settings').click();
     const { version } = JSON.parse(await readFile('package.json', 'utf8'));
     await expect(top(wall).getByText('Family Calendar ' + version, { exact: true })).toBeVisible();
-    await top(wall)
-      .getByRole('button', { name: /^Phone companion/ })
-      .click();
+    await setting(wall, 'Phone companion');
     await expect(top(wall)).toContainText('Home Screen linked');
     // Stop the test listener before capturing, so the QR code and address never appear.
     await action(wall, 'Stop sharing').click();

@@ -7,7 +7,7 @@ import { dateKey } from '../src/domain/dates.ts';
 import { blankCalendar } from '../src/domain/seed.ts';
 import { parseCalendar, validated } from '../src/domain/model.ts';
 import { clearTestFolder, launchNative, testFolder } from './native.ts';
-import { button, action, field, top } from './windows/fixtures.ts';
+import { button, action, field, top, setting } from './windows/fixtures.ts';
 
 // A real-time trip. One browser stays offline, a second continues to shop,
 // and the display sleeps in its normal photo frame. No real Google or private route.
@@ -58,9 +58,7 @@ try {
   const p = app.page;
   await p.setViewportSize({ width: 1366, height: 768 });
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(p, 'Phone companion');
   await action(p, 'Start sharing').click();
   const url = await top(p).getByLabel('Companion address').innerText();
   assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/$/);

@@ -1,7 +1,7 @@
 import { test } from './phones.ts';
 import { launchNative } from '../native.ts';
 import { shoppingCloud } from '../shop.ts';
-import { button, action, nav, top, expect } from './fixtures.ts';
+import { button, action, nav, top, expect, setting } from './fixtures.ts';
 import { personalExample, shareDay } from '../personal.ts';
 
 test('the display publishes only approved chores, pauses on broader sharing and never follows a changed editor', async ({
@@ -41,9 +41,7 @@ test('the display publishes only approved chores, pauses on broader sharing and 
   await expect.poll(() => state.writes, { timeout: 15000 }).toBe(2);
   await nav(next, 'Home');
   await button(next, 'Settings').click();
-  await top(next)
-    .getByRole('button', { name: /^Google Drive/ })
-    .click();
+  await setting(next, 'Family lists');
   await action(next, 'Unlink personal sheet').click();
   await action(next, 'Unlink').click();
   await expect(action(next, 'Share a personal week')).toBeVisible();
@@ -53,9 +51,7 @@ test('the display publishes only approved chores, pauses on broader sharing and 
   await expect(again.getByRole('checkbox', { name: 'Feed the fish' })).toBeChecked();
   await nav(again, 'Home');
   await button(again, 'Settings').click();
-  await top(again)
-    .getByRole('button', { name: /^Google Drive/ })
-    .click();
+  await setting(again, 'Family lists');
   await expect(action(again, 'Unlink personal sheet')).toHaveCount(0);
 });
 test('two accounts can see the same personal checkmarks while Windows is closed, then the display catches up', async ({

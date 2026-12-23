@@ -5,7 +5,7 @@ import { companion, startAtHome, browseAtHome, visit } from '../home.ts';
 import { DriveExample } from '../drive.ts';
 import { GoogleExample, webClient, photosScope } from '../google.ts';
 import { test, offerPairing, pair } from './phones.ts';
-import { expect, household, button, action, top, nav } from './fixtures.ts';
+import { expect, household, button, action, top, nav, setting } from './fixtures.ts';
 
 test.use({
   hasTouch: true,
@@ -120,9 +120,7 @@ test('a phone signs in and selects read-only calendars, with no client selection
     ),
   ).toBeTruthy();
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Google calendars/ })
-    .click();
+  await setting(p, 'Google calendars');
   await expect(top(p)).toContainText('School calendar');
   await expect(top(p)).toContainText('View only');
   await expect(top(p)).not.toContainText('Alex’s calendar');
@@ -147,9 +145,7 @@ test('declined consent can be retried and ending setup invalidates even an appro
   expect((await phone.request.get(url.replace(/state=[^&]+/, 'state=unrelated'))).status()).toBe(400);
   const wall = calendar.page;
   await button(wall, 'Settings').click();
-  await top(wall)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(wall, 'Phone companion');
   await action(wall, 'End setup').click();
   await expect(action(wall, 'Allow setup on Kitchen phone')).toBeVisible();
   expect((await phone.request.get(url)).status()).toBe(400);
@@ -433,9 +429,7 @@ test.describe('phone setup over home HTTPS', () => {
       true,
     );
     await button(calendar.page, 'Settings').click();
-    await top(calendar.page)
-      .getByRole('button', { name: /^Google calendars/ })
-      .click();
+    await setting(calendar.page, 'Google calendars');
     await expect(top(calendar.page)).toContainText('School calendar');
     await expect(top(calendar.page)).not.toContainText('Alex’s calendar');
   });

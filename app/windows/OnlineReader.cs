@@ -186,7 +186,7 @@ namespace WarmModern
         public async Task<string> Read(string content, CancellationToken cancel)
         {
             if (await Status(cancel).ConfigureAwait(false) != "ready")
-                throw new InvalidDataException("Check your subscription in Settings → Cookbook reader. No page was sent.");
+                throw new InvalidDataException("Check your subscription in Settings → Connections → Cookbook reader. No page was sent.");
             cancel.ThrowIfCancellationRequested();
             byte[] page = Convert.FromBase64String(content);
             LocalStore.ImageKey(page);

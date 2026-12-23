@@ -7,7 +7,19 @@ import {
   closeCalendarSettings,
 } from '../google.ts';
 import { dateKey } from '../../src/domain/dates.ts';
-import { expect, button, action, field, freeze, household, nav, tap, top } from './fixtures.ts';
+import {
+  expect,
+  button,
+  action,
+  field,
+  freeze,
+  household,
+  nav,
+  tap,
+  top,
+  setting,
+  choose,
+} from './fixtures.ts';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseCalendar } from '../../src/domain/model.ts';
@@ -86,7 +98,7 @@ test('a new household is separate from demo edits, and handoff between members p
   await nav(p, 'Home');
   await expect(p.locator('.event-rows')).toContainText('Alex');
   await button(p, 'Settings').click();
-  await action(p, 'Switch to demo').click();
+  await setting(p, 'Switch to demo');
   await expect(p.locator('.demo-mark')).toHaveText('Demo');
   await expect(p.locator('.home-chores')).not.toContainText('Refill bird feeder');
   await button(p, 'Settings').click();
@@ -192,10 +204,8 @@ test('a whole-week chore appears for the assigned person every day of the select
   await freeze(p, '2026-12-27T10:00:00');
   await household(p);
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /Display & time/ })
-    .click();
-  await field(p, 'Week starts on').selectOption('1');
+  await choose(p, 'Week starts on', 'Monday');
+  await setting(p, 'Slideshow timing');
   await field(p, 'Start photos after inactivity').selectOption('0');
   await action(p, 'Save').click();
   await action(p, 'Close').click();

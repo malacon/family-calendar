@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { type GoogleExample, configure, closeCalendarSettings } from './google.ts';
 import { DriveExample } from './drive.ts';
-import { button, action, field, nav, top } from './windows/fixtures.ts';
+import { button, action, field, nav, top, setting } from './windows/fixtures.ts';
 
 export function personalExample(google: GoogleExample) {
   const archive = new DriveExample(google);
@@ -75,6 +75,15 @@ export function personalExample(google: GoogleExample) {
   return { state, archive };
 }
 
+// Family lists sends the owner to Google Drive first, then returns here.
+export async function connectDrive(p: Page) {
+  await action(p, 'Set up Google Drive').click();
+  await action(p, 'Connect Google Drive').click();
+  await expect(top(p)).toContainText('Groceries synced', { timeout: 16000 });
+  await action(p, 'Close').click();
+  await expect(top(p)).toHaveAccessibleName('Family lists');
+}
+
 export async function shareDay(p: Page) {
   await configure(p);
   await closeCalendarSettings(p);
@@ -91,11 +100,8 @@ export async function shareDay(p: Page) {
   }
   await nav(p, 'Home');
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Google Drive/ })
-    .click();
-  await action(p, 'Connect Google Drive').click();
-  await expect(top(p)).toContainText('Groceries synced', { timeout: 16000 });
+  await setting(p, 'Family lists');
+  await connectDrive(p);
   await action(p, 'Share a personal week').click();
   await field(p, 'Family member').selectOption({ label: 'Alex' });
   await expect(field(p, 'Include meal names and times')).not.toBeChecked();

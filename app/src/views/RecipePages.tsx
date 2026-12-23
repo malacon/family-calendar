@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../context.ts';
 import { type Recipe, recipePages, maxRecipePages } from '../domain/model.ts';
-import { host, type ReaderChoice } from '../host.ts';
+import { host } from '../host.ts';
 import { pictureUrl, imageTypes, prepareCookbookPage, saveJpeg, jpegFromText } from '../pictures.ts';
 import { type recipeText } from '../reader.ts';
 import { Button, Modal } from '../ui.tsx';
 import { Admin } from './Admin.tsx';
-import { readers, ReaderSettings } from './ReaderSettings.tsx';
+import { readers } from '../readers.ts';
+import { ReaderSettings, useReader } from './ReaderSettings.tsx';
 import { Transcription, type PageReader } from './Transcription.tsx';
 
 function PageButtons({
@@ -87,13 +88,7 @@ export function usePages(
   apply: (text: ReturnType<typeof recipeText>, append: boolean) => void,
 ) {
   const { data, busy, task, open, workspace } = useApp();
-  const [online, setOnline] = useState<ReaderChoice>('off');
-  useEffect(() => {
-    if (workspace === 'family')
-      void host('cookbookReader')
-        .then(setOnline)
-        .catch(() => {});
-  }, [workspace]);
+  const [online, setOnline] = useReader();
   const [pages, setPages] = useState<Page[]>(() =>
     recipePages(draft).map((key) => ({ key, url: pictureUrl(key) })),
   );

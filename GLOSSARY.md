@@ -127,7 +127,7 @@ _Avoid_ “event” for a meal plan.
 
 **Cookbook page** — A photo or scan attached to a **Recipe** for reading, separate from the **Photo album**.
 
-**Cookbook reader** — The optional online service a subscription holder chooses on the **Dashboard**. The holder confirms each **Cookbook page** before sending it for a **Recipe transcription**. Printed text and local AI remain available with the online reader off.
+**Cookbook reader** — The optional online service the **Household administrator** chooses for the **Dashboard** and for each **Pairing** that allows recipe photos. Someone confirms each **Cookbook page** before it is sent for a **Recipe transcription**. Printed text and local AI remain available with the online reader off.
 
 **Recipe transcription** — A draft reading of a **Cookbook page**. Only the text the family accepts becomes part of the **Recipe**.
 

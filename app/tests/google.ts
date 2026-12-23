@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage } from 'node:http';
 import { once } from 'node:events';
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { test as windows, action, button, household, top } from './windows/fixtures.ts';
+import { test as windows, action, button, household, top, setting } from './windows/fixtures.ts';
 
 export const client = {
   installed: {
@@ -484,9 +484,7 @@ export const test = windows.extend<{ google: GoogleExample }>({
 
 export async function openCalendarSettings(p: Page) {
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /Google calendars/ })
-    .click();
+  await setting(p, 'Google calendars');
   await expect(top(p)).toHaveAccessibleName('Google calendars');
 }
 

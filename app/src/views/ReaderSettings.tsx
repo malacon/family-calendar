@@ -2,11 +2,23 @@ import { useEffect, useState } from 'preact/hooks';
 import { host, type OnlineReader, type ReaderChoice, type ReaderStatus } from '../host.ts';
 import { Button, Choice, FormActions, Modal } from '../ui.tsx';
 import { useApp } from '../context.ts';
+import { readers } from '../readers.ts';
 
-export const readers = {
-  openai: { name: 'ChatGPT', client: 'Codex CLI', company: 'OpenAI' },
-  claude: { name: 'Claude', client: 'Claude Code', company: 'Anthropic' },
-};
+export function useReader() {
+  const { workspace } = useApp();
+  const state = useState<ReaderChoice>('off');
+  useEffect(() => {
+    let current = true;
+    if (workspace === 'family')
+      void host('cookbookReader')
+        .then((choice) => current && state[1](choice))
+        .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [workspace]);
+  return state;
+}
 
 type Check = ReaderStatus | 'waiting';
 
@@ -128,8 +140,9 @@ export function ReaderSettings({ saved }: { saved?: (choice: ReaderChoice) => vo
         </div>
       )}
       <p>
-        Only the subscription holder should use online reading. You’ll confirm each page before sending
-        it. Your plan’s limits and any extra usage charges apply.
+        Each reading uses the subscription signed in on this PC, including its limits and any extra usage
+        charges. Paired devices that can add recipe photos can use it too. Every page is confirmed before
+        it’s sent.
       </p>
       <small>
         Family Calendar doesn’t need an API key. Turning the reader off keeps the client signed in.

@@ -265,17 +265,20 @@ export function usePhones() {
       return { status: 'forbidden' };
     if (body.action === 'readPage' || body.action === 'cancelReading') {
       if (!device.photos) return { status: 'forbidden' };
-      return inbox.read(key, body.transfer, body.action === 'cancelReading');
+      const cancel = body.action === 'cancelReading';
+      const provider = body.action === 'readPage' ? body.provider : undefined;
+      return inbox.read(key, body.transfer, cancel, provider);
     }
     if (body.action === 'chunk' || body.action === 'addRecipe' || body.action === 'addPhoto') {
       if (!device.photos) return { status: 'forbidden' };
       return body.action === 'chunk' ? inbox.receive(key, body) : inbox.save(key, body, app);
     }
-    const ready = (data: Dashboard) => {
+    const ready = async (data: Dashboard): Promise<PhoneResponse> => {
+      const choice = device.photos ? await host('cookbookReader').catch(() => 'off' as const) : 'off';
       // Existing pairings also get a ticket the next time Chrome connects.
       // Re-check the live record after an asynchronous save. A revoke wins.
       const live = paired.current.find((d) => deviceKeys(d).includes(key));
-      if (!live) return { status: 'denied' as const };
+      if (!live) return { status: 'denied' };
       if (
         key === live.key &&
         !installing &&
@@ -287,6 +290,7 @@ export function usePhones() {
       }
       return {
         ...shared(data, live, app.today, app.schedule, key),
+        reader: live.photos && choice !== 'off' ? choice : undefined,
         setupAccess: setup.progress(live.key, app),
       };
     };

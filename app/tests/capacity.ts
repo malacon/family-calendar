@@ -12,7 +12,7 @@ import {
   validated,
 } from '../src/domain/model.ts';
 import { clearTestFolder, launchNative, testFolder } from './native.ts';
-import { action, button, field, nav, top } from './windows/fixtures.ts';
+import { action, button, field, nav, top, setting } from './windows/fixtures.ts';
 
 // Use two independently initialized profiles to exercise a large handoff.
 // No personal photos, existing calendar files or network access are needed.
@@ -108,9 +108,7 @@ try {
   await p.getByRole('navigation').waitFor();
   log('Opened household');
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /Earlier on this PC/ })
-    .click();
+  await setting(p, 'Earlier on this PC');
   await field(p, 'Search all events').fill('Appointment 4499');
   await top(p).getByText('Appointment 4499', { exact: true }).waitFor();
   await action(p, 'Close').click();
@@ -126,7 +124,7 @@ try {
   assert.equal(before.events.length, 4500);
   log('Saved and reread the chore in ' + (Date.now() - saveStart) + ' ms');
   await button(p, 'Settings').click();
-  await top(p).getByText('Backup & recovery').click();
+  await setting(p, 'Backup & recovery');
   await action(p, 'Save backup').click();
   await top(p).getByText('Backup saved.').waitFor();
   const backup = path.join(from, 'transfer.familycalendar');

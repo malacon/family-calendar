@@ -1,6 +1,6 @@
 import { connectedTest as test } from '../google.ts';
 import type { Locator, Page } from '@playwright/test';
-import { expect, button, action, field, freeze, nav, tap, top } from './fixtures.ts';
+import { expect, button, action, field, freeze, nav, tap, top, section } from './fixtures.ts';
 import { addDays, dateKey } from '../../src/domain/dates.ts';
 
 async function touch(p: Page, target: Locator) {
@@ -110,9 +110,9 @@ test('six-row months remain selectable by touch and 24-hour mode has usable hour
   await p.setViewportSize({ width: 1093, height: 614 });
   await freeze(p, '2026-08-01T10:15:00');
   await touch(p, button(p, 'Settings'));
-  await top(p).getByText('Display & time').click();
-  await field(p, 'Clock').selectOption('24');
-  await action(p, 'Save').click();
+  await touch(p, section(p, 'Display'));
+  await touch(p, action(p, '24 hour'));
+  await expect(action(p, '24 hour')).toHaveAttribute('aria-pressed', 'true');
   await expect(top(p)).toHaveAccessibleName('Settings');
   await action(p, 'Close').click();
   await touch(p, button(p, 'Add event'));

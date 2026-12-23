@@ -1,12 +1,12 @@
 import { readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseCalendar } from '../../src/domain/model.ts';
-import { test, expect, action, button, field, nav, top } from './fixtures.ts';
+import { test, expect, action, button, field, nav, top, setting } from './fixtures.ts';
 import type { Page } from '@playwright/test';
 
 async function exportDemo(p: Page, folder: string) {
   await button(p, 'Settings').click();
-  await top(p).getByText('Backup & recovery').click();
+  await setting(p, 'Backup & recovery');
   await action(p, 'Save backup').click();
   await expect(top(p).getByRole('status')).toHaveText('Backup saved.');
   const file = path.join(folder, 'Data', 'demo.json');

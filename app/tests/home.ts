@@ -3,7 +3,7 @@ import { request } from 'node:https';
 import path from 'node:path';
 import { readFile, writeFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { action, button, expect, top } from './windows/fixtures.ts';
+import { action, button, expect, top, setting } from './windows/fixtures.ts';
 
 export const homeName = 'cedar.test';
 export const companion = 'https://' + homeName + ':8748/';
@@ -28,9 +28,7 @@ export async function reservePort(port: 8748 | 8749) {
 export async function startAtHome(p: Page, folder: string, options: Record<string, string> = {}) {
   await homeNetwork(folder, options);
   await button(p, 'Settings').click();
-  await top(p)
-    .getByRole('button', { name: /^Phone companion/ })
-    .click();
+  await setting(p, 'Phone companion');
   await action(p, 'Start sharing').click();
   await top(p)
     .getByRole('checkbox', { name: /I agree/ })
@@ -121,7 +119,14 @@ export async function browseAtHome(page: Page, folder: string, onCookie?: (heade
       const cookies = await page.context().cookies(incoming.url());
       if (cookies.length) forwarded.cookie = cookies.map((c) => c.name + '=' + c.value).join('; ');
     }
-    const response = await visit(folder, incoming.url(), forwarded, incoming.postData() ?? undefined);
+    let response;
+    try {
+      response = await visit(folder, incoming.url(), forwarded, incoming.postData() ?? undefined);
+    } catch (error) {
+      // A phone keeps polling while sharing is stopped. It sees a refused connection.
+      if ((error as NodeJS.ErrnoException).code !== 'ECONNREFUSED') throw error;
+      return route.abort('connectionrefused');
+    }
     for (const header of response.headers['set-cookie'] ?? []) onCookie?.(header);
     const headers: Record<string, string> = {};
     for (const [key, value] of Object.entries(response.headers)) {

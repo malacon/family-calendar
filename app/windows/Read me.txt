@@ -1,8 +1,8 @@
-Family Calendar for Windows                          0.5.1-preview.1
+Family Calendar for Windows                          0.5.2-preview.1
 
-This update adds optional ChatGPT and Claude cookbook reading on Windows.
-On iPhone, a new Home Screen icon can use the existing browser pairing.
-Open Settings and scroll to the bottom to check your running version.
+This update groups Settings into five sections. Paired phones that can
+add recipe photos can also read a page with ChatGPT or Claude.
+Settings shows your running version below the list of sections.
 
 Before opening the preview, use the previous version to save a backup
 in Settings > Backup & recovery. Keep it private. Both builds share one
@@ -19,7 +19,7 @@ Scan each code and copy its text to your notes. No pairing needed.
 
 To set up from a browser, join your home Wi-Fi. Windows must show a
 Private network on your trusted home connection. Choose Settings >
-Phone companion > Start sharing. On a new display, choose Demo >
+Phones > Phone companion > Start sharing. On a new display, choose Demo >
 Use my household > Set up on a phone. Read COMPANION.md and PRIVACY.md.
 The optional home address uses free public DNS and a certificate.
 The random name and local IP are public. Household contents stay off
@@ -37,7 +37,8 @@ Google addresses as described in CLOUD.md. Stop sharing keeps your
 address. Use Remove address before retiring this display.
 
 For shopping with Windows asleep, see CLOUD.md. Choose Settings >
-Google Drive > Install Family lists. Each phone signs in separately.
+Phones > Family lists > Install Family lists. Each phone signs in
+separately.
 Once saved, the app syncs directly with Google. The paired
 Companion can also authorize calendars, photos or the owner's Drive
 from a trusted phone. Read PRIVACY.md before sharing.
@@ -46,18 +47,19 @@ For local recipe assistance or voice, see OFFLINE.md. Run the optional
 setup-offline.ps1 script only if you want the model downloads. Voice
 starts off. Keep your original photos and cookbook pages separately.
 
-For an optional online reading, open Settings > Cookbook reader in your
-household and choose ChatGPT or Claude. Use your own subscription and
-the official Windows client. Confirm each page before sharing it. Check
-measurements and directions before saving. See OFFLINE.md and PRIVACY.md.
+For an optional online reading, open Settings > Connections > Cookbook
+reader in your household and choose ChatGPT or Claude. Sign in with the
+official Windows client. Paired phones that can add recipe photos can
+use it too. Confirm each page before sharing it. Check measurements and
+directions before saving. See OFFLINE.md and PRIVACY.md.
 
 First run
 
 1. On Home, tap Demo, then Use my household. Add a household name and each
    person, or restore a household backup. Demo stays separate. Its sample
    events are view-only. Press F1 or use Settings > Quick guide for help.
-2. For desktop sign-in, tap Settings > Google calendars. The
-   display needs one Google Cloud Desktop app client file for this PC.
+2. For desktop sign-in, tap Settings > Connections > Google calendars.
+   The display needs one Google Cloud Desktop app client file for this PC.
    Use the Google setup guide below. Each person signs in through the
    default browser and chooses what to share with this household.
 3. Tap Add next to a calendar and choose one or more people or Everyone.
@@ -117,19 +119,21 @@ The display refreshes at startup, every ten minutes and when back online.
 It shows roughly the last 12 months and the next 18. Tap Google calendars
 for Refresh now, Manage or Disconnect. An offline copy is for viewing.
 A change must be confirmed by Google. There is no offline edit queue.
-If a save is uncertain, check Google before retrying. Earlier on this PC
-in Settings keeps events from older local versions available for reference.
+If a save is uncertain, check Google before retrying. Settings >
+Backup & demo > Earlier on this PC keeps events from older local
+versions available for reference.
 
 Photos, meals and chores
 
-Use Settings > Photo album > Google Photos. Choose pictures in the browser,
-then choose Done. Repeat to add more or replace the Google selection.
+Use Settings > Display > Photo album > Google Photos. Choose pictures in
+the browser, then choose Done. Repeat to add more or replace the Google
+selection.
 Changes elsewhere in the Google library do not update these copies.
 Removing a picture here leaves the original in Google Photos. You can
 also add JPEG, PNG or WebP files. Keep your originals.
 
 The slideshow starts after two idle minutes by default. Tap once to
-return. Editing pauses the timer. Change timing in Display & time.
+return. Editing pauses the timer. Change it in Slideshow timing.
 In Family, choose Chore, a person and Repeat > Whole week to give someone
 the same task each day for a single week. Check the dates before saving.
 Pin a chore to show it on Home when due. In Meals tap the
@@ -140,7 +144,7 @@ Using the wall display
 
 F11 toggles full screen. Expand on Calendar hides the bottom menu.
 Esc backs out one level. In an editor, X and Esc ask before discarding
-changes. Cancel leaves the saved version alone. Settings > Wall display
+changes. Cancel leaves the saved version alone. Settings > Display
 controls the starting view, full screen on launch and optional awake hours.
 Keeping the screen awake requires the app to be in front, full screen and
 the PC to be plugged in. The app cannot wake a sleeping PC. It leaves
@@ -148,7 +152,8 @@ Windows startup, sign-in and the power plan alone.
 
 Privacy and recovery
 
-Settings > Backup & recovery > Save backup creates a .familycalendar file.
+Settings > Backup & demo > Backup & recovery > Save backup creates a
+.familycalendar file.
 Keep a private copy off this PC. Backups are unencrypted. They include the
 household, recipes, cookbook pages, file photos and earlier local events.
 To move, copy the executable and the backup, restore and reconnect Google.
@@ -164,8 +169,9 @@ Sign out of the default browser if necessary. See PRIVACY.md for details.
 If a household cannot be read, review a recovery copy or open a backup.
 If a file changed outside the app, copy any unsaved text before reopening.
 
-Weather in Demo is an example. In your household, open Settings > Weather
-location and search by U.S. city or ZIP code. Tap the temperature on Home for
+Weather in Demo is an example. In your household, open Settings >
+Household > Weather location and search by U.S. city or ZIP code. Tap
+the temperature on Home for
 hourly and weekly forecasts and radar. Updates need internet access. Check
 the timestamp on saved forecasts. Alerts use the selected city point and
 can differ at your address. Keep official emergency notifications enabled.

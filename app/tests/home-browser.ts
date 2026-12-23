@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { clearTestFolder, launchNative, testFolder } from './native.ts';
-import { action, button, expect, top, nav } from './windows/fixtures.ts';
+import { action, button, expect, top, nav, setting } from './windows/fixtures.ts';
 import { companion, homeName, installer, homeNetwork } from './home.ts';
 import { GoogleExample, webClient } from './google.ts';
 import { scan } from './scan.ts';
@@ -136,9 +136,7 @@ async function check(folder: string, google: GoogleExample) {
     await expect(phone.getByText('Available offline')).toBeVisible({ timeout: 16000 });
     await checkCalendarConsent(phone, google);
     await button(wall, 'Settings').click();
-    await top(wall)
-      .getByRole('button', { name: /^Phone companion/ })
-      .click();
+    await setting(wall, 'Phone companion');
     await action(wall, 'Stop sharing').click();
     await expect(action(wall, 'Start sharing')).toBeEnabled();
     await phone.reload();
@@ -160,9 +158,7 @@ async function check(folder: string, google: GoogleExample) {
     await phone.goto('about:blank');
     await nav(wall, 'Home');
     await button(wall, 'Settings').click();
-    await top(wall)
-      .getByRole('button', { name: /^Google Drive/ })
-      .click();
+    await setting(wall, 'Family lists');
     await action(wall, 'Install Family lists').click();
     await action(wall, 'Show installation code').click();
     await expect(top(wall).getByLabel('Family lists address')).toHaveText(installer);
