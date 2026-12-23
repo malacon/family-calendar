@@ -54,6 +54,7 @@ namespace WarmModern
         sealed class PendingSelection
         {
             public string Url;
+            public string PhoneGrant;
             public string Token;
             public readonly List<string> Images = new List<string>();
             public readonly HashSet<string> Staged = new HashSet<string>();
@@ -71,14 +72,20 @@ namespace WarmModern
             return seconds;
         }
 
-        void AwaitSelection(Session session, CancellationToken cancel)
+        static string PickerAddress(Session session)
         {
             Uri picker;
             if (!Uri.TryCreate(session.pickerUri, UriKind.Absolute, out picker) ||
+                picker.Scheme != Uri.UriSchemeHttps || !picker.IsDefaultPort || picker.UserInfo.Length != 0 ||
                 (picker.Host != "photos.google.com" && picker.Host != "picker.google.com" &&
                  picker.Host != "photospicker.google.com"))
                 throw new GoogleFailure(0, "Google returned an unexpected photo picker address.");
-            OpenBrowser(picker.AbsoluteUri);
+            return picker.AbsoluteUri;
+        }
+
+        void AwaitSelection(Session session, CancellationToken cancel)
+        {
+            OpenBrowser(PickerAddress(session));
             var elapsed = Stopwatch.StartNew();
             double end = 900;
             while (!session.mediaItemsSet)
@@ -111,37 +118,52 @@ namespace WarmModern
             var grant = SignIn(data.client, PhotosScope, cancel, false);
             if (!(grant.scope ?? "").Split(' ').Contains(PhotosScope))
                 throw new GoogleFailure(403, "Allow access to the photos you select, then try again.");
-            var config = new { pickingConfig = new { maxItemCount = limit.ToString(CultureInfo.InvariantCulture) } };
-            var content = new StringContent(json.Serialize(config), Encoding.UTF8, "application/json");
-            var session = Decode<Session>(Send("POST", Picker + "sessions", grant.access_token, content, cancel));
-            if (String.IsNullOrEmpty(session.id)) throw new GoogleFailure(0, "Could not start Google Photos.");
-            selection = new PendingSelection { Token = grant.access_token, Url = Picker + "sessions/" + Q(session.id) };
+            Session session;
+            selection = OpenSelection(limit, grant, cancel, out session);
             try
             {
                 AwaitSelection(session, cancel);
-                var seen = new HashSet<string>();
-                string next = null;
-                int skipped = 0;
-                do
-                {
-                    if (!seen.Add(next) || seen.Count > MaxPhotos)
-                        throw new GoogleFailure(0, "Google returned an incomplete photo selection.");
-                    var list = Picker + "mediaItems?sessionId=" + Q(session.id) + "&pageSize=100" +
-                        (next == null ? "" : "&pageToken=" + Q(next));
-                    var page = Decode<MediaPage>(Send("GET", list, selection.Token, null, cancel));
-                    foreach (var item in page.mediaItems ?? new MediaPage.MediaItem[0])
-                    {
-                        if (item.type != "PHOTO" || item.mediaFile == null) { skipped++; continue; }
-                        if (selection.Images.Count >= limit) throw new GoogleFailure(0, "Choose fewer photos.");
-                        selection.Images.Add(PhotoUrl(item.mediaFile.baseUrl));
-                    }
-                    next = page.nextPageToken;
-                } while (!String.IsNullOrEmpty(next));
-                if (selection.Images.Count == 0)
-                    throw new GoogleFailure(0, "No still photos selected. Choose photos to add to your display.");
+                int skipped = ReadSelectedPhotos(selection, session.id, limit, cancel);
                 return new { count = selection.Images.Count, skipped };
             }
             catch { EndSelection(data); throw; }
+        }
+
+        PendingSelection OpenSelection(int limit, Tokens grant, CancellationToken cancel, out Session session)
+        {
+            if (limit < 1 || limit > MaxPhotos) throw new InvalidDataException("Make room in the photo album first.");
+            var config = new { pickingConfig = new { maxItemCount = limit.ToString(CultureInfo.InvariantCulture) } };
+            var content = new StringContent(json.Serialize(config), Encoding.UTF8, "application/json");
+            session = Decode<Session>(Send("POST", Picker + "sessions", grant.access_token, content, cancel));
+            if (String.IsNullOrEmpty(session.id)) throw new GoogleFailure(0, "Could not start Google Photos.");
+            return new PendingSelection { Token = grant.access_token, Url = Picker + "sessions/" + Q(session.id) };
+        }
+
+        int ReadSelectedPhotos(PendingSelection pending, string id, int limit, CancellationToken cancel)
+        {
+            var images = new List<string>();
+            var seen = new HashSet<string>();
+            string next = null;
+            int skipped = 0;
+            do
+            {
+                if (!seen.Add(next) || seen.Count > MaxPhotos)
+                    throw new GoogleFailure(0, "Google returned an incomplete photo selection.");
+                var list = Picker + "mediaItems?sessionId=" + Q(id) + "&pageSize=100" +
+                    (next == null ? "" : "&pageToken=" + Q(next));
+                var page = Decode<MediaPage>(Send("GET", list, pending.Token, null, cancel));
+                foreach (var item in page.mediaItems ?? new MediaPage.MediaItem[0])
+                {
+                    if (item.type != "PHOTO" || item.mediaFile == null) { skipped++; continue; }
+                    if (images.Count >= limit) throw new GoogleFailure(0, "Choose fewer photos.");
+                    images.Add(PhotoUrl(item.mediaFile.baseUrl));
+                }
+                next = page.nextPageToken;
+            } while (!String.IsNullOrEmpty(next));
+            if (images.Count == 0)
+                throw new GoogleFailure(0, "No still photos selected. Choose photos to add to your display.");
+            pending.Images.AddRange(images);
+            return skipped;
         }
 
         object DownloadPhoto(int index, CancellationToken cancel)
@@ -183,7 +205,7 @@ namespace WarmModern
 
         void CommitPhotos(GoogleData data, GoogleCommand command)
         {
-            if (selection == null || command.keys == null || command.keys.Length > MaxPhotos ||
+            if (selection == null || selection.PhoneGrant != command.key || command.keys == null || command.keys.Length > MaxPhotos ||
                 command.keys.Any(key => !selection.Staged.Contains(key)))
                 throw new InvalidDataException("Try choosing photos again.");
             var previous = data.photos;
@@ -227,6 +249,11 @@ namespace WarmModern
             if (pending == null) return;
             foreach (string key in pending.Staged)
                 if (!data.photos.Any(p => p.id == key)) RemovePhotoFile(key);
+            ClosePicker(pending);
+        }
+
+        void ClosePicker(PendingSelection pending)
+        {
             using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
             {
                 try { Send("DELETE", pending.Url, pending.Token, null, timeout.Token); }
@@ -247,7 +274,7 @@ namespace WarmModern
         // unlocking the saved album. Never walk links or local file imports.
         void ReconcilePhotos(GoogleData data)
         {
-            if (selection != null || data.client == null || !Directory.Exists(PhotoFolder)) return;
+            if (selection != null || !File.Exists(file) || !Directory.Exists(PhotoFolder)) return;
             try
             {
                 if ((File.GetAttributes(PhotoFolder) & FileAttributes.ReparsePoint) != 0) return;

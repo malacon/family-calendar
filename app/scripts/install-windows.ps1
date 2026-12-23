@@ -54,9 +54,9 @@ if (Get-Process -Name 'Family Calendar' -ErrorAction SilentlyContinue | Where-Ob
     $exe = Join-Path $dest 'Family Calendar.exe'
     Write-Output 'The running app is unchanged. Close it normally and reopen from a shortcut to use the update.'
 }
-$artifacts = @(Get-Item -LiteralPath "$source\Read me.txt", "$source\Notices\Preact.txt",
-    "$source\Notices\Valibot.txt", "$source\Notices\WebView2-LICENSE.txt",
-    "$source\Notices\WebView2-NOTICE.txt", "$source\Family Calendar.exe")
+$artifacts = @(foreach ($name in (& "$PSScriptRoot\release-files.ps1")) {
+    Get-Item -LiteralPath (Join-Path $source $name)
+})
 foreach ($item in $artifacts) {
     $relative = $item.FullName.Substring($source.Length + 1)
     $target = Join-Path $dest $relative

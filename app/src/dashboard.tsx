@@ -18,10 +18,15 @@ import {
 } from './context.ts';
 import { googleEvents } from './domain/google-calendar.ts';
 import { useGoogle } from './google.ts';
+import { forgetDriveFolder, useDrive } from './drive.ts';
 import { useWeather } from './weather.ts';
+import { usePhoneRequests, usePhones } from './companion/access.ts';
+import { useVoice } from './voice.ts';
+import { VoicePanel } from './views/VoicePanel.tsx';
 import { useClock, useIdle } from './clock.ts';
 import { dayNumber, duringHours } from './domain/dates.ts';
 import { groceryId, parseCalendar, validated, type Dashboard, type Mutation } from './domain/model.ts';
+import { groceryState, recordGroceryEdits } from './domain/grocery-sync.ts';
 import { demoCalendar } from './domain/seed.ts';
 import { host, type Workspace } from './host.ts';
 import { Button, IsTopDialog, Nav } from './ui.tsx';
@@ -63,6 +68,7 @@ async function load(workspace: Workspace) {
 }
 
 function Root() {
+  const phones = usePhones();
   const [session, setSession] = useState<Session>();
   const [failure, setFailure] = useState<{ message: string; workspace?: Workspace }>();
   const [error] = useErrorBoundary();
@@ -101,6 +107,12 @@ function Root() {
         key={failure.workspace}
         {...failure}
         openProfile={boot}
+        beforeRestore={() => {
+          if (failure.workspace === 'family') {
+            phones.forget();
+            forgetDriveFolder();
+          }
+        }}
         retry={() => boot(failure.workspace)}
         back={session ? () => setFailure(undefined) : undefined}
       />
@@ -112,21 +124,34 @@ function Root() {
       </div>
     );
   return (
-    <DashboardApp key={session.workspace} session={session} setSession={setSession} openProfile={boot} />
+    <DashboardApp
+      key={session.workspace}
+      phones={phones}
+      session={session}
+      setSession={setSession}
+      openProfile={boot}
+    />
   );
 }
 
 function DashboardApp({
+  phones,
   session,
   setSession,
   openProfile,
 }: {
+  phones: ActiveApp['phones'];
   session: Session;
   setSession: (value: Session) => void;
   openProfile: (workspace: Workspace) => Promise<void>;
 }) {
   const { workspace, data } = session;
+  // Dialog callbacks can outlive their render. A save must start with the
+  // committed household, including phone edits received while a dialog was open.
+  const committed = useRef(session);
+  committed.current = session;
   const { day: today, time } = useClock();
+  const voice = useVoice(workspace);
   const google = useGoogle(workspace);
   const weather = useWeather(workspace === 'family');
   const schedule = useMemo(
@@ -226,20 +251,46 @@ function DashboardApp({
   const change = (mutate: Mutation, message?: string, launchFullscreen?: boolean) =>
     task(async () => {
       // The UI only acknowledges a save after Windows has committed the file.
-      const draft = structuredClone(data);
-      mutate(draft);
+      const current = committed.current;
+      const draft = structuredClone(current.data);
+      const journal = draft.groceryJournal;
+      await mutate(draft);
+      if (
+        journal === draft.groceryJournal &&
+        (journal || (workspace === 'family' && phones.devices.length))
+      ) {
+        const before = groceryState(current.data);
+        const items = draft.lists.find((list) => list.id === groceryId)!.items;
+        const changes = recordGroceryEdits(before, 'wall', items);
+        if (changes.length > before.journal.length) draft.groceryJournal = changes;
+      }
       const next = validated(draft);
       await host('save', { workspace, content: JSON.stringify(next), launchFullscreen });
-      setSession({
-        ...session,
+      committed.current = {
+        ...current,
         data: next,
-        launchFullscreen: launchFullscreen ?? session.launchFullscreen,
-      });
+        launchFullscreen: launchFullscreen ?? current.launchFullscreen,
+      };
+      setSession(committed.current);
       if (message) notify(message);
     });
 
+  const drive = useDrive(
+    workspace === 'family' ? google.driveKey : null,
+    data,
+    change,
+    busy,
+    today,
+    google.shoppingSheet,
+    google.personal,
+  );
   const switchTo = async (target: Workspace, initial?: Dashboard) => {
+    if (phones.address && (target === 'demo' || !initial || workspace === 'family')) await phones.stop();
     if (!initial) return openProfile(target);
+    if (target === 'family') {
+      phones.forget();
+      drive.detach();
+    }
     const next = validated(initial);
     await host('save', { workspace: target, content: JSON.stringify(next) });
     if (target !== workspace) await host('activate', { workspace: target });
@@ -329,8 +380,12 @@ function DashboardApp({
 
   const value: ActiveApp = {
     ...session,
+    voice,
+    phones,
+    setAdminPin: (adminPin) => setSession({ ...session, adminPin }),
     weather,
     google,
+    drive,
     album: [
       ...data.photos,
       ...google.photos
@@ -361,13 +416,14 @@ function DashboardApp({
     task,
     switchTo,
   };
+  usePhoneRequests(value);
   const Screen = { Home, Calendar, Lists, Meals, Family, Photos: Home }[page];
   return (
     <AppContext.Provider value={value}>
       <WeatherBanner />
       <div class={'dashboard screen-' + page.toLowerCase() + (wide ? ' expanded' : '')}>
         <Screen />
-        {!wide && <Nav />}
+        {!wide && <Nav>{voice.enabled && !dialogs.length && !frame && <VoicePanel />}</Nav>}
       </div>
       {dialogs.map(({ id, content }, index) => (
         <IsTopDialog.Provider key={id} value={index === dialogs.length - 1}>

@@ -1,0 +1,67 @@
+.bottom-nav.has-voice > button {
+  padding-inline: clamp(5px, 1vw, 16px);
+}
+.bottom-nav > .voice-command {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.bottom-nav > .voice-command.listening,
+.bottom-nav > .voice-command.waiting {
+  color: #fff;
+  background: #8d3c22;
+}
+.voice-reply {
+  position: fixed;
+  z-index: 15;
+  right: clamp(8px, 3vw, 52px);
+  bottom: clamp(94px, 15vh, 148px);
+  width: min(490px, 94vw);
+  max-height: 56vh;
+  overflow: auto;
+  background: var(--paper, #fffdf8);
+  color: var(--ink);
+  box-shadow: 0 14px 64px #43312538;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  padding: 0.65rem 1rem 0.95rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.voice-info,
+.voice-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.voice-info {
+  justify-content: space-between;
+  color: var(--accent);
+}
+.voice-actions {
+  flex-wrap: wrap;
+}
+.voice-reply p {
+  font-size: 1.12em;
+  margin: 0 0 0.6em;
+  line-height: 1.42;
+}
+.voice-actions .btn {
+  font-size: 0.88em;
+  padding-inline: 12px;
+}
+@media (max-width: 970px) {
+  .bottom-nav.has-voice > button {
+    flex-direction: column;
+    gap: 2px;
+    font-size: clamp(13px, 1.7vw, 16px);
+    padding: 4px 6px;
+    line-height: 1.2;
+    min-width: 0;
+  }
+}
+/* A save error must remain actionable while the voice reply is visible. */
+.dashboard:has(.voice-reply) ~ .toast {
+  bottom: auto;
+  top: clamp(72px, 15dvh, 144px);
+  z-index: 16;
+}

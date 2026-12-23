@@ -10,6 +10,18 @@
 .home-heading h1 {
   white-space: nowrap;
 }
+.sharing-status {
+  display: flex;
+  align-items: center;
+  gap: 0.22em;
+  color: var(--green);
+  font-size: 0.9em;
+  font-weight: 600;
+}
+.sharing-status .icon {
+  width: 1em;
+  height: 1em;
+}
 .home-heading time {
   white-space: nowrap;
 }

@@ -247,7 +247,7 @@ export function EventDetails({ event: opened, day }: { event: CalendarEvent; day
             {origin && <small class="match-reason">{matchReason[origin.reason]}</small>}
           </span>
           {origin && (
-            <Button kind="quiet" onClick={() => open(<ShowFor origin={origin} />)}>
+            <Button kind="quiet" disabled={busy} onClick={() => open(<ShowFor origin={origin} />)}>
               Show for
             </Button>
           )}

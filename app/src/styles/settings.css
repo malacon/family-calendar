@@ -1,3 +1,51 @@
+.project-settings summary {
+  color: var(--accent-dark);
+  font-weight: 600;
+  cursor: pointer;
+  padding-block: 0.65em;
+}
+.project-settings > :not(summary) {
+  margin-top: 0.75em;
+}
+.pair-address,
+.paired-device {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  overflow-wrap: anywhere;
+}
+.pair-address svg {
+  width: min(36vw, 30dvh, 230px);
+  flex: none;
+  background: white;
+}
+.pair-address strong {
+  display: block;
+  margin-top: 0.5em;
+  color: var(--accent-dark);
+  user-select: text;
+}
+.pair-code {
+  font-size: 2em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.18em;
+  color: var(--accent-dark);
+}
+.paired-device {
+  justify-content: space-between;
+  padding-block: 0.6em;
+  border-bottom: 1px solid var(--divider);
+}
+.paired-device > span {
+  flex: 1;
+  min-width: 0;
+}
+.paired-device .btn {
+  flex: none;
+}
+.paired-device small {
+  display: block;
+}
 .profile-box {
   padding: 1em;
   border-radius: 0.8em;
@@ -183,4 +231,19 @@
   position: absolute;
   inset: 0;
   content: '';
+}
+.grocery-activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.grocery-activity li {
+  padding: 0.7em 0;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--divider);
+}
+.grocery-activity small {
+  display: block;
+  margin-top: 0.25em;
+  color: var(--muted);
 }

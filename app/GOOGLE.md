@@ -4,6 +4,8 @@ Family Calendar opens full screen in Windows. Make a household first using **Hom
 
 You can connect several Google accounts or sign in once to an account that other people have shared calendars with. **Everyone at this display** can read the selected schedules and use the editing access you enable. Choose calendars with that in mind.
 
+**Choose where to sign in.** For Google sign-in, consent and selection on a paired phone, use [Authorize the display on a phone](CLOUD.md#authorize-the-display-on-a-phone). For independent shopping or a personal week use [Family lists](CLOUD.md). The steps below cover the desktop route. Create separate OAuth clients for the roles you use in the same project.
+
 ## One-time setup for this PC
 
 For links to each step on the display, use **Google calendars → Google setup** or **Photo album → Google Photos → Google setup**. These buttons open Google in your usual browser. Return to the app after each step.
@@ -11,10 +13,10 @@ For links to each step on the display, use **Google calendars → Google setup**
 This build ships without a Google client or family credentials. The person managing the display needs a Google Cloud project. The other people only need to sign in or share their calendars.
 
 1. Create or choose a dedicated project in the [Google Cloud console](https://console.cloud.google.com/projectcreate). Keep this same project selected for the remaining steps.
-2. Enable [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) for events and [Google Photos Picker API](https://console.cloud.google.com/apis/library/photospicker.googleapis.com) for pictures. You can enable just the service you use.
+2. Enable [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) for events and [Google Photos Picker API](https://console.cloud.google.com/apis/library/photospicker.googleapis.com) for pictures. For optional grocery sync, enable [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com). You can enable just the service you use.
 3. In [Google Auth Platform](https://console.cloud.google.com/auth/branding), choose **Get started** if prompted. Supply an app name and support contact that people signing in will recognize. For personal Google accounts choose **External**. In [Audience](https://console.cloud.google.com/auth/audience), add each person who will sign in as a **Test user** while the project is in Testing. A work or school administrator might need to allow the app.
 4. In [Data Access](https://console.cloud.google.com/auth/scopes), add the scopes for the features you intend to use from the table below. Google’s [consent guide](https://developers.google.com/workspace/guides/configure-oauth-consent) explains the settings and possible verification requirements.
-5. In [Clients](https://console.cloud.google.com/auth/clients), choose **Create client → Desktop app**. Create it and download the JSON. A web client, API key, service account or calendar export will not work. Google documents the [desktop flow](https://developers.google.com/identity/protocols/oauth2/native-app).
+5. In [Clients](https://console.cloud.google.com/auth/clients), choose **Create client → Desktop app**. Create it and download the JSON. The desktop file chooser accepts a Desktop app client. Keep the two Web clients for their respective phone routes. Google documents the [desktop flow](https://developers.google.com/identity/protocols/oauth2/native-app).
 6. On the display, open **Settings → Google calendars** or **Photo album → Google Photos**. Tap **Choose client file** and select the downloaded JSON. Set up the file once for both services. Keep the original private and outside the project and shared folders. Never paste its contents into chat.
 
 | Feature | Requested scope |
@@ -23,10 +25,11 @@ This build ships without a Google client or family credentials. The person manag
 | Read-only sign-in | `https://www.googleapis.com/auth/calendar.events.readonly` |
 | Sign-in with editing requested | `https://www.googleapis.com/auth/calendar.events` |
 | Pick photos, requested separately | `https://www.googleapis.com/auth/photospicker.mediaitems.readonly` |
+| Grocery sync, requested separately | `https://www.googleapis.com/auth/drive.file` |
 
 Calendar sign-in requests the list and **one** of the event scopes. The editor permission is account-wide at Google. Family Calendar further restricts the display to calendars selected for editing. The app does not request permission to change sharing, create calendars or administer Google accounts. See Google’s [Calendar permissions](https://developers.google.com/workspace/calendar/api/auth).
 
-If you imported the wrong Desktop app client, go to **Google setup → Change client file**. This option appears when the client is configured and there are no connected calendar accounts. Disconnect existing calendars first if necessary. You can keep previously selected pictures.
+If you imported the wrong Desktop app client, go to **Google setup → Change client file**. This option appears when the client is configured and there are no connected calendar accounts. Disconnect existing calendars and Drive first if necessary. You can keep previously selected pictures.
 
 **Testing has a time limit.** For these scopes an external project in Testing normally gets refresh tokens that [expire after seven days](https://developers.google.com/identity/protocols/oauth2#expiration). Use **Reconnect** with the same Google account. For long-term use, review Google’s production publishing and verification requirements for your project. Publishing an OAuth project is a separate decision for its owner.
 
@@ -89,7 +92,7 @@ Tap a thumbnail to add a caption or remove the display copy. Google originals st
 - Google sign-in runs in your Windows default browser. The native app handles the return on a temporary loopback port. If the browser stays open on a shared PC, sign out of the browser separately. Protect the Windows account and lock the computer when necessary.
 - The desktop credentials, calendar refresh grants, selected event data and Google picture captions live under `%LOCALAPPDATA%\Family Calendar\Google`. Windows protects them for the current Windows user. Selected pictures are converted to display-sized JPEGs and protected separately. A Photos permission is requested for each selection. The app does not save a Photos refresh token or the temporary download addresses.
 - A household backup contains earlier local entries, lists, chores, meals, recipes and pictures imported from files. It excludes the Google folder. Restoring or switching to Demo does not replace the Google connections or Google pictures. Disconnect first if someone else will use the PC. On a new PC, set up the client and choose calendars and photos again.
-- Family Calendar uses Google data for the schedule and slideshow on the display. It has no analytics service or developer-operated data server. Its use of Google data follows the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy) and the [Google Photos API policy](https://developers.google.com/photos/support/api-policy), including Limited Use. See the [privacy notice](PRIVACY.md) for storage and deletion details.
+- Family Calendar uses Google data for the schedule, slideshow and optional grocery sync. With permission a paired browser can display today’s assigned and shared event titles and times. It has no analytics service or developer-operated data server. Its use of Google data follows the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy) and the [Google Photos API policy](https://developers.google.com/photos/support/api-policy), including Limited Use. See the [privacy notice](PRIVACY.md) for storage and deletion details.
 
 ## If setup stops
 
@@ -101,3 +104,15 @@ Tap a thumbnail to add a caption or remove the display copy. Google originals st
 | Browser cannot return | Use the default browser on the same PC and allow the temporary return to `127.0.0.1`. Cancel and retry after a timeout. |
 | No edit button | Check the account grant, **Manage → Allow edits on this display**, Google permissions, event type and refresh status. |
 | Photos unavailable | Open the picker with the same account you used for Photos consent. Start a new selection if the browser session expired. |
+
+## Sync groceries with Google Drive
+
+This preview works without Drive. Choose this option if the household owner wants a readable list and a record of grocery changes in their account. A phone can pair without Google sign-in. The paired Companion updates a running display. For phones syncing with each other while Windows sleeps, [add a shopping sheet](CLOUD.md#share-one-shopping-sheet). Enable the Sheets API, Drive API and Picker API for that path. Optional [personal weeks](CLOUD.md#share-a-personal-week) each use a separate, restricted file.
+
+1. Follow [one-time setup](#one-time-setup-for-this-pc) with the Drive API and the [per-file scope](https://developers.google.com/workspace/drive/api/guides/api-specific-auth). A single Desktop app client file can be used for all three features. Google grants the app access to files it creates or that you explicitly open with it.
+2. In **Settings → Google Drive**, choose the client file if needed. Tap **Connect Google Drive**, then sign in as the household owner in the Windows browser. Review consent. Use **Open Drive folder** to inspect the newly created **Family Calendar - Groceries** folder. Keep it private.
+3. The app writes a readable `Groceries.md` and numbered `changes-…json` files. Edit groceries in Family Calendar. Editing Markdown does not update the app. Deleting or changing a history file can pause sync. Keep the original Markdown file in the folder. The app pauses if it disappears or a different file takes its name. Windows [reserves a file ID](https://developers.google.com/workspace/drive/api/reference/rest/v3/files/generateIds) before the first upload. If the reply is lost, **Sync now** can recover the same document. A checkmark or deletion stays in the history. This folder contains no pictures or recipe documents.
+4. The app normally attempts an upload a few seconds after an edit and checks for changes about once a minute while idle. **Sync now** requests a check. A failure leaves local groceries usable. The app spaces out retries after errors. **Reconnect Drive** renews access to the original owner’s folder. Google can expire a testing project’s grant after [seven days](https://developers.google.com/identity/protocols/oauth2#expiration).
+5. **Disconnect Drive** removes the PC’s Drive access and leaves files at Google. A fresh connection creates a new folder. Restoring a household detaches the old folder to avoid copying one household’s groceries into another account. Disconnect before creating the new link. Keep the regular household backup for recovery.
+
+Files use the owner’s storage. Stay on the [Drive API Standard Tier](https://developers.google.com/workspace/drive/api/guides/quotas) for no-charge API usage within quotas. Family Calendar does not enable billing, upgrade a plan or pay for storage. Test live consent and reconnect on your own project before relying on this preview.

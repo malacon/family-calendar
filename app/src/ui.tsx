@@ -42,10 +42,10 @@ export function Button({
   );
 }
 
-export function Nav() {
+export function Nav({ children }: { children?: ComponentChildren }) {
   const { go, page } = useApp();
   return (
-    <nav class="bottom-nav" aria-label="Main">
+    <nav class={'bottom-nav' + (children ? ' has-voice' : '')} aria-label="Main">
       {pages.map((name) => (
         <button
           key={name}
@@ -57,6 +57,7 @@ export function Nav() {
           {name}
         </button>
       ))}
+      {children}
     </nav>
   );
 }
@@ -279,6 +280,7 @@ export function Modal({
   wide,
   className = '',
   protectDraft = true,
+  draftChanged = false,
 }: {
   title: ComponentChildren;
   subtitle?: ComponentChildren;
@@ -289,6 +291,7 @@ export function Modal({
   wide?: boolean;
   className?: string;
   protectDraft?: boolean;
+  draftChanged?: boolean;
 }) {
   const { error, busy, close, open, setError } = useApp();
   const active = useContext(IsTopDialog);
@@ -331,6 +334,10 @@ export function Modal({
       void host('editing', { value: true });
     }
   };
+  // Changes from buttons or a nested dialog do not always fire form input.
+  useLayoutEffect(() => {
+    if (draftChanged) markEdited();
+  }, [draftChanged]);
   const content = (
     <>
       <header class="modal-header">

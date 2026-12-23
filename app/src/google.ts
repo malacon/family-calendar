@@ -4,7 +4,16 @@ import type { Account, GoogleChange } from './domain/google-calendar.ts';
 import { host, type Workspace } from './host.ts';
 
 export type SetupPage =
-  'project' | 'calendar' | 'photos' | 'branding' | 'audience' | 'scopes' | 'clients' | 'connections';
+  | 'project'
+  | 'calendar'
+  | 'photos'
+  | 'drive'
+  | 'sheets'
+  | 'branding'
+  | 'audience'
+  | 'scopes'
+  | 'clients'
+  | 'connections';
 type EventSave = {
   key: string;
   change: GoogleChange;
@@ -12,6 +21,13 @@ type EventSave = {
   memberIds?: string[] | null;
 };
 export type GoogleCommand =
+  | { action: 'createPersonal'; key: string; personId: string; meals: boolean }
+  | { action: 'openPersonal' | 'unlinkPersonal'; key: string; file: string }
+  | { action: 'shareDrive'; key: string; file?: string }
+  | { action: 'shareGoogle'; key: string; keys: string[] }
+  | { action: 'linkShopping'; key: string; file: string }
+  | { action: 'unlinkShopping'; key: string }
+  | { action: 'connectDrive' | 'reconnectDrive' | 'disconnectDrive' | 'openDrive' }
   | { action: 'setupPage'; key: SetupPage }
   | {
       action: 'labelEvent';
@@ -23,6 +39,7 @@ export type GoogleCommand =
   | { action: 'reassign'; key: string; personId: string }
   | { action: 'removePhoto'; key: string }
   | { action: 'captionPhoto'; key: string; content: string }
+  | { action: 'finishPhonePhotos'; keys: string[]; key: string }
   | { action: 'finishPhotos'; keys: string[]; replace: boolean }
   | { action: 'disconnect' | 'hide'; key: string }
   | { action: 'delete'; key: string; change: Pick<GoogleChange, 'id' | 'etag'> }
@@ -32,6 +49,10 @@ export type GoogleCommand =
   | { action: 'connect'; editable: boolean; key?: string }
   | { action: 'show'; key: string; editable: boolean; memberIds: string[] };
 export type Connections = {
+  driveKey?: string | null;
+  driveFromPhone?: boolean;
+  shoppingSheet?: string | null;
+  personal?: (import('./domain/day-sheet.ts').DailyLink & { code: string })[] | null;
   configured: boolean;
   accounts: Account[];
   photos: Photo[];

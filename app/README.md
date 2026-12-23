@@ -1,12 +1,16 @@
 # Family Calendar for Windows
 
-[Follow the illustrated setup guide](SETUP.md) or [see the dashboard screenshots](../README.md#screenshots).
+[Follow the illustrated setup guide](SETUP.md), [pair a phone in the companion preview](COMPANION.md) or [see the dashboard screenshots](../README.md#screenshots).
+
+**Trying the preview?** Save a household backup with your current version first. An older executable may reject the new recipe, meal and grocery fields. Builds opened under one Windows account share the same household files.
 
 Open **Family Calendar** from the desktop or the Start menu. If you have the Windows ZIP, extract it and double-click **Family Calendar.exe**. For a fresh checkout, follow the [Windows build instructions](#for-development).
 
-Family Calendar opens full screen on the landscape Fujitsu. It runs as a standalone Windows app. No browser tab or server needs to stay open. Household tools work offline. Sign-in, Google Calendar refresh and edits, and new Google Photos selections require an internet connection. The x64 build uses .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime, both installed on this PC.
+Family Calendar opens full screen on the landscape Fujitsu. It runs as a standalone Windows app. The wall works on its own. The paired Companion uses home Wi-Fi, the running display and a browser. Its optional [home address](COMPANION.md#what-happens-to-the-address) uses public DNS and a trusted certificate. [Family lists](CLOUD.md) can sync through Google while the display sleeps. [Recipe assistance and voice](OFFLINE.md) run on Windows with optional downloads. Household tools work offline. Sign-in, Google Calendar refresh and edits, and new Google Photos selections require an internet connection. The x64 build uses .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime, both installed on this PC.
 
-**Updating an open display.** Finish any edits, close the existing window and reopen Family Calendar from the desktop or Start menu. Opening a shortcut while the original window is running brings that window forward.
+**Updating an open display.** Finish any edits, close the existing window and reopen Family Calendar from the desktop or Start menu. Opening a shortcut while the original window is running brings that window forward. The bottom of **Settings** should now show **Family Calendar 0.5.1-preview.1**. Windows file details show **0.5.1.0**.
+
+This update adds [optional ChatGPT or Claude reading](SETUP.md#read-a-cookbook-photo) and lets a new [iPhone Home Screen icon](COMPANION.md#add-a-home-screen-icon-after-pairing) use your existing Companion pairing.
 
 ## First run
 
@@ -49,17 +53,24 @@ For a landscape display that stays on the week, choose **Week** under **Settings
 | Tap a name below the calendar | Filters to that person and shared events. Everyone shows only shared events |
 | Lists → Item → Add several | Type or paste one item per line. Matching entries keep their quantities and sections. Checked entries are unchecked |
 | Tap the Meals heading | Switches breakfast, lunch and dinner |
-| Weekly groceries | Reviews ingredients across all three mealtimes for the selected week |
+| Lists → Groceries → Phone icon | Take a QR copy of unchecked items, even without pairing |
+| Settings → Phone companion | Pair a browser and grant setup, photo or event access |
+| Settings → Grocery activity | Review recent changes without adding a feed to Home |
+| Settings → Google Drive | Install Family lists, link a shopping sheet, share a personal week or keep an owner archive |
+| Settings → Voice commands | After installing the Voice pack, turn on tap-to-speak, spoken replies or a temporary wake phrase |
+| Settings → Cookbook reader | [Set up ChatGPT or Claude](OFFLINE.md#read-a-page-with-chatgpt-or-claude) for one page at a time on this display. Online reading starts off |
+| Cookbooks | Read a photo locally or confirm an online reading. Check amounts and directions before using the draft. Search, rate and add notes |
+| Weekly groceries | Pick a week, the next 3, 5 or 7 days or custom dates and meals. Check scaled amounts and staples before adding |
 | Swipe in manual Photos | Steps through the album |
 | Tap the idle slideshow | Returns to the same view and consumes the tap |
 
-Choose **+ Event** or open an event and tap **Edit event**. **Save to Google** sends the change to the chosen Google calendar. A recurring edit or deletion applies to the selected occurrence only. Google confirms the save before the dashboard shows it. The app creates no PC-only events and queues no offline edits. Other household editors save to this PC. **Cancel** leaves the saved version alone. After an edit, the **X** and **Esc** let you keep editing or discard the draft. If you close the whole window and Windows asks whether to discard an unsaved edit, choose **No** to keep working.
+Choose **+ Event** or open an event and tap **Edit event**. **Save to Google** sends the change to the chosen Google calendar. A recurring edit or deletion applies to the selected occurrence only. Google confirms the save before the dashboard shows it. The app creates no PC-only events and queues no offline calendar edits. Other household editors save to this PC. **Cancel** leaves the saved version alone. After an edit, the **X** and **Esc** let you keep editing or discard the draft. If you close the whole window and Windows asks whether to discard an unsaved edit, choose **No** to keep working.
 
 The idle slideshow starts after two minutes by default. Use **Settings → Display & time** to change or disable it. Open editors pause the timer. The app can request that Windows keep the display awake while the app is in front, full screen and plugged in during your chosen hours. It cannot wake a sleeping PC. Windows startup, sign-in, screen lock and power plan settings stay under your control.
 
 ## Saved data and moving to another PC
 
-Use **Home → Settings → Backup & recovery → Save backup**. Keep the resulting `.familycalendar` file somewhere private outside the PC. A backup includes the household or Demo, earlier local events, lists, chores, meals, recipes, cookbook pages and photos added from files. Google connections, event copies and selected Google photos are excluded. See the [privacy notice](PRIVACY.md). It is a ZIP archive without password protection. Demo backups and household backups have separate restore paths.
+Use **Home → Settings → Backup & recovery → Save backup**. Keep the resulting `.familycalendar` file somewhere private outside the PC. Allow phones to finish syncing first. A backup includes the household or Demo, recorded grocery changes, earlier local events, lists, chores, meals, recipes, cookbook pages and photos added from files. Device pairings, the settings PIN, pending phone changes, Drive credentials, calendar connections, event copies and selected Google photos are excluded. Restoring your household removes pairing access and detaches the previous Drive folder. See the [privacy notice](PRIVACY.md). It is a ZIP archive without password protection. Demo backups and household backups have separate restore paths.
 
 Check the folder shown in the Windows Save dialog. On this Fujitsu, Documents is inside OneDrive. A backup saved there may sync with OneDrive. To keep a backup offline, select a private removable drive or another folder outside any synced location.
 
@@ -71,8 +82,10 @@ All installations under the same Windows profile use `%LOCALAPPDATA%\Family Cale
 | --- | --- |
 | `Data\family.json`, `Data\demo.json` | Household data and Demo, including any earlier local events |
 | `Data\Pictures` | Local JPEG copies of album and cookbook images |
+| `Data\cookbook-reader.txt` | Optional online reader choice for this display. Credentials stay with the provider’s client |
 | `Data\Recovery` | Previous save plus the state before the first edit on up to seven days per calendar |
 | `Google\connections.bin`, `Google\Pictures` | Credentials, snapshots of selected Google calendars, picture captions and Google Photos copies protected for this Windows user |
+| `Home\address.bin` | Optional home address, DNS credentials and certificate keys protected for the current Windows user. Excluded from household backups. |
 | `Data\open-windowed` | Present if you turn off full-screen launch on this PC |
 | `Runtime` | The dashboard, artwork, libraries, guide and notices unpacked from the executable |
 | `WebView` | The embedded display's local browser profile |
@@ -91,6 +104,8 @@ An interrupted display process can reload the latest saved calendar. An unsaved 
 
 Install the new build under the same Windows account. The desktop and Start menu shortcuts point to the installed program under `%LOCALAPPDATA%\Programs\Family Calendar`. If the app is already open during an update, the installer can place the new build in `Versions` and point the shortcuts there. Finish any draft and close the old window normally. Open **Family Calendar** from the updated shortcut to use the new build. If you use the ZIP by itself, extract the new version into a separate folder before opening it. Both entry points use the same saved household.
 
+When retiring a display, sync outstanding phone changes, stop both websites and use **Settings → Phone companion → Home address → Remove address** before deleting the Windows profile.
+
 For a manual uninstall, close Family Calendar and remove its two shortcuts and its program folder under `%LOCALAPPDATA%\Programs`. This leaves your household, Google connections, photos, recovery copies and display files under `%LOCALAPPDATA%\Family Calendar`. Keep that folder if you intend to reinstall.
 
 ## Try on the Fujitsu
@@ -103,11 +118,11 @@ The [verification record](TESTING.md) covers the checks run in Windows with a se
 - Try folding the screen into tablet mode while keeping it landscape. Check the screen position, keyboard, sleep and resume, unplugging, reconnecting power, and reopening after a reboot.
 - With a test household, save a backup to your chosen location and reopen it in the native file picker. Cancel at the preview to keep your current data.
 
-Confirm live Calendar changes in both directions and complete a Google Photos selection on this PC using the [setup guide](GOOGLE.md). Phone entry, OCR and voice commands remain future work. A cookbook page is an image. Enter shopping ingredients as text.
+Confirm live Calendar changes in both directions and complete a Google Photos selection on this PC using the [setup guide](GOOGLE.md). Try the [phone companion](COMPANION.md) with a real camera and a printed page. Compare amounts, especially fractions, with the book before using them for shopping. Follow the [device checklist](TESTING.md#checks-still-needed-on-a-households-own-devices) before relying on live updates away from home. To try [offline voice in Demo](OFFLINE.md#try-voice-in-demo), install the optional Voice pack.
 
 ## For development
 
-Run commands from this directory on x64 Windows using Node 24, pnpm 11 and Windows PowerShell. The Windows build uses the installed .NET Framework compiler. The first build downloads the pinned WebView2 SDK from NuGet and verifies its SHA-256 before extraction. Later builds can use the local cache.
+Run commands from this directory on x64 Windows using Node 24, pnpm 11 and Windows PowerShell. The Windows build uses the installed .NET Framework compiler. The first build downloads pinned WebView2 and Go SDKs and verifies their SHA-256 hashes before extraction. It also downloads the pinned Go ACME dependency using the checksums in `windows/home/go.sum`. Later builds can use the local cache. The shipped app includes the compiled sharing helper. End users need no Go installation.
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -119,14 +134,15 @@ pnpm install:windows
 - `pnpm test` checks TypeScript, compiles a separate Windows test executable, runs the domain tests, then launches the Windows interaction tests. One test waits for the real idle timer. The Playwright tests use the installed WebView2 runtime.
 - `pnpm screenshots` builds the test app and [refreshes the GitHub screenshots](screenshots/README.md) with a temporary sample household. It works without a Google account.
 - After a test build, `pnpm test:quick` skips the real-time idle test. `pnpm test:soak` exercises the demo over repeated seven-minute cycles. `pnpm test:wall` runs twelve five-minute cycles with a test household in a full-screen weekly calendar and restarts between groups of cycles.
+- After a test build, `node tests/paired-wall.ts 72` leaves two paired test browsers running with the slideshow. One repeatedly opens offline and the other saves new groceries until they reconnect.
 - `pnpm test:capacity` copies a large test household to a new profile and verifies the complete calendar, 100 album photos and 150 cookbook pages. It uses sample fixtures in temporary folders.
 - `pnpm test:dates` checks the entire date range against independent calendar arithmetic and checks every minute against display hours with quarter-hour endpoints. It requires no app window.
 - `pnpm test:rollover` simulates 400 local days in an isolated copy of the dashboard and checks the active date, meals, daily chores, special repeat dates and idle slideshow. It leaves the Windows clock alone.
-- `pnpm build:windows` verifies each embedded resource and every file in the release ZIP before replacing the old ZIP. Only the test build accepts a temporary profile, simulated AC power, a local substitute for Google HTTP requests and scripted file dialogs. Production uses native Windows file dialogs.
+- `pnpm build:windows` verifies each embedded resource and every file in the release ZIP before replacing the old ZIP. Only the test build accepts a temporary profile, a simulated home network with a loopback test authority, simulated AC power, a local substitute for Google HTTP requests and scripted file dialogs. Production uses native Windows file dialogs.
 - `pnpm install:windows` installs under `%LOCALAPPDATA%\Programs\Family Calendar` and creates per-user desktop and Start menu shortcuts. An open display can keep running until the family closes it. Test the installer with `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\install-windows.ps1 -TestInstall`.
 - After building both test and release executables, use `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\shortcuts.ps1` to open trial desktop and Start menu links. This compares the extracted files to the release and tries an update with the original window still open. It uses separate temporary profiles.
 - After opening the installed app once, `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\verify-windows.ps1 -CheckRuntime` compares the installed program, both shortcuts and all extracted resources with the current release. Use `-TestInstall` in place of `-CheckRuntime` to check only the trial installation and its shortcuts. Neither check opens a saved calendar.
-- The build writes the standalone program to `release/Family Calendar/Family Calendar.exe` and the portable package to `release/Family-Calendar-Windows-x64.zip`. Generated builds and personal `.familycalendar` backups are excluded from Git.
+- The ZIP includes **Start here.html**, a self-contained guide generated from the companion, Family lists, offline tools, Google and privacy documents and seven sample screenshots. The build writes the standalone program to `release/Family Calendar/Family Calendar.exe` and the portable package to `release/Family-Calendar-Windows-x64.zip`. The same build packages the optional static app as `release/Family-Calendar-Lists.zip` with blank public settings. Generated builds and personal `.familycalendar` backups are excluded from Git.
 - `src/domain` contains calendar arithmetic, household rules and validation. `src/views` contains the dashboard and editors. `windows` contains the host, bundled runtime files and local storage code. The [project brief](../START-HERE.md), [glossary](../GLOSSARY.md) and [decisions](../docs/adr/) explain the scope. The [Google guide](GOOGLE.md) covers credentials and sync behavior.
 
 The approved [HTML reference](../family-wall.html) remains a separate visual prototype. The installed app is the place for saved edits.

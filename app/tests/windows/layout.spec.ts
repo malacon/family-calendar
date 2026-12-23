@@ -6,23 +6,9 @@ import {
   test as googleTest,
 } from '../google.ts';
 import { dateKey } from '../../src/domain/dates.ts';
-import { AxeBuilder } from '@axe-core/playwright';
+import { checkScreen } from './accessibility.ts';
 import type { Page } from '@playwright/test';
 import { action, button, expect, field, freeze, household, nav, test, top } from './fixtures.ts';
-
-async function checkScreen(page: Page, screen: string) {
-  const result = await new AxeBuilder({ page }).setLegacyMode().analyze();
-  expect
-    .soft(
-      result.violations.map((v) => ({
-        rule: v.id,
-        target: v.nodes[0].target,
-        detail: v.nodes[0].failureSummary,
-      })),
-      screen,
-    )
-    .toEqual([]);
-}
 
 googleTest(
   'the series, people, color and week controls stay accessible with eight family members',

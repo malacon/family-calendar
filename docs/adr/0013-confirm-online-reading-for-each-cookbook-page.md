@@ -1,0 +1,7 @@
+# Confirm online reading for each cookbook page
+
+[Decision 0011](0011-keep-capture-and-inference-on-the-display.md) keeps inference on the display by default. Some handwriting needs a stronger reader than the display can run. Allow one exception for the subscription holder sitting at the Windows display. The household administrator can enable a reader here. Each reading requires a separate decision about the visible page and the named recipient.
+
+Use the person's own [Codex CLI](https://developers.openai.com/codex/auth/) or [Claude Code](https://code.claude.com/docs/en/legal-and-compliance) installation and sign-in. A client update, account change or usage limit can interrupt reading. Fail closed when subscription access cannot be verified. Keep the choice out of household saves and backups. No account tokens pass through Family Calendar. Never fall back to a different provider or API billing.
+
+The client receives a cleaned copy of the selected page and a transcription prompt. Keep tools that can act on the household disabled. Require the same comparison with the page and explicit acceptance as for a local draft. Canceling cannot withdraw an image already sent. Leave voice, meal ideas, Demo and requests from a [paired Companion](0007-pair-a-companion-without-sharing-the-windows-host.md) outside this exception. A phone can save a page for the subscription holder to read later at the display.

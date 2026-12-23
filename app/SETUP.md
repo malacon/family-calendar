@@ -8,8 +8,10 @@ Start with Demo to try the display. You can set up chores, lists, meals and loca
 
 Use a landscape Windows PC with x64 Windows, .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime.
 
+**Already have a household?** Before opening the preview, choose **Settings → Backup & recovery → Save backup** in the existing version and keep the file private. Finish edits and close the old window. Builds under the same Windows account use the same household files. An older app may reject new fields.
+
 - **Already installed?** Open **Family Calendar** from the desktop or Start menu.
-- **Have the Windows app ZIP?** Extract `Family-Calendar-Windows-x64.zip` and open **Family Calendar.exe** in the extracted folder.
+- **Have the Windows app ZIP?** Extract `Family-Calendar-Windows-x64.zip`. Open **Start here.html** for the offline guides for phone setup, Family lists, recipes, voice, Google and privacy. Open **Family Calendar.exe** to start the app.
 - **Starting with the GitHub source?** Install Node.js 24 and pnpm 11, then run these commands in PowerShell from the repository root. The first build needs internet access.
 
 ```powershell
@@ -23,11 +25,63 @@ Open the new **Family Calendar** shortcut. You can also copy the portable ZIP fr
 
 ## Create your household
 
+Prefer to type on another device? Choose **Demo → Use my household → Set up on a phone** before typing any names. Follow [Use a phone or another computer](#use-a-phone-or-another-computer) below.
+
 On **Home**, tap **Demo** beside the clock, then **Use my household**. Enter a household name and add one person at a time. Tap **Create household**. To move an existing household from another PC, choose **Restore a household backup** on this screen instead.
 
 ![The household form filled in for Alex, Sam and Maya, with Add person and Create household controls.](screenshots/household.png)
 
 To change a name or color later, go to **Family → Family members**. Initials on the color swatches show which colors are in use.
+
+New households start with one serving per person. To change the default, or to set one after upgrading, open **Settings → Display & time → Household servings**. Leave it blank to start from the recipe’s yield. You can change servings for a single dish when planning a meal.
+
+## Use a phone or another computer
+
+For a quick copy of the shopping list, tap the phone icon beside **Groceries** in **Lists**. Scan each code and copy the text to your notes. This works without a network.
+
+To shop together with Windows asleep, [install Family lists](CLOUD.md). It connects directly to Google. A personal week can also share assigned chores and optional meal names with one person. Check for **Available offline** before you leave home.
+
+| [Shared shopping sheet](CLOUD.md#share-one-shopping-sheet) | [Personal week](CLOUD.md#share-a-personal-week) |
+| --- | --- |
+| [![Three items left to buy, lemons in the cart and groceries available offline.](screenshots/phone-lists.png)](screenshots/phone-lists.png) | [![My day with chores and a dinner time for one person.](screenshots/phone-day.png)](screenshots/phone-day.png) |
+
+For direct access to the display, join your home Wi-Fi. On Windows choose **Settings → Phone companion → Start sharing**. The display needs a Private network profile on a trusted connection. Review the optional [home address](COMPANION.md#what-happens-to-the-address) before continuing. A random name and the PC’s local IP appear in public DNS. Scan the code in a browser on the same home network and compare all six digits before approving.
+
+![Phone companion on Windows with the Start sharing and How to connect controls.](screenshots/phone-companion.png)
+
+Choose **Start sharing**. If the display has multiple connections, select your home network. Read the terms and review the local IP before continuing.
+
+![Review a fictional Wi-Fi address, DNS visibility, the certificate agreement and the unchecked consent box.](screenshots/phone-address.png)
+
+If you agree, choose **Create address and share**. When Windows asks about network access, allow private networks only. Scan the display’s code with your phone camera. Give the browser a name, request pairing and compare the six digits on both screens. On the display, approve only a matching request. Turn on photo permission if you want to send cookbook or album pictures.
+
+On iPhone with iOS 17.2 or later, wait for **Synced** in the paired Chrome tab. Choose **Share → Add to Home Screen → Add** and open the new icon right away on home Wi-Fi while Windows is sharing. If an older icon asks to pair, keep your Windows pairing and [add a new icon from the paired browser](COMPANION.md#add-a-home-screen-icon-after-pairing). Sync any pending edits before removing an old icon.
+
+On Windows, check **Settings → Phone companion → Remembered devices**. Look for **Home Screen linked** under the original phone. **Revoke** removes access for the browser and its linked icons together.
+
+[![One remembered Kitchen phone with Home Screen linked. The link remains visible when sharing is off.](screenshots/phone-linked.png)](screenshots/phone-linked.png)
+
+| Enter names on the phone | Shop with the family | Capture a cookbook page |
+| --- | --- | --- |
+| [![The Rivera household with three people, colors, nicknames and display preferences.](screenshots/phone-household.png)](screenshots/phone-household.png) | [![Shopping shows four purchases left, apples in the cart and an offline copy ready.](screenshots/phone-shopping.png)](screenshots/phone-shopping.png) | [![A sample soup recipe with two choices for reading the page and a link to save the original.](screenshots/phone-cookbook.png)](screenshots/phone-cookbook.png) |
+
+The first phone can create the household. Existing households open to Shopping. Allow temporary setup access on Windows when you want to edit people or display preferences again. Wait for **Synced** and **Available offline** before heading to the store. This paired view updates while the PC is awake and sharing. With approved setup access you can [sign in to Google on the phone](CLOUD.md#authorize-the-display-on-a-phone) and choose what to share.
+
+## Read a cookbook photo
+
+Printed text and [local AI](OFFLINE.md#read-a-cookbook-page-or-handwritten-card) work without a subscription. Online reading starts off. Try the [sample recipe](COMPANION.md#try-one-page-before-sharing-family-photos) before using a personal photo.
+
+1. In your Windows household, open **Settings → Cookbook reader**. [Connect ChatGPT or Claude](OFFLINE.md#read-a-page-with-chatgpt-or-claude) with your own subscription and choose **Save reader**. The examples below use a simulated ChatGPT sign-in.
+2. Open **Meals → Cookbooks → Choose scan or photo**. If you took the picture on your phone, choose **Save to Cookbooks** there, then open the recipe on Windows and choose **Edit**.
+3. Select a page and choose **Read with ChatGPT** or **Read with Claude**. Check the entire photo, including handwritten notes. Choose **Cancel** to keep it private or confirm the provider to send just that page. Your plan’s limits and charges apply.
+
+| Connect a reader | Confirm the selected page |
+| --- | --- |
+| [![Cookbook reader finds a ChatGPT sign-in in Codex CLI.](screenshots/reader-setup.png)](screenshots/reader-setup.png) | [![The Summer Soup photo with Cancel and Send to OpenAI buttons.](screenshots/reader-confirm.png)](screenshots/reader-confirm.png) |
+
+Compare the draft against the photo, especially fractions, units, servings and cooking times. Correct the text, tick the review box and choose **Use corrected text**. Review additional pages separately, then choose **Save recipe**.
+
+[![An editable Summer Soup draft beside its original page. Use corrected text stays disabled until the review box is checked.](screenshots/reader-review.png)](screenshots/reader-review.png)
 
 ## Choose your calendars
 

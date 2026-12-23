@@ -24,11 +24,19 @@ foreach ($name in $shipAssembly.GetManifestResourceNames()) {
     if (-not $one) { throw "Missing test resource $name" }
     try {
         $hash = (Get-FileHash -InputStream $two).Hash
-        if ((Get-FileHash -InputStream $one).Hash -ne $hash) { throw "Rebuild both programs. Different resource $name" }
-        $files[$name.Substring('FamilyCalendar/'.Length)] = $hash
+        $testHash = (Get-FileHash -InputStream $one).Hash
+        if ($name -eq 'FamilyCalendar/Family Calendar Sharing.exe') {
+            # The loopback-only trial authority is intentionally a different binary.
+            if ($testHash -eq $hash -or
+                $testHash -ne (Get-FileHash -LiteralPath (Join-Path $root 'build\HomeLink.Trial.exe')).Hash -or
+                $hash -ne (Get-FileHash -LiteralPath (Join-Path $root 'build\HomeLink.exe')).Hash) {
+                throw 'Wrong embedded HTTPS helper in a test or release build.'
+            }
+        } elseif ($testHash -ne $hash) { throw "Rebuild both programs. Different resource $name" }
+        $files[$name.Substring('FamilyCalendar/'.Length)] = $testHash
     } finally { $one.Dispose(); $two.Dispose() }
 }
-if (-not $files.Count -or $files.Count -ne $testAssembly.GetManifestResourceNames().Count) {
+if (-not $files.ContainsKey('Family Calendar Sharing.exe') -or $files.Count -ne $testAssembly.GetManifestResourceNames().Count) {
     throw 'Different resource inventories.'
 }
 
@@ -72,16 +80,17 @@ function Open-CalendarTrialShortcut($label, $versioned) {
         $extracted = Join-Path (Join-Path $folder 'Runtime') $name
         if ((Get-FileHash -LiteralPath $extracted).Hash -ne $files[$name]) { throw "Resource differed $name" }
     }
-    Write-Output "Opened $label and matched all $($files.Count) resources to the release."
+    Write-Output "Opened $label and verified all $($files.Count) installed resources against the trial build."
 }
 
 try {
     [void][IO.Directory]::CreateDirectory($scripts)
     [void][IO.Directory]::CreateDirectory((Join-Path $program 'Notices'))
-    foreach ($script in 'install-windows.ps1','verify-windows.ps1') {
+    foreach ($script in 'install-windows.ps1','verify-windows.ps1','release-files.ps1') {
         Copy-Item -LiteralPath (Join-Path $root "scripts\$script") -Destination $scripts
     }
-    foreach ($item in 'Read me.txt','Notices\Preact.txt','Notices\Valibot.txt','Notices\WebView2-LICENSE.txt','Notices\WebView2-NOTICE.txt') {
+    foreach ($item in (& "$scripts\release-files.ps1")) {
+        if ($item -eq 'Family Calendar.exe') { continue }
         Copy-Item -LiteralPath (Join-Path $release $item) -Destination (Join-Path $program $item)
     }
     Copy-Item -LiteralPath $trial -Destination $program
@@ -105,12 +114,12 @@ try {
     $owned = Get-Item -LiteralPath $scratch -Force
     if ($owned.Parent.FullName -eq $parent -and $owned.Name -eq $leaf -and
         -not ($owned.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        for ($attempt = 0; $attempt -lt 5; $attempt++) {
+        for ($attempt = 0; $attempt -lt 40; $attempt++) {
             try {
                 Remove-Item -LiteralPath $owned.FullName -Recurse -Force
                 break
             } catch {
-                if ($attempt -eq 4) { throw }
+                if ($attempt -eq 39) { throw }
                 # The WebView process can hold its cache briefly after exit.
                 Start-Sleep -Milliseconds 500
             }

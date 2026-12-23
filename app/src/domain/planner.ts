@@ -1,7 +1,7 @@
 import { displayLabel } from './event-people.ts';
+import { dishes, dishName } from './dishes.ts';
 import { addDays, dayNumber, timeKey, weekday, type Day } from './dates.ts';
 import {
-  groceryId,
   newId,
   palette,
   type CalendarEvent,
@@ -110,7 +110,9 @@ export function removeMember(d: Dashboard, id: string, reassignTo: string) {
 }
 
 export function mealName(d: Dashboard, meal: Meal) {
-  return d.recipes.find((r) => r.id === meal.recipeId)?.name || meal.title;
+  return dishes(meal)
+    .map((row) => dishName(d, row))
+    .join(' + ');
 }
 
 export function mealAt(d: Dashboard, day: Day, slot: Slot) {
@@ -135,9 +137,11 @@ export function planMeal(d: Dashboard, meal: Meal) {
 export function removeRecipe(d: Dashboard, recipeId: string) {
   // Keep planned meals as named meals when their cookbook entry is removed.
   for (const meal of d.meals) {
-    if (meal.recipeId !== recipeId) continue;
-    meal.title = mealName(d, meal);
-    meal.recipeId = null;
+    for (const dish of dishes(meal)) {
+      if (dish.recipeId !== recipeId) continue;
+      dish.title = dishName(d, dish);
+      dish.recipeId = null;
+    }
   }
   d.recipes = d.recipes.filter((r) => r.id !== recipeId);
 }
@@ -146,27 +150,6 @@ export function normalizeItem(name: string) {
   return name.trim().toLocaleLowerCase('en-US').replace(/\s+/g, ' ');
 }
 
-export type IngredientLine = { name: string; sources: string[] };
-
-// Count matching lines across meals while leaving quantities as written in
-// each recipe. Combining differently worded amounts would require a guess.
-export function groceryLines(recipes: { name: string; ingredients: string[] }[]) {
-  const lines = new Map<string, IngredientLine>();
-  for (const recipe of recipes) {
-    const seen = new Set<string>();
-    for (const text of recipe.ingredients) {
-      const key = normalizeItem(text);
-      if (!key || seen.has(key)) continue;
-      seen.add(key);
-      const line = lines.get(key) ?? { name: text.trim(), sources: [] };
-      line.sources.push(recipe.name);
-      lines.set(key, line);
-    }
-  }
-  return Array.from(lines.values());
-}
-
-// Use the same matching rules for typed lists and cookbook ingredients.
 // If there are older checked duplicates, prefer a still-open item.
 export function reviewListItems(list: SharedList, lines: string[]) {
   const existing = new Map<string, SharedList['items'][number]>();
@@ -197,14 +180,6 @@ export function addListItems(list: SharedList, lines: string[], group: string) {
   for (const title of add) {
     list.items.push({ id: newId(), title, quantity: '', group, done: false });
   }
-}
-
-export function addIngredients(d: Dashboard, lines: string[]) {
-  addListItems(
-    d.lists.find((l) => l.id === groceryId)!,
-    lines,
-    'For meals',
-  );
 }
 
 export function suggestedDinner(d: Dashboard, today: Day, time: string) {

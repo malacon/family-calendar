@@ -1,0 +1,9 @@
+# Share separate lists without delegating the display
+
+[0007](0007-pair-a-companion-without-sharing-the-windows-host.md) requires private pairing to reach the running Dashboard. A pairing cannot authorize a purchase when the PC is asleep. A synced folder also gives no reliable way to grant another account access to each future device file under Google's [per-file scope](https://developers.google.com/workspace/drive/api/guides/api-specific-auth).
+
+Give each browser its own short-lived permission for selected files. The owner can share one shopping sheet and, separately, a different personal sheet with each member. The shopping sheet carries only grocery history. A personal sheet receives seven days of one person's assigned chores and, by choice, meal titles and times. Only checkmarks travel back. Other members' tasks, calendar events, recipe pages, settings and access grants stay out. A new editor for a personal sheet requires a fresh file. Earlier history and downloaded copies can outlive revocation.
+
+Keep the [0008 change rules](0008-reconcile-changes-instead-of-replacing-household-files.md). Use raw append-only rows with stable change identities. Validate the previous history before accepting later rows. A shared editor can read, export or damage that history. No claim of tamper-proof storage is possible. Only the owner may link a display. Maintain independent local saves and an optional owner archive.
+
+Keep installation and Google sign-in on distinct browser origins from the paired Companion. The only extension to 0007's Google boundary is a time-limited flow that lets a paired person authorize a connection directly with Google and choose what the display receives. Windows exchanges the code and holds ongoing account grants. A paired device never receives grant material for an existing account. Opening or losing one of these permissions has no effect on the others.

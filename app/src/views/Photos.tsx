@@ -2,6 +2,7 @@ import { WeatherBanner } from './Weather.tsx';
 import { GooglePhotos } from './GooglePhotos.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../context.ts';
+import { Admin } from './Admin.tsx';
 import { clock, fmt } from '../domain/dates.ts';
 import { maxPhotos, without, type Photo } from '../domain/model.ts';
 import { host } from '../host.ts';
@@ -145,7 +146,11 @@ export function PhotoFrame({ idle, dismiss }: { idle: boolean; dismiss: () => vo
               label="Manage album"
               onClick={() => {
                 dismiss();
-                open(<Album />);
+                open(
+                  <Admin>
+                    <Album />
+                  </Admin>,
+                );
               }}
             />
             <Button

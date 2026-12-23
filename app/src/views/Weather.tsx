@@ -1,3 +1,4 @@
+import { Admin } from './Admin.tsx';
 import { useState } from 'preact/hooks';
 import { Radar } from './Radar.tsx';
 import { useApp } from '../context.ts';
@@ -182,7 +183,13 @@ export function HomeWeather() {
         icon="weather"
         label="Set up weather"
         className="weather-setup"
-        onClick={() => open(<WeatherLocation />)}
+        onClick={() =>
+          open(
+            <Admin>
+              <WeatherLocation />
+            </Admin>,
+          )
+        }
       >
         <span>Set up weather</span>
       </Button>
@@ -379,7 +386,16 @@ function WeatherDetails() {
       }
       footer={
         <>
-          <Button kind="quiet" onClick={() => replace(<WeatherLocation />)}>
+          <Button
+            kind="quiet"
+            onClick={() =>
+              replace(
+                <Admin>
+                  <WeatherLocation />
+                </Admin>,
+              )
+            }
+          >
             Change location
           </Button>
           <span class="push" />

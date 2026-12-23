@@ -35,6 +35,7 @@ export type Source = {
   elsewhere: boolean;
 };
 export type Account = {
+  fromPhone?: boolean;
   key: string;
   issue: string | null;
   name: string;

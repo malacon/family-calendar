@@ -144,7 +144,7 @@
     max-width: 10em;
     font-size: 1.19em;
   }
-  .bottom-nav button {
+  .bottom-nav > button {
     padding-inline: 0.8em;
   }
   .grouped-items {
@@ -285,7 +285,7 @@
   .screen-family .toolbar .btn:not(.icon-only) {
     padding-inline: 0.65em;
   }
-  .bottom-nav button {
+  .bottom-nav > button {
     padding-inline: 0.65em;
     font-size: 16px;
   }
@@ -345,14 +345,14 @@
     padding-inline: 4px;
     border-radius: 25px;
   }
-  .bottom-nav button {
+  .bottom-nav > button {
     flex-direction: column;
     gap: 3px;
     font-size: 15px;
     padding: 5px 1.1em;
     border-radius: 19px;
   }
-  .bottom-nav button .icon {
+  .bottom-nav > button .icon {
     width: 21px;
     height: 21px;
   }
@@ -578,7 +578,7 @@
   .screen-meals .toolbar .stepper .btn:not(.icon-only) {
     display: none;
   }
-  .bottom-nav button {
+  .bottom-nav > button {
     padding-inline: 0.85em;
   }
   .page-heading.home-heading h1 {
@@ -632,7 +632,7 @@
   .agenda-picker {
     padding-block: 8px;
   }
-  .bottom-nav button {
+  .bottom-nav > button {
     min-height: 44px;
     padding-block: 0.4em;
   }

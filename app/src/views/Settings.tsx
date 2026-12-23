@@ -9,6 +9,11 @@ import { Icon, type Glyph } from '../icons.tsx';
 import { Button, Check, Choice, Confirm, FormActions, Modal, TextField } from '../ui.tsx';
 import { TimeField } from './Pickers.tsx';
 import { People } from './Family.tsx';
+import { VoiceSettings } from './VoiceSettings.tsx';
+import { ReaderSettings } from './ReaderSettings.tsx';
+import { PhoneSettings, GroceryActivity } from './PhoneSettings.tsx';
+import { PinEditor } from './Admin.tsx';
+import { DriveSettings } from './DriveSettings.tsx';
 import { Album } from './Photos.tsx';
 import { EventSearch } from './EventSearch.tsx';
 import { GoogleCalendars } from './Google.tsx';
@@ -40,9 +45,21 @@ function Setting({
 }
 
 export function Settings() {
-  const {weather} = useApp();
-  const { data, album, workspace, version, task, switchTo, open, today, fullscreen, toggleFullscreen } =
-    useApp();
+  const { weather } = useApp();
+  const {
+    data,
+    album,
+    workspace,
+    version,
+    task,
+    switchTo,
+    open,
+    today,
+    fullscreen,
+    toggleFullscreen,
+    voice,
+    phones,
+  } = useApp();
   const demo = workspace === 'demo';
   const choose = () =>
     void task(async () => {
@@ -57,7 +74,7 @@ export function Settings() {
         <p>
           {demo
             ? 'You’re trying sample data. Your own household has a separate calendar, lists and meals.'
-            : 'Events come from Google Calendar. Chores, lists, meals and the photo album stay on this PC.'}
+            : 'Your household is saved on this PC. Choose which devices and Google services to connect.'}
         </p>
         <Button kind="primary" onClick={choose}>
           {demo ? 'Use my household' : 'Switch to demo'}
@@ -67,6 +84,28 @@ export function Settings() {
         </Button>
       </div>
       <div>
+        <Setting
+          icon="mic"
+          title="Voice commands"
+          description={voice.enabled ? 'On · Offline speech' : 'Off · Optional offline speech'}
+          onClick={() => open(<VoiceSettings />)}
+        />
+        {!demo && (
+          <Setting
+            icon="book"
+            title="Cookbook reader"
+            description="Optional online reading with ChatGPT or Claude"
+            onClick={() => open(<ReaderSettings />)}
+          />
+        )}
+        <Setting
+          icon="phone"
+          title="Phone companion"
+          description={
+            phones.address ? 'Sharing is on · Manage devices' : 'Set up or pair a phone or computer'
+          }
+          onClick={() => open(<PhoneSettings />)}
+        />
         {!demo && (
           <Setting
             icon="Calendar"
@@ -75,9 +114,24 @@ export function Settings() {
             onClick={() => open(<GoogleCalendars />)}
           />
         )}
-        {!demo && <Setting icon="weather" title="Weather location"
-          description={weather.place ? placeName(weather.place) : 'Set up local forecasts and NWS alerts'}
-          onClick={() => open(<WeatherLocation />)} />}
+        {!demo && (
+          <Setting
+            icon="basket"
+            title="Google Drive"
+            description="Sync grocery changes and a readable list"
+            onClick={() => open(<DriveSettings />)}
+          />
+        )}
+        {!demo && (
+          <Setting
+            icon="weather"
+            title="Weather location"
+            description={
+              weather.place ? placeName(weather.place) : 'Set up local forecasts and NWS alerts'
+            }
+            onClick={() => open(<WeatherLocation />)}
+          />
+        )}
         <Setting
           icon="Family"
           title="Family members"
@@ -114,12 +168,28 @@ export function Settings() {
             onClick={() => open(<EventSearch archive />)}
           />
         )}
+        {!demo && data.groceryJournal?.some((entry) => entry.device !== 'initial') && (
+          <Setting
+            icon="history"
+            title="Grocery activity"
+            description="Recent changes from the display and paired devices"
+            onClick={() => open(<GroceryActivity />)}
+          />
+        )}
         <Setting
           icon="history"
           title="Backup & recovery"
           description="Save a copy or restore an earlier version"
           onClick={() => open(<Backups />)}
         />
+        {!demo && (
+          <Setting
+            icon="settings"
+            title="Administrator PIN"
+            description="Protect settings and pairing on this display"
+            onClick={() => open(<PinEditor />)}
+          />
+        )}
         <Setting
           icon={fullscreen ? 'collapse' : 'expand'}
           title={fullscreen ? 'Exit full screen' : 'Full screen'}
@@ -152,7 +222,7 @@ export function Settings() {
 }
 
 function Setup() {
-  const { task, switchTo, setError, busy } = useApp();
+  const { task, switchTo, setError, busy, open } = useApp();
   const review = useRestore('family', true);
   const [household, setHousehold] = useState('');
   const [names, setNames] = useState(['']);
@@ -170,7 +240,7 @@ function Setup() {
   return (
     <Modal
       title="Set up your household"
-      subtitle="You can connect Google calendars after adding your family members."
+      subtitle="Add the people who share this display."
       onSave={create}
       footer={<FormActions save="Create household" />}
     >
@@ -204,6 +274,12 @@ function Setup() {
       {names.length < 12 && (
         <Button kind="text" icon="plus" onClick={() => setNames((old) => [...old, ''])}>
           Add person
+        </Button>
+      )}
+      <small>Meals start with one serving per person. Change this in Display &amp; time.</small>
+      {!household && !names.some(Boolean) && (
+        <Button kind="quiet" disabled={busy} icon="phone" onClick={() => open(<PhoneSettings />)}>
+          Set up on a phone
         </Button>
       )}
       <Button kind="quiet" disabled={busy} icon="upload" onClick={() => review()}>
@@ -257,6 +333,16 @@ function DisplaySettings() {
           onValue={(v) => patch({ use24h: v === '24' })}
         />
       </div>
+      <TextField
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={999}
+        label="Household servings"
+        placeholder="Use the recipe’s original servings"
+        value={preferences.servings ?? ''}
+        onValue={(value) => patch({ servings: value ? Number(value) : undefined })}
+      />
       <Choice
         label="Start photos after inactivity"
         value={String(preferences.idleMinutes)}
@@ -400,6 +486,9 @@ function useRestore(workspace: Workspace, setup = false) {
           }
         >
           <p>{describeCalendar(next)}</p>
+          {workspace === 'family' && !setup && (
+            <p>Restoring clears paired devices and pauses Drive sync.</p>
+          )}
           {setup ? (
             <p>This creates your household from the backup. Your demo calendar will stay separate.</p>
           ) : (

@@ -12,6 +12,7 @@ import {
 } from '../domain/planner.ts';
 import { Button, Check, Choice, Confirm, Empty, FormActions, Header, Modal, TextField } from '../ui.tsx';
 import { DayField } from './Pickers.tsx';
+import { Admin } from './Admin.tsx';
 import { Icon } from '../icons.tsx';
 import { EventDetails, eventTime } from './Events.tsx';
 
@@ -348,7 +349,7 @@ export function MemberEditor({ person }: { person?: Member }) {
 }
 
 function Reassign({ person }: { person: Member }) {
-  const { data, close, change, google, task, notify, setError } = useApp();
+  const { data, close, change, google, task, notify, setError, phones } = useApp();
   const connected = google.sources.some(
     (s) =>
       s.memberIds.includes(person.id) ||
@@ -377,6 +378,9 @@ function Reassign({ person }: { person: Member }) {
           );
       }}
     >
+      {phones.devices.some((device) => device.member === person.id) && (
+        <p>Their paired devices will lose access and discard unsent changes on reconnect.</p>
+      )}
       <Choice
         label="Show their events and chores under"
         value={recipient}
@@ -441,7 +445,13 @@ function FamilyCard({ person }: { person: Member }) {
       <button
         class="portrait"
         type="button"
-        onClick={() => open(<MemberEditor person={person} />)}
+        onClick={() =>
+          open(
+            <Admin>
+              <MemberEditor person={person} />
+            </Admin>,
+          )
+        }
         title={'Edit member ' + person.name}
         aria-description="Edit family member"
       >
@@ -504,7 +514,17 @@ export function Family() {
             <Button label="Next member" icon="next" onClick={() => move(1)} />
           </div>
         )}
-        <Button icon="Family" label="Family members" onClick={() => open(<People />)} />
+        <Button
+          icon="Family"
+          label="Family members"
+          onClick={() =>
+            open(
+              <Admin>
+                <People />
+              </Admin>,
+            )
+          }
+        />
         <Button onClick={() => open(<AllChores />)}>All chores</Button>
         <Button kind="primary" icon="plus" onClick={() => open(<ChoreEditor />)}>
           Chore

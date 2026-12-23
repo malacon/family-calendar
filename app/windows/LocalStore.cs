@@ -22,6 +22,36 @@ namespace WarmModern
         readonly string snapshots;
         readonly Dictionary<string, byte[]> loadedVersions = new Dictionary<string, byte[]>();
         public readonly string Pictures;
+        int wrongPins;
+        DateTime retryPinAfter;
+        string PinFile { get { return Path.Combine(data, "settings-pin.bin"); } }
+        public bool HasPin { get { return File.Exists(PinFile); } }
+
+        // A touch-screen guard for settings on this PC, independent of portable
+        // backups and the household. Windows sign-in remains the security control.
+        public void CheckPin(string pin)
+        {
+            if (!HasPin) return;
+            if (DateTime.UtcNow < retryPinAfter)
+                throw new InvalidDataException("Wait a minute before trying the PIN again.");
+            var bytes = ProtectedData.Unprotect(File.ReadAllBytes(PinFile), null, DataProtectionScope.CurrentUser);
+            if (Utf8.GetString(bytes) != pin)
+            {
+                if (++wrongPins >= 5) { wrongPins = 0; retryPinAfter = DateTime.UtcNow.AddMinutes(1); }
+                throw new InvalidDataException("Check the PIN and try again.");
+            }
+            wrongPins = 0;
+        }
+
+        public void SetPin(string current, string next)
+        {
+            CheckPin(current);
+            if (next == "") { File.Delete(PinFile); return; }
+            if (next == null || !Regex.IsMatch(next, @"\A[0-9]{4,8}\z"))
+                throw new InvalidDataException("Choose a PIN of 4 to 8 digits.");
+            var bytes = ProtectedData.Protect(Utf8.GetBytes(next), null, DataProtectionScope.CurrentUser);
+            Replace(PinFile, null, output => output.Write(bytes, 0, bytes.Length));
+        }
         ZipArchive pendingImport;
 
         public LocalStore(string root)
@@ -50,6 +80,27 @@ namespace WarmModern
                 string path = Path.Combine(data, "open-windowed");
                 if (value) { if (File.Exists(path)) File.Delete(path); }
                 else if (!File.Exists(path)) Replace(path, null, stream => WriteText(stream, "windowed"));
+            }
+        }
+
+        // This choice belongs to the display. A household backup cannot turn
+        // on network access or choose a subscription on a different PC.
+        public string CookbookReader
+        {
+            get
+            {
+                string path = Path.Combine(data, "cookbook-reader.txt");
+                if (!File.Exists(path) || new FileInfo(path).Length > 16) return "off";
+                string value = File.ReadAllText(path);
+                return value == "openai" || value == "claude" ? value : "off";
+            }
+            set
+            {
+                string path = Path.Combine(data, "cookbook-reader.txt");
+                if (value == "off") { File.Delete(path); return; }
+                if (value != "openai" && value != "claude")
+                    throw new InvalidDataException("Choose a cookbook reader.");
+                Replace(path, null, stream => WriteText(stream, value));
             }
         }
 
@@ -233,6 +284,16 @@ namespace WarmModern
                 throw new InvalidDataException("Choose a valid JPEG picture under 4 MB.");
             using (var sha = SHA256.Create())
                 return BitConverter.ToString(sha.ComputeHash(jpeg)).Replace("-", "").ToLowerInvariant();
+        }
+
+        public string ReadPicture(string key)
+        {
+            using (var file = File.OpenRead(Picture(key)))
+            {
+                var bytes = ReadLimited(file, MaxImageBytes);
+                if (ImageKey(bytes) != key) throw new InvalidDataException("This picture is damaged. Select a new copy.");
+                return Convert.ToBase64String(bytes);
+            }
         }
 
         public string AddPicture(byte[] jpeg, string expected = null)

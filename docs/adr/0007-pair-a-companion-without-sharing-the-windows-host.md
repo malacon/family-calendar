@@ -1,0 +1,3 @@
+# Pair a companion without sharing the Windows host
+
+The phone needs a trustworthy web address while the dashboard has privileged access to local files and Google connections. Serve a separate, limited companion over private HTTPS with explicit pairing and revocation, and keep the Windows bridge, credentials, Demo, backups and Google accounts off that interface. The administrator can allow a paired member to see today’s event titles and times with the calendar owners’ consent. Never cache these on the phone. This costs a private connection setup step on each device initially, but avoids a public listener, certificate warnings and an always-on hosted household database.

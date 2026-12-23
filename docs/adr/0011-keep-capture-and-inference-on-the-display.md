@@ -1,0 +1,5 @@
+# Keep microphone capture and optional inference on the display
+
+Microphone input, the Household’s schedule and photographs of family writing can all identify people. Sending them to a service would make basic controls depend on connectivity, consent to outside processing and a provider's billing rules. Run speech and the optional recipe model locally. Download engines and weights separately through an explicit setup step. Keep them out of backups and release archives. A missing or unsuitable model leaves touch controls and manual entry available.
+
+Only the Windows host can start audio capture. A short-lived result can propose a change through the normal Dashboard workflow. Confirmation must refer to the same item, day and Household. Never retain audio or recognition history. For recipes, keep the source page available and require review before applying a draft. Suggestions must refer to saved recipes and go through ordinary meal planning. The models have no authority to save changes or request external tools. A future online option needs its own explicit decision before sending any page, plan or recording.

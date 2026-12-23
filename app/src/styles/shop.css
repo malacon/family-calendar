@@ -1,0 +1,41 @@
+#shop header {
+  margin-bottom: 1.3rem;
+}
+#shop a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+#shop code,
+#shop footer,
+#shop summary,
+#shop [role='status'] {
+  overflow-wrap: anywhere;
+}
+#shop .shopping-info {
+  flex-wrap: wrap;
+}
+#shop details[open] {
+  padding-bottom: 14px;
+}
+#shop .minimal {
+  white-space: normal;
+  text-align: left;
+}
+#shop details label {
+  overflow-wrap: anywhere;
+}
+#shop .personal h2 {
+  font-size: 1.04rem;
+  margin: 1.35rem 0 0.45rem;
+}
+#shop .personal .purchase {
+  margin-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+#shop .personal .phone-meal {
+  margin: 0 0 0.75rem;
+}
+#shop .personal .phone-meal strong {
+  color: var(--ink);
+}

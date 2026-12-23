@@ -54,12 +54,14 @@ export function Recovery({
   message,
   workspace,
   retry,
+  beforeRestore,
   back,
   openProfile,
 }: {
   message: string;
   workspace?: Workspace;
   retry: () => Promise<void>;
+  beforeRestore: () => void;
   back?: () => void;
   openProfile: (target: Workspace) => Promise<void>;
 }) {
@@ -93,6 +95,7 @@ export function Recovery({
     setError('');
     try {
       if (preview.external) await host('restorePictures', { keys: pictureKeys(preview.data) });
+      beforeRestore();
       await host('save', { workspace, content: JSON.stringify(preview.data) });
       setPreview(undefined);
       await retry();
@@ -128,6 +131,7 @@ export function Recovery({
               </p>
             )}
             <p>{describeCalendar(preview.data)}</p>
+            {workspace === 'family' && <p>Restoring clears paired devices and pauses Drive sync.</p>}
             <Button kind="primary" disabled={busy} onClick={restore}>
               Replace with this copy
             </Button>

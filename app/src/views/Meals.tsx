@@ -12,24 +12,15 @@ import {
   weekDays,
   type Day,
 } from '../domain/dates.ts';
+import { dishes, recipesForMeal } from '../domain/dishes.ts';
+import { DishFields, draftDish, plannedDish } from './DishFields.tsx';
 import { defaultTimes, groceryId, slots, type Slot } from '../domain/model.ts';
 import { clearMeal, mealAt, mealName, planMeal } from '../domain/planner.ts';
 import { foodUrl } from '../pictures.ts';
 import { Icon } from '../icons.tsx';
-import {
-  Button,
-  Check,
-  Choice,
-  Confirm,
-  FormActions,
-  Header,
-  Modal,
-  Segments,
-  Stepper,
-  TextField,
-} from '../ui.tsx';
+import { Button, Check, Confirm, FormActions, Header, Modal, Segments, Stepper } from '../ui.tsx';
 import { DayField, TimeField } from './Pickers.tsx';
-import { Library, RecipeDetails } from './Recipes.tsx';
+import { Library, RecipeChoices, RecipeDetails } from './Recipes.tsx';
 import { Groceries } from './Groceries.tsx';
 
 type MealTarget = { day: Day; slot: Slot };
@@ -41,20 +32,23 @@ export function MealEditor({ day, slot, recipeId }: MealTarget & { recipeId?: st
   const [date, setDate] = useState(day);
   const [kind, setKind] = useState(slot);
   const [time, setTime] = useState(original?.time ?? defaultTimes[slot]);
-  const [name, setName] = useState(original?.title ?? '');
   const [keepBoth, setKeepBoth] = useState(true);
-  const [recipe, setRecipe] = useState(recipeId ?? original?.recipeId ?? '');
-  const [mode, setMode] = useState<'Recipe' | 'Quick meal'>(
-    recipe || (!original && data.recipes.length) ? 'Recipe' : 'Quick meal',
+  const [rows, setRows] = useState(() =>
+    editing && original
+      ? dishes(original).map((dish, i) => draftDish(data, i > 0, dish))
+      : [draftDish(data, false, undefined, recipeId)],
   );
-  const selected = data.recipes.find((r) => r.id === recipe);
   const inUse = mealAt(data, date, kind);
   const replacing = inUse && (!editing || day !== date || slot !== kind);
   const swapping = replacing && editing && keepBoth;
   const submit = async () => {
     if (!isDay(date)) return setError('Choose a date.');
-    if (mode === 'Recipe' && !selected) return setError('Choose a recipe.');
-    if (mode === 'Quick meal' && !name.trim()) return setError('Enter a meal name.');
+    for (const row of rows) {
+      if (row.kind === 'Recipe' && !row.id) return setError('Choose a recipe.');
+      if (row.kind === 'Leftovers' && !row.from) return setError('Choose a source for the leftovers.');
+      if (row.kind.startsWith('Quick') && !row.name.trim()) return setError('Enter a meal name.');
+    }
+    const [main, ...sides] = rows.map(plannedDish);
     const saved = await change(
       (d) => {
         if (editing) clearMeal(d, day, slot);
@@ -63,8 +57,8 @@ export function MealEditor({ day, slot, recipeId }: MealTarget & { recipeId?: st
           day: date,
           slot: kind,
           time,
-          recipeId: mode === 'Recipe' ? recipe : null,
-          title: mode === 'Quick meal' ? name.trim() : '',
+          ...main,
+          ...(sides.length ? { sides } : {}),
         });
       },
       swapping ? 'Meals swapped' : 'Meal planned',
@@ -90,6 +84,7 @@ export function MealEditor({ day, slot, recipeId }: MealTarget & { recipeId?: st
   return (
     <Modal
       title={editing ? 'Change meal' : 'Plan a meal'}
+      draftChanged={rows.length !== (editing && original ? dishes(original).length : 1)}
       onSave={submit}
       footer={
         <FormActions
@@ -114,39 +109,27 @@ export function MealEditor({ day, slot, recipeId }: MealTarget & { recipeId?: st
           setTime(mealAt(data, date, value)?.time ?? defaultTimes[value]);
         }}
       />
-      {data.recipes.length > 0 && (
-        <Segments<'Recipe' | 'Quick meal'>
-          options={['Recipe', 'Quick meal']}
-          label="Meal type"
-          value={mode}
-          onChange={setMode}
+      {rows.map((row, index) => (
+        <DishFields
+          key={row.key}
+          row={row}
+          index={index}
+          when={date + time}
+          original={editing ? original : undefined}
+          update={(patch) =>
+            setRows((old) => old.map((r) => (r.key === row.key ? { ...r, ...patch } : r)))
+          }
+          remove={() => setRows((old) => old.filter((r) => r.key !== row.key))}
         />
-      )}
-      {mode === 'Recipe' ? (
-        <Choice
-          label="Recipe"
-          value={recipe}
-          required
-          choices={[
-            { value: '', name: 'Choose from Cookbooks' },
-            ...data.recipes.map((r) => ({ value: r.id, name: r.name })),
-          ]}
-          onValue={setRecipe}
-        />
-      ) : (
-        <TextField
-          label="Meal name"
-          placeholder="e.g. Breakfast for dinner"
-          required
-          maxLength={90}
-          value={name}
-          onValue={setName}
-        />
-      )}
-      {selected && mode === 'Recipe' && (selected.book || selected.page) && (
-        <small>
-          {[selected.book, selected.page && 'p. ' + selected.page].filter(Boolean).join(' · ')}
-        </small>
+      ))}
+      {rows.length < 12 && (
+        <Button
+          icon="plus"
+          kind="quiet"
+          onClick={() => setRows((old) => [...old, draftDish(data, true)])}
+        >
+          Add dish
+        </Button>
       )}
       {replacing && editing && (
         <Check checked={keepBoth} onChange={setKeepBoth}>
@@ -173,7 +156,8 @@ export function MealEditor({ day, slot, recipeId }: MealTarget & { recipeId?: st
 function MealHero({ day, slot }: MealTarget) {
   const { data, today, open, go } = useApp();
   const meal = mealAt(data, day, slot);
-  const recipe = data.recipes.find((r) => r.id === meal?.recipeId);
+  const recipes = recipesForMeal(data, meal);
+  const recipe = recipes[0]?.recipe;
   const edit = () => open(<MealEditor day={day} slot={slot} />);
   if (!meal)
     return (
@@ -193,7 +177,8 @@ function MealHero({ day, slot }: MealTarget) {
   const name = mealName(data, meal);
   const when = day === today && slot === 'Dinner' ? 'Tonight' : relativeDay(day, today);
   const meta = [
-    recipe?.servings && 'Serves ' + recipe.servings,
+    (meal.servings || recipe?.servings) && 'Serves ' + (meal.servings ?? recipe?.servings),
+    meal.extra && meal.extra + ' extra',
     recipe?.minutes && recipe.minutes + ' min',
   ].filter(Boolean);
   return (
@@ -213,13 +198,19 @@ function MealHero({ day, slot }: MealTarget) {
         <h2>{name}</h2>
         {!!meta.length && <p>{meta.join('  ·  ')}</p>}
         <div class="hero-actions">
-          {recipe && (
-            <Button
-              kind="light"
-              onClick={() => open(<RecipeDetails id={recipe.id} day={day} slot={slot} />)}
-            >
-              Open recipe <Icon name="next" />
+          {recipes.length > 1 ? (
+            <Button kind="light" onClick={() => open(<RecipeChoices day={day} slot={slot} />)}>
+              Open recipes <Icon name="next" />
             </Button>
+          ) : (
+            recipe && (
+              <Button
+                kind="light"
+                onClick={() => open(<RecipeDetails id={recipe.id} day={day} slot={slot} />)}
+              >
+                Open recipe <Icon name="next" />
+              </Button>
+            )
           )}
           <Button kind="light" onClick={() => go('Lists', { listId: groceryId })}>
             Groceries <Icon name="next" />

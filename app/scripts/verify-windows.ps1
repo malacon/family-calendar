@@ -29,8 +29,7 @@ if ([IO.File]::Exists($menuLink) -and $shell.CreateShortcut($menuLink).TargetPat
     $folder = $version
 }
 $exe = Join-Path $folder 'Family Calendar.exe'
-$files = @('Family Calendar.exe','Read me.txt','Notices\Preact.txt','Notices\Valibot.txt',
-    'Notices\WebView2-LICENSE.txt','Notices\WebView2-NOTICE.txt')
+$files = @(& "$PSScriptRoot\release-files.ps1")
 foreach ($file in $files) {
     $expected = (Get-FileHash -LiteralPath (Join-Path $source $file)).Hash
     if ($expected -ne (Get-FileHash -LiteralPath (Join-Path $folder $file)).Hash) {

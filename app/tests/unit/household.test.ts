@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { blankCalendar, demoCalendar } from '../../src/domain/seed.ts';
 import { parseCalendar, validated } from '../../src/domain/model.ts';
+import { ingredientLines } from '../../src/domain/ingredients.ts';
+import { addShopping } from '../../src/domain/shopping.ts';
 import {
-  addIngredients,
   addListItems,
   reviewListItems,
   clearMeal,
   due,
-  groceryLines,
   homeChores,
   mealAt,
   mealName,
@@ -38,17 +38,21 @@ test('the Home meal prompt never edits an earlier dinner when no future meal rem
 });
 
 test('the shopping review groups exact ingredients per meal, keeping distinct quantities separate', () => {
-  const lines = groceryLines([
+  const recipes = [
     { name: 'Supper', ingredients: ['1 cup rice', ' Rice ', 'rice', 'Black  beans'] },
     { name: 'Picnic', ingredients: ['RICE', 'black beans', '2 cups rice'] },
     { name: 'Picnic', ingredients: ['Rice'] },
-  ]);
-  assert.deepEqual(lines, [
-    { name: '1 cup rice', sources: ['Supper'] },
-    { name: 'Rice', sources: ['Supper', 'Picnic', 'Picnic'] },
-    { name: 'Black  beans', sources: ['Supper', 'Picnic'] },
-    { name: '2 cups rice', sources: ['Picnic'] },
-  ]);
+  ];
+  const lines = ingredientLines(recipes.map((recipe) => ({ recipe: { ...recipe, servings: null } })));
+  assert.deepEqual(
+    lines.map(({ name, sources }) => ({ name, sources: sources.map((s) => s.recipe) })),
+    [
+      { name: '1 cup rice', sources: ['Supper'] },
+      { name: 'Rice', sources: ['Supper', 'Picnic', 'Picnic'] },
+      { name: 'Black  beans', sources: ['Supper', 'Picnic'] },
+      { name: '2 cups rice', sources: ['Picnic'] },
+    ],
+  );
 });
 
 test('a shared chore has the same identity and completion on both screens across reloads', () => {
@@ -91,7 +95,12 @@ test('the upcoming meal changes at the right minute and never suggests a past me
 
 test('ingredient selection avoids duplicates, restores checked items and keeps quantities', () => {
   const d = demoCalendar(today);
-  addIngredients(d, ['  apples  ', 'Lemons', 'Garlic', 'Garlic', '  ']);
+  const recipe = {
+    name: 'Picnic',
+    servings: null,
+    ingredients: ['  apples  ', 'Lemons', 'Garlic', 'Garlic', '  '],
+  };
+  addShopping(d, ingredientLines([{ recipe }]));
   assert.equal(d.lists[0].items.length, 9);
   assert.equal(d.lists[0].items.find((i) => i.title === 'Apples')?.done, false);
   assert.equal(d.lists[0].items.find((i) => i.title === 'Lemons')?.quantity, '3');

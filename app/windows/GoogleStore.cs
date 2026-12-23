@@ -13,6 +13,7 @@ namespace WarmModern
     {
         public GoogleChange change { get; set; }
         public string sourceKey { get; set; }
+        public string file { get; set; }
         public string eventId { get; set; }
         public string[] memberIds { get; set; }
         public bool series { get; set; }
@@ -24,6 +25,7 @@ namespace WarmModern
         public string content { get; set; }
         public string key { get; set; }
         public string personId { get; set; }
+        public bool meals { get; set; }
         public bool editable { get; set; }
         public string action { get; set; }
     }
@@ -34,12 +36,20 @@ namespace WarmModern
         public string client_secret { get; set; }
     }
 
+    internal class GoogleGrant
+    {
+        public string key { get; set; }
+        public string refreshToken { get; set; }
+        public GoogleClient webClient { get; set; }
+    }
+
     internal sealed class GoogleData
     {
         public List<CalendarAccount> accounts { get; set; }
         public List<AlbumPhoto> photos { get; set; }
         public GoogleData() { accounts = new List<CalendarAccount>(); photos = new List<AlbumPhoto>(); }
         public GoogleClient client { get; set; }
+        public DriveGrant drive { get; set; }
     }
 
     // Only the native host can read the desktop client and the account grants.
@@ -59,6 +69,13 @@ namespace WarmModern
 
         sealed class DesktopFile { public GoogleClient installed { get; set; } }
 
+        static bool ValidClient(GoogleClient client)
+        {
+            return client != null && client.client_id != null &&
+                Regex.IsMatch(client.client_id, @"\A[A-Za-z0-9_-]{1,200}\.apps\.googleusercontent\.com\z") &&
+                !String.IsNullOrWhiteSpace(client.client_secret) && client.client_secret.Length <= 512;
+        }
+
         GoogleClient ReadClient(string path)
         {
             try
@@ -67,10 +84,7 @@ namespace WarmModern
                 if (info.Exists && info.Length <= 65536)
                 {
                     var client = json.Deserialize<DesktopFile>(File.ReadAllText(path)).installed;
-                    if (client != null && client.client_id != null &&
-                        Regex.IsMatch(client.client_id, @"\A[A-Za-z0-9_-]{1,200}\.apps\.googleusercontent\.com\z") &&
-                        !String.IsNullOrWhiteSpace(client.client_secret) && client.client_secret.Length <= 512)
-                        return client;
+                    if (ValidClient(client)) return client;
                 }
             }
             catch (Exception) { /* Do not echo a path, JSON or secret in an error. */ }
@@ -137,12 +151,48 @@ namespace WarmModern
             var data = Read();
             switch (command.action)
             {
+                case "beginGoogle": return ReserveConsent(data, command);
+                case "reviewGoogle": return ReviewConsent(data, command.key, cancel);
+                case "shareDrive": ShareDrive(data, command, cancel); break;
+                case "shareGoogle": ShareConsent(data, command, cancel); break;
                 case "status": ReconcilePhotos(data); break;
+                case "connectDrive": ConnectDrive(data, cancel, false); break;
+                case "reconnectDrive": ConnectDrive(data, cancel, true); break;
+                case "disconnectDrive":
+                    if (data.drive != null)
+                    {
+                        access.Remove(data.drive.key);
+                        driveFiles.Clear();
+                        data.drive = null;
+                        Save(data);
+                    }
+                    break;
+                case "openDrive":
+                    if (data.drive == null) throw new InvalidDataException("Connect Drive first.");
+                    OpenBrowser("https://drive.google.com/drive/folders/" + Q(data.drive.folder));
+                    break;
+                case "createPersonal":
+                case "openPersonal":
+                case "unlinkPersonal": PersonalRequest(data, command, cancel); break;
+                case "personalRead":
+                case "personalPublish": return PersonalRequest(data, command, cancel);
+                case "linkShopping":
+                case "unlinkShopping": ShoppingRequest(data, command, cancel); break;
+                case "shoppingRead":
+                case "shoppingAppend": return ShoppingRequest(data, command, cancel);
+                case "driveList":
+                case "driveRead":
+                case "driveAppend":
+                case "drivePublish": return DriveRequest(data, command, cancel);
                 case "setupPage": OpenGoogleHelp(command.key); break;
+                case "claimPhonePhotos": return ClaimPhonePhotos(command);
+                case "finishPhonePhotos": FinishPhonePhotos(data, command); break;
                 case "pickGooglePhotos": return PickPhotos(data, command.limit, cancel);
                 case "captionPhoto":
                 case "removePhoto": EditPhoto(data, command); break;
-                case "finishPhotos": CommitPhotos(data, command); break;
+                case "finishPhotos":
+                    if (command.key != null) throw new InvalidDataException("Use this display's selection.");
+                    CommitPhotos(data, command); break;
                 case "endGooglePhotos": EndSelection(data); return null;
                 case "refresh": Refresh(data, cancel); break;
                 case "readSeries": return ReadSeries(data, command, cancel);
@@ -166,7 +216,8 @@ namespace WarmModern
                 case "show": Show(data, command, cancel); break;
                 case "connect": Connect(data, command, cancel); break;
                 case "configure":
-                    if (data.accounts.Count > 0) throw new InvalidDataException("Disconnect your accounts first.");
+                    if (data.drive != null && data.drive.webClient == null) throw new InvalidDataException("Disconnect Google Drive before changing the desktop client.");
+                    if (data.accounts.Exists(a => a.webClient == null)) throw new InvalidDataException("Disconnect your accounts first.");
                     if (clientFile != null)
                     {
                         data.client = ReadClient(clientFile);

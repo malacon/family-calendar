@@ -19,7 +19,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Family Calendar")]
 [assembly: AssemblyProduct("Family Calendar")]
 [assembly: AssemblyDescription("Warm Modern family dashboard")]
-[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.5.1.0")]
+[assembly: AssemblyInformationalVersion("0.5.1-preview.1")]
 #if TEST_BUILD
 [assembly: AssemblyConfiguration("Test")]
 #else
@@ -85,8 +86,10 @@ namespace WarmModern
     {
         public int id { get; set; }
         public string action { get; set; }
+        public string provider { get; set; }
         public string workspace { get; set; }
         public string content { get; set; }
+        public string iconTicket { get; set; }
         public string key { get; set; }
         public string[] keys { get; set; }
         public bool value { get; set; }
@@ -105,12 +108,21 @@ namespace WarmModern
         readonly string root;
         readonly LocalStore store;
         readonly GoogleService google;
+        CompanionServer companion, installer;
+        readonly HomeAddress home;
+        readonly RecipeAssistant recipes;
+        readonly Voice voice;
         WebView2 view;
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 };
         bool fullscreen;
         bool dirty;
         bool saving;
         bool active;
+#if TEST_BUILD
+        bool voiceForeground = true;
+#else
+        bool voiceForeground;
+#endif
         bool requestDisplay;
         bool holdingDisplay;
         bool interrupted;
@@ -123,7 +135,10 @@ namespace WarmModern
         {
             this.root = root;
             this.store = store;
+            home = new HomeAddress(root);
             google = new GoogleService(root);
+            recipes = new RecipeAssistant(root);
+            voice = new Voice(root);
             Text = "Family Calendar";
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             BackColor = Color.FromArgb(247,239,223);
@@ -144,8 +159,35 @@ namespace WarmModern
             FormClosing += BeforeClose;
             Activated += (s, e) => { active = true; UpdateDisplay(); };
             Deactivate += (s, e) => { active = false; UpdateDisplay(); };
+#if !TEST_BUILD
+            Activated += (s, e) => VoiceFocus(true);
+            Deactivate += (s, e) => VoiceFocus(false);
+#endif
             Resize += (s, e) => UpdateDisplay();
-            FormClosed += (s, e) => { google.Cancel(); requestDisplay = false; UpdateDisplay(); };
+            FormClosed += (s, e) => { StopCompanion(); recipes.Stop(); voice.Stop(); google.Cancel(); requestDisplay = false; UpdateDisplay(); };
+        }
+
+        // Stop in native code as soon as the window loses focus, even if
+        // the renderer has been suspended or cannot process its next event.
+        void VoiceFocus(bool foreground)
+        {
+            voiceForeground = foreground;
+            if (!foreground) voice.Stop();
+            if (view != null && !view.IsDisposed && view.CoreWebView2 != null && view.CoreWebView2.Source == Page)
+                view.CoreWebView2.PostWebMessageAsJson(json.Serialize(new { voiceForeground }));
+        }
+
+        void StopLists()
+        {
+            if (installer != null) installer.Dispose();
+            installer = null;
+        }
+
+        void StopCompanion()
+        {
+            StopLists();
+            if (companion != null) companion.Dispose();
+            companion = null;
         }
 
         // This power request belongs to the UI thread. Never change power plans or wake a sleeping PC.
@@ -175,11 +217,20 @@ namespace WarmModern
 #endif
         }
 
+        void PowerChange(long code)
+        {
+            // Sleep can move a laptop to a different Wi-Fi network. Do not leave
+            // either listener open while Windows re-identifies its connection.
+            const int Suspend = 4, ResumeAutomatic = 18;
+            if (code == Suspend || code == ResumeAutomatic) StopCompanion();
+            UpdateDisplay();
+        }
+
         protected override void WndProc(ref Message m)
         {
             const int WmPowerBroadcast = 0x0218;
             base.WndProc(ref m);
-            if (m.Msg == WmPowerBroadcast) UpdateDisplay();
+            if (m.Msg == WmPowerBroadcast) PowerChange(m.WParam.ToInt64());
         }
 
         public void Wake()
@@ -250,7 +301,7 @@ namespace WarmModern
                 core.NavigationStarting += (s, args) =>
                 {
                     args.Cancel = args.Uri != Page;
-                    if (!args.Cancel) generation++;
+                    if (!args.Cancel) { generation++; StopCompanion(); recipes.Stop(); voice.Stop(); }
                 };
                 core.NewWindowRequested += (s, args) => { args.Handled = true; };
                 core.PermissionRequested += (s, args) => { args.State = CoreWebView2PermissionState.Deny; };
@@ -285,6 +336,8 @@ namespace WarmModern
         void RecoverDisplay(WebView2 previous)
         {
             if (IsDisposed || Disposing || view != previous) return;
+            StopCompanion();
+            recipes.Stop(); voice.Stop();
             google.Cancel();
             interrupted = dirty;
             dirty = false;
@@ -374,8 +427,76 @@ namespace WarmModern
             {
                 switch (request.action)
                 {
+                    case "networkSettings":
+#if !TEST_BUILD
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:network-status") { UseShellExecute = true });
+#endif
+                        break;
+                    case "removeHome":
+                        if (companion != null && companion.Running || installer != null && installer.Running)
+                            throw new InvalidOperationException("Stop sharing and close the installation window first.");
+                        await home.Remove(request.key);
+                        break;
+                    case "stopHomeSetup":
+                        home.StopSetup();
+                        break;
+                    case "reserveHome":
+                    case "prepareHome":
+                        if (!request.value) throw new InvalidOperationException("Review the address terms first.");
+                        result = await home.Prepare(request.key, request.action == "reserveHome");
+                        break;
+                    case "hasHome":
+                        result = home.Registered;
+                        break;
+                    case "homeStatus":
+                        result = await Task.Run(() => home.Status());
+                        break;
+                    case "startLists":
+                        if (store.Active != "family") throw new InvalidOperationException("Open the household first.");
+                        StopLists();
+                        var lists = installer = CompanionServer.Installer(root, home, request.key, request.content);
+                        try { result = await lists.Start(); }
+                        catch
+                        {
+                            if (installer == lists) StopLists();
+                            throw;
+                        }
+                        break;
+                    case "listsRunning":
+                        result = installer != null && installer.Running;
+                        break;
+                    case "stopLists":
+                        StopLists();
+                        break;
+                    case "startCompanion":
+                        StopCompanion();
+                        var server = new CompanionServer(root, home, google, (key, payload, iconTicket) =>
+                            view.CoreWebView2.PostWebMessageAsJson(json.Serialize(new { companion = key, payload, iconTicket })));
+                        companion = server;
+                        try { result = await server.Start(); }
+                        catch
+                        {
+                            if (companion == server) StopCompanion();
+                            throw;
+                        }
+                        break;
+                    case "companionRunning":
+                        result = companion != null && companion.Running;
+                        break;
+                    case "stopCompanion":
+                        StopCompanion();
+                        break;
+                    case "companionReply":
+                        if (companion != null) companion.Reply(request.key, request.content, request.iconTicket);
+                        break;
+                    case "checkPin":
+                        store.CheckPin(request.key);
+                        break;
+                    case "setPin":
+                        store.SetPin(request.key, request.content);
+                        break;
                     case "status":
-                        result = new { workspace = store.Active, fullscreen = fullscreen, launchFullscreen = store.LaunchFullscreen, version = "0.2.0", interrupted = interrupted };
+                        result = new { workspace = store.Active, fullscreen = fullscreen, launchFullscreen = store.LaunchFullscreen, version = Application.ProductVersion, interrupted = interrupted, adminPin = store.HasPin };
                         interrupted = false;
                         break;
                     case "open":
@@ -388,6 +509,7 @@ namespace WarmModern
                         result = store.History(request.workspace);
                         break;
                     case "activate":
+                        StopLists(); recipes.Stop(); voice.Stop();
                         store.Active = request.workspace;
                         break;
                     case "save":
@@ -410,18 +532,85 @@ namespace WarmModern
                         UpdateDisplay();
                         result = holdingDisplay;
                         break;
+                    case "voiceReady":
+                        result = voice.Ready();
+                        break;
+                    case "stopVoice":
+                        voice.Stop(request.key);
+                        break;
+                    case "listenVoice":
+                    case "wakeVoice":
+                    case "speakVoice":
+                        if (!voiceForeground) throw new InvalidOperationException("Bring Family Calendar to the front to use voice commands.");
+                        result = await voice.Run(request.action, request.key, request.content, () =>
+                            BeginInvoke(new Action(() => {
+                                if (!IsDisposed && view != null && origin == generation && view.CoreWebView2 != null)
+                                    view.CoreWebView2.PostWebMessageAsJson(json.Serialize(new { decoding = request.key }));
+                            })));
+                        break;
+                    case "cookbookReader":
+                        result = store.Active == "family" ? store.CookbookReader : "off";
+                        break;
+                    case "setCookbookReader":
+                        if (store.Active != "family") throw new InvalidOperationException("Open the household first.");
+                        if (request.key != "off" && await Task.Run(() => new OnlineReader(root, request.key).Status()) != "ready")
+                            throw new InvalidOperationException("Check your subscription sign-in again.");
+                        if (origin != generation || store.Active != "family") return;
+                        store.CookbookReader = request.key;
+                        break;
+                    case "checkReader":
+                        if (store.Active != "family") throw new InvalidOperationException("Open the household first.");
+                        result = await Task.Run(() => new OnlineReader(root, request.key).Status());
+                        break;
+                    case "readerGuide":
+                    case "readerSignIn":
+                        if (store.Active != "family") throw new InvalidOperationException("Open the household first.");
+                        new OnlineReader(root, request.key).OpenSetup(request.action == "readerGuide");
+                        break;
+                    case "readOnline":
+                        if (store.Active != "family" || !request.value || request.provider == "off" ||
+                            request.provider != store.CookbookReader)
+                            throw new InvalidOperationException("Check your online reader and confirm this page again.");
+                        result = await recipes.Request(request.key, request.content, true, request.provider);
+                        break;
+                    case "mealIdea":
+                    case "interpretPage":
+                        result = await Task.Run(() => recipes.Request(request.key, request.content, request.action == "interpretPage"));
+                        break;
+                    case "cancelRecipeHelp":
+                        recipes.Stop(request.key);
+                        break;
+                    case "endPhoneConsent":
+                        google.StopConsent(request.key);
+                        break;
                     case "cancelGoogle":
                         google.Cancel();
                         break;
+                    case "beginGoogle":
+                    case "reviewGoogle":
+                    case "claimPhonePhotos":
                     case "pickGooglePhotos":
                     case "downloadGooglePhoto":
                     case "stageGooglePhoto":
                     case "endGooglePhotos":
                     case "readSeries":
+                    case "personalRead":
+                    case "personalPublish":
+                    case "shoppingRead":
+                    case "shoppingAppend":
+                    case "driveList":
+                    case "driveRead":
+                    case "driveAppend":
+                    case "drivePublish":
                     case "google":
                         if (store.Active != "family" || request.google == null)
                             throw new InvalidDataException("Open your household to use Google.");
                         if (request.action != "google") request.google.action = request.action;
+                        if (request.google.action == "beginGoogle")
+                        {
+                            if (companion == null || !companion.Running) throw new InvalidDataException("Sharing is off.");
+                            request.google.file = companion.Origin;
+                        }
                         string clientFile = null;
                         if (request.google.action == "configure")
                         {
@@ -438,6 +627,9 @@ namespace WarmModern
 #endif
                         }
                         result = await Task.Run(() => google.Run(request.google, clientFile));
+                        break;
+                    case "readPicture":
+                        result = await Task.Run(() => store.ReadPicture(request.key));
                         break;
                     case "picture":
                         result = store.AddPicture(Convert.FromBase64String(request.content));
@@ -477,6 +669,16 @@ namespace WarmModern
 #endif
                         break;
 #if TEST_BUILD
+                    case "testVoiceStats":
+                        result = VoiceProbe.Read(request.value, voice.Busy);
+                        break;
+                    case "testVoice":
+                        if (request.key == "foreground" || request.key == "background") VoiceFocus(request.key == "foreground");
+                        else result = voice.Test(request.key, request.content);
+                        break;
+                    case "testSuspend":
+                        PowerChange(4);
+                        break;
                     case "testPower":
                         active = request.inFront;
                         connected = request.pluggedIn;

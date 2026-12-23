@@ -49,7 +49,8 @@ namespace WarmModern
             var client = new HttpClient(handler) {
                 Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 8 * 1024 * 1024
             };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("FamilyCalendar/0.2");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("FamilyCalendar/" +
+                typeof(GoogleService).Assembly.GetName().Version.ToString(3));
             return client;
         }
 
@@ -92,6 +93,8 @@ namespace WarmModern
                 case "project": OpenBrowser(cloud + "projectcreate"); return;
                 case "calendar": OpenBrowser(cloud + "apis/library/calendar-json.googleapis.com"); return;
                 case "photos": OpenBrowser(cloud + "apis/library/photospicker.googleapis.com"); return;
+                case "sheets": OpenBrowser(cloud + "apis/library/sheets.googleapis.com"); return;
+                case "drive": OpenBrowser(cloud + "apis/library/drive.googleapis.com"); return;
                 case "branding": OpenBrowser(cloud + "auth/branding"); return;
                 case "audience": OpenBrowser(cloud + "auth/audience"); return;
                 case "scopes": OpenBrowser(cloud + "auth/scopes"); return;

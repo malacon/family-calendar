@@ -1,10 +1,13 @@
+import type { useVoice } from './voice.ts';
 import type { useWeather } from './weather.ts';
 import type { useGoogle } from './google.ts';
+import type { useDrive } from './drive.ts';
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
 import type { Dashboard, Mutation, Slot, Photo } from './domain/model.ts';
 import type { Day } from './domain/dates.ts';
 import type { HostStatus, Workspace } from './host.ts';
+import type { usePhones } from './companion/access.ts';
 
 export const pages = ['Home', 'Calendar', 'Lists', 'Meals', 'Family', 'Photos'] as const;
 export type Page = (typeof pages)[number];
@@ -22,8 +25,12 @@ export type PlannerView = { day: Day; slot: Slot };
 export type Navigation = { day?: Day; mode?: CalendarMode; slot?: Slot; listId?: string };
 export type Session = HostStatus & { data: Dashboard };
 export type ActiveApp = Session & {
+  phones: ReturnType<typeof usePhones>;
+  voice: ReturnType<typeof useVoice>;
+  setAdminPin: (enabled: boolean) => void;
   weather: ReturnType<typeof useWeather>;
   google: ReturnType<typeof useGoogle>;
+  drive: ReturnType<typeof useDrive>;
   schedule: Dashboard;
   album: (Photo & { google?: boolean })[];
   today: Day;

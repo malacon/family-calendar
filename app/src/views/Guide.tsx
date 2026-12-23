@@ -14,7 +14,8 @@ const topics: Topic[] = [
     tips: [
       'Try the sample plans in Demo. To start fresh, tap Demo on Home, then Use my household. Enter a household name and at least one person, or restore a backup.',
       'Home shows today’s events, your next planned meal and pinned chores. Tap a weekday to see its agenda. Tap the meal to see the plan.',
-      'Open Settings on Home to change the clock, week start or household name. Changes in Demo stay separate from your household.',
+      'To type on a phone, use Settings → Phone companion. Connect both devices to your home network. Start sharing, review the secure address, scan the code and compare the six digits before you approve.',
+      'In Chrome on iPhone, wait for Synced, then tap Share → Add to Home Screen → Add. Open the new icon on home Wi-Fi. Keep the same pairing on Windows.',
     ],
   },
   {
@@ -61,6 +62,7 @@ const topics: Topic[] = [
       'Tap Item to add a quantity and section. For a longer list, tap Item, then Add several. Type or paste one item per line.',
       'Tap an item to check it off. Use its pencil to change the details. Clear checked removes completed entries after you confirm.',
       'Tap the family note to edit it or rename the list. Recipes always send ingredients to the same grocery list, even after you rename it.',
+      'The phone icon beside unchecked groceries gives you a QR copy. For live shopping, pair a browser in Settings → Phone companion. Wait for Synced and Available offline before heading out.',
     ],
   },
   {
@@ -70,8 +72,10 @@ const topics: Topic[] = [
     heading: 'Plan and shop for the week',
     tips: [
       'Tap the heading to switch between breakfast, lunch and dinner. Select a day to plan a quick meal or choose a recipe. Use Change meal to move or swap meals.',
-      'In Cookbooks, save a recipe with its book title, page number or a photo. Enter ingredients one per line. A page photo stays available to read.',
-      'Weekly groceries combines ingredients across all three mealtimes. Check quantities, choose what you need, then tap Add selected.',
+      'In Cookbooks, add pages, read printed text and check quantities against the original. Save ingredients one per line. Use food types, notes and stars to find favorites.',
+      'For online reading in your household, choose Settings → Cookbook reader. Set up your own ChatGPT or Claude subscription, confirm each page and review the draft before saving.',
+      'Add sides and extra portions to any meal. Plan those extras as Leftovers on a later day. Weekly groceries counts a dish when you cook it.',
+      'Choose a shopping window in Weekly groceries. Check the sources and pantry staples before you tap Add selected.',
     ],
   },
   {

@@ -1,0 +1,15 @@
+*.cmd text eol=crlf
+family-wall.html -text
+*.jpg binary
+*.png binary
+*.wav binary
+
+# Both service workers derive their cache names from the exact bytes of these files.
+app/phone.html text eol=lf
+app/phone-worker.js text eol=lf
+app/companion.webmanifest text eol=lf
+app/assets/icon.svg text eol=lf
+app/shop/*.html text eol=lf
+app/shop/*.webmanifest text eol=lf
+app/shop/*.js text eol=lf
+app/shop/config.json text eol=lf

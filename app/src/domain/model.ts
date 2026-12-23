@@ -1,6 +1,9 @@
 import type { GoogleOrigin } from './google-calendar.ts';
 import * as v from 'valibot';
+import { sheetMark } from './row-history.ts';
 import { isDay } from './dates.ts';
+import { reconcile } from './grocery-sync.ts';
+import { batches, dishes } from './dishes.ts';
 
 export const palette = {
   // Give the first eight people distinct hues before offering related shades.
@@ -108,34 +111,78 @@ const itemSchema = v.strictObject({
   done: v.boolean(),
 });
 
-const listSchema = v.strictObject({
+// The phone's public writer ID identifies edits, never an access credential.
+export const phoneWriter = v.pipe(v.string(), v.regex(/^[0-9a-f]{20}$/));
+export function writerId(fingerprint: string) {
+  return v.parse(phoneWriter, fingerprint.slice(0, 20));
+}
+
+const stamp = { device: id, n: count(Number.MAX_SAFE_INTEGER), at: v.optional(count(8640000000000000)) };
+export const groceryChange = v.variant('kind', [
+  v.strictObject({ ...stamp, kind: v.literal('remove'), item: v.strictObject({ id }) }),
+  v.strictObject({ ...stamp, kind: v.literal('add'), item: itemSchema }),
+  v.strictObject({
+    ...stamp,
+    kind: v.literal('edit'),
+    item: v.strictObject({
+      id,
+      title: v.optional(name(160)),
+      quantity: v.optional(text(32)),
+      group: v.optional(text(40)),
+      done: v.optional(v.boolean()),
+    }),
+  }),
+]);
+export type GroceryChange = v.InferOutput<typeof groceryChange>;
+
+export const listSchema = v.strictObject({
   id,
   name: name(40),
   note: text(400),
   items: v.array(itemSchema),
 });
 
+export const recipeMetadata = {
+  tags: v.optional(v.pipe(v.array(name(40)), v.maxLength(12))),
+  rating: v.optional(count(5)),
+  notes: v.optional(text(4000)),
+};
 const recipeSchema = v.strictObject({
   id,
   name: name(90),
   book: text(100),
   page: text(16),
+  ...recipeMetadata,
   servings: v.nullable(count(999)),
   minutes: v.nullable(count(10080)),
   ingredients: v.pipe(v.array(name(160)), v.maxLength(150)),
   directions: text(12000),
   image: v.nullable(v.picklist(foodImages)),
   scan: v.nullable(imageId),
+  additionalScans: v.optional(v.pipe(v.array(imageId), v.maxLength(7))),
 });
 
-const mealSchema = v.pipe(
-  v.strictObject({ day, slot: v.picklist(slots), time, recipeId: v.nullable(id), title: text(90) }),
-  v.check((meal) => Boolean(meal.recipeId || meal.title.trim()), 'Name this meal or choose a recipe.'),
-);
+const dishFields = {
+  recipeId: v.nullable(id),
+  title: text(90),
+  servings: v.optional(count(999)),
+  extra: v.optional(count(999)),
+  batch: v.optional(id),
+  leftoverFrom: v.optional(id),
+};
+const dishSchema = v.strictObject(dishFields);
+const mealSchema = v.strictObject({
+  day,
+  slot: v.picklist(slots),
+  time,
+  ...dishFields,
+  sides: v.optional(v.pipe(v.array(dishSchema), v.maxLength(11))),
+});
 
 const photoSchema = v.strictObject({ id: imageId, caption: text(120) });
 
 const preferencesSchema = v.strictObject({
+  servings: v.optional(count(999)),
   weekStart: v.picklist([0, 1]),
   use24h: v.boolean(),
   idleMinutes: v.picklist([0, 1, 2, 5, 10, 15, 30]),
@@ -156,6 +203,7 @@ export type Chore = v.InferOutput<typeof choreSchema>;
 export type ListItem = v.InferOutput<typeof itemSchema>;
 export type SharedList = v.InferOutput<typeof listSchema>;
 export type Recipe = v.InferOutput<typeof recipeSchema>;
+export type Dish = v.InferOutput<typeof dishSchema>;
 export type Meal = v.InferOutput<typeof mealSchema>;
 export type Photo = v.InferOutput<typeof photoSchema>;
 export type Preferences = v.InferOutput<typeof preferencesSchema>;
@@ -167,6 +215,10 @@ const schema = v.strictObject({
   events: v.array(eventSchema),
   chores: v.array(choreSchema),
   lists: v.array(listSchema),
+  groceryJournal: v.optional(v.array(groceryChange)),
+  personalReceipts: v.optional(v.record(v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)), sheetMark)),
+  choreReceipts: v.optional(v.record(phoneWriter, count(Number.MAX_SAFE_INTEGER))),
+  staples: v.optional(v.pipe(v.array(name(160)), v.maxLength(500))),
   recipes: v.array(recipeSchema),
   meals: v.array(mealSchema),
   photos: v.pipe(v.array(photoSchema), v.maxLength(maxPhotos)),
@@ -174,7 +226,7 @@ const schema = v.strictObject({
 });
 
 export type Dashboard = v.InferOutput<typeof schema>;
-export type Mutation = (draft: Dashboard) => void;
+export type Mutation = (draft: Dashboard) => void | Promise<void>;
 
 function unique(rows: { id: string }[]) {
   return new Set(rows.map((row) => row.id)).size === rows.length;
@@ -200,12 +252,21 @@ export function validated(input: unknown): Dashboard {
     !d.lists.some((l) => l.id === groceryId) ||
     d.events.some((e) => e.personId !== null && !people.has(e.personId)) ||
     d.chores.some((c) => !people.has(c.personId)) ||
-    d.meals.some((m) => m.recipeId !== null && !recipes.has(m.recipeId))
+    d.meals.some((m) => dishes(m).some((dish) => dish.recipeId !== null && !recipes.has(dish.recipeId)))
   ) {
     throw new Error('A member, grocery list or recipe is missing from this calendar.');
   }
-  if (d.recipes.filter((r) => r.scan).length > maxRecipePages) {
+  batches(d.meals);
+  if (d.recipes.some((r) => !r.scan && r.additionalScans?.length))
+    throw new Error('A recipe is missing its first page.');
+  if (d.recipes.flatMap(recipePages).length > maxRecipePages) {
     throw new Error('This version supports up to ' + maxRecipePages + ' saved recipe pages.');
+  }
+  if (d.groceryJournal) {
+    const groceries = d.lists.find((l) => l.id === groceryId)!;
+    const snapshot = reconcile(d.groceryJournal);
+    if (JSON.stringify(snapshot.items) !== JSON.stringify(groceries.items))
+      throw Error('Saved grocery changes do not match the list.');
   }
   return d;
 }
@@ -220,8 +281,12 @@ export function parseCalendar(text: string) {
   return validated(value);
 }
 
+export function recipePages(r: Recipe) {
+  return r.scan ? [r.scan, ...(r.additionalScans ?? [])] : [];
+}
+
 export function pictureKeys(d: Dashboard) {
-  const pages = d.recipes.flatMap((r) => (r.scan ? [r.scan] : []));
+  const pages = d.recipes.flatMap(recipePages);
   return Array.from(new Set([...d.photos.map((p) => p.id), ...pages]));
 }
 

@@ -1,0 +1,13 @@
+{
+  "name": "Family Calendar · Groceries & My day",
+  "short_name": "Family lists",
+  "display": "standalone",
+  "start_url": "./",
+  "scope": "./",
+  "background_color": "#f7efdf",
+  "theme_color": "#f7efdf",
+  "icons": [
+    {"src":"./phone-192.png","type":"image/png","sizes":"192x192"},
+    {"src":"./phone-512.png","type":"image/png","sizes":"512x512"}
+  ]
+}

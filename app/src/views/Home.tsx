@@ -9,6 +9,7 @@ import { Icon } from '../icons.tsx';
 import { EventRows } from './Events.tsx';
 import { ChoreLine } from './Family.tsx';
 import { Settings } from './Settings.tsx';
+import { Admin } from './Admin.tsx';
 import { MealEditor } from './Meals.tsx';
 
 function SampleWeather() {
@@ -68,7 +69,7 @@ function MealCard() {
 }
 
 export function Home() {
-  const { data, workspace, today, time, open, go, fullscreen, toggleFullscreen } = useApp();
+  const { data, workspace, today, time, open, go, fullscreen, toggleFullscreen, phones } = useApp();
   const chores = homeChores(data, today);
   const count = chores.filter((chore) => chore.doneOn === today).length;
   const week = weekDays(today, data.preferences.weekStart);
@@ -81,7 +82,26 @@ export function Home() {
             <time>{clock(time, data.preferences.use24h)}</time>
             <span aria-hidden="true">·</span>
             <span class="cut">{data.household}</span>
-            <DemoMark onClick={() => open(<Settings />)} />
+            {phones.address && (
+              <span
+                role="img"
+                class="sharing-status"
+                aria-label="Phone sharing on"
+                title="Manage sharing in Settings"
+              >
+                <Icon name="phone" />
+                Sharing
+              </span>
+            )}
+            <DemoMark
+              onClick={() =>
+                open(
+                  <Admin>
+                    <Settings />
+                  </Admin>,
+                )
+              }
+            />
           </div>
         </div>
         <div class="toolbar">
@@ -94,7 +114,18 @@ export function Home() {
             icon={fullscreen ? 'collapse' : 'expand'}
             onClick={toggleFullscreen}
           />
-          <Button kind="text" icon="settings" label="Settings" onClick={() => open(<Settings />)} />
+          <Button
+            kind="text"
+            icon="settings"
+            label="Settings"
+            onClick={() =>
+              open(
+                <Admin>
+                  <Settings />
+                </Admin>,
+              )
+            }
+          />
         </div>
       </header>
       <main class="home-grid">

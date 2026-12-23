@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { host } from '../host.ts';
 import { useApp } from '../context.ts';
+import { Admin } from './Admin.tsx';
 import type { Account, Source } from '../domain/google-calendar.ts';
 import { Button, Check, Confirm, FormActions, Modal } from '../ui.tsx';
 import { displayLabel } from '../domain/event-people.ts';
@@ -149,7 +150,13 @@ export function CalendarStatus() {
       type="button"
       aria-label={text === 'Google calendars' ? text : 'Google calendars · ' + text}
       class={'calendar-status' + (stale ? ' needs-refresh' : '')}
-      onClick={() => open(<GoogleCalendars />)}
+      onClick={() =>
+        open(
+          <Admin>
+            <GoogleCalendars />
+          </Admin>,
+        )
+      }
     >
       <i />
       {text}
@@ -210,45 +217,46 @@ export function GoogleCalendars() {
   return (
     <Modal title="Google calendars" subtitle="Choose which calendars your household can see.">
       {google.problem && <p role="alert">{google.problem}</p>}
-      {!google.configured ? (
-        <GoogleSetup />
-      ) : (
-        <>
-          {google.accounts.length > 0 && (
-            <div class="google-refresh">
-              <small>
-                Refreshes every 10 minutes. Includes the past 12 months and the next 18 months.
-              </small>
+      {!google.configured && <GoogleSetup />}
+      <>
+        {google.accounts.length > 0 && (
+          <div class="google-refresh">
+            <small>
+              Refreshes every 10 minutes. Includes the past 12 months and the next 18 months.
+            </small>
+            <Button
+              kind="quiet"
+              icon="repeat"
+              disabled={busy || google.refreshing}
+              onClick={() =>
+                task(async () => {
+                  await google.run({ action: 'refresh' });
+                })
+              }
+            >
+              {google.refreshing ? 'Refreshing…' : 'Refresh now'}
+            </Button>
+          </div>
+        )}
+        {google.accounts.map((a) => (
+          <section key={a.key}>
+            <div class="account-title">
+              <h3>{a.name}</h3>
               <Button
-                kind="quiet"
-                icon="repeat"
+                kind="text"
+                label={'Disconnect ' + a.name}
                 disabled={busy || google.refreshing}
-                onClick={() =>
-                  task(async () => {
-                    await google.run({ action: 'refresh' });
-                  })
-                }
+                onClick={() => disconnect(a)}
               >
-                {google.refreshing ? 'Refreshing…' : 'Refresh now'}
+                Disconnect
               </Button>
             </div>
-          )}
-          {google.accounts.map((a) => (
-            <section key={a.key}>
-              <div class="account-title">
-                <h3>{a.name}</h3>
-                <Button
-                  kind="text"
-                  label={'Disconnect ' + a.name}
-                  disabled={busy || google.refreshing}
-                  onClick={() => disconnect(a)}
-                >
-                  Disconnect
-                </Button>
-              </div>
-              {a.issue && (
-                <div class="profile-box google-box">
-                  <p class="sync-message">{a.issue}</p>
+            {a.issue && (
+              <div class="profile-box google-box">
+                <p class="sync-message">{a.issue}</p>
+                {a.fromPhone ? (
+                  <p>Use the phone’s household setup to reconnect and choose calendars again.</p>
+                ) : (
                   <Button
                     kind="quiet"
                     label={'Reconnect ' + a.name}
@@ -257,37 +265,39 @@ export function GoogleCalendars() {
                   >
                     Reconnect
                   </Button>
-                </div>
-              )}
-              {a.calendars.map((c) => (
-                <div key={c.key} class="option-row calendar-source">
-                  <span>
-                    {c.name}
-                    <small>
-                      {c.selected && displayLabel(data.members, c.memberIds) + ' · '}
-                      {c.elsewhere
-                        ? 'Already shown'
-                        : a.editAccess && c.role !== 'reader' && (!c.selected || c.allowEdits)
-                          ? 'Can edit'
-                          : 'View only'}
-                    </small>
-                    {c.selected && <small class={c.issue ? 'sync-message' : ''}>{lastSync(c)}</small>}
-                    {c.selected && c.issue && !a.issue && <small class="sync-message">{c.issue}</small>}
-                  </span>
-                  {!c.elsewhere && (
-                    <Button
-                      kind="quiet"
-                      disabled={busy || google.refreshing}
-                      label={(c.selected ? 'Manage ' : 'Add ') + c.name}
-                      onClick={() => open(<CalendarOptions account={a} source={c} />)}
-                    >
-                      {c.selected ? 'Manage' : 'Add'}
-                    </Button>
-                  )}
-                </div>
-              ))}
-            </section>
-          ))}
+                )}
+              </div>
+            )}
+            {a.calendars.map((c) => (
+              <div key={c.key} class="option-row calendar-source">
+                <span>
+                  {c.name}
+                  <small>
+                    {c.selected && displayLabel(data.members, c.memberIds) + ' · '}
+                    {c.elsewhere
+                      ? 'Already shown'
+                      : a.editAccess && c.role !== 'reader' && (!c.selected || c.allowEdits)
+                        ? 'Can edit'
+                        : 'View only'}
+                  </small>
+                  {c.selected && <small class={c.issue ? 'sync-message' : ''}>{lastSync(c)}</small>}
+                  {c.selected && c.issue && !a.issue && <small class="sync-message">{c.issue}</small>}
+                </span>
+                {!c.elsewhere && (
+                  <Button
+                    kind="quiet"
+                    disabled={busy || google.refreshing}
+                    label={(c.selected ? 'Manage ' : 'Add ') + c.name}
+                    onClick={() => open(<CalendarOptions account={a} source={c} />)}
+                  >
+                    {c.selected ? 'Manage' : 'Add'}
+                  </Button>
+                )}
+              </div>
+            ))}
+          </section>
+        ))}
+        {google.configured && (
           <div class="profile-box google-box">
             <Check checked={editable} disabled={busy} onChange={setEditable}>
               Request editing access
@@ -315,8 +325,8 @@ export function GoogleCalendars() {
             )}
             <GoogleHelp />
           </div>
-        </>
-      )}
+        )}
+      </>
     </Modal>
   );
 }

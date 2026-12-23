@@ -21,7 +21,14 @@ export function blankCalendar(household: string, names: string[]): Dashboard {
     recipes: [],
     photos: [],
     lists: [{ id: groceryId, name: 'Groceries', items: [], note: '' }],
-    preferences: { weekStart: 0, use24h: false, idleMinutes: 2, slideSeconds: 10, showSamples: true },
+    preferences: {
+      servings: names.length,
+      weekStart: 0,
+      use24h: false,
+      idleMinutes: 2,
+      slideSeconds: 10,
+      showSamples: true,
+    },
   });
 }
 

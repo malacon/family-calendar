@@ -1,3 +1,20 @@
+.dish-fields {
+  display: grid;
+  gap: 0.7em;
+}
+.dish-fields + .dish-fields {
+  border-top: 1px solid var(--divider);
+  padding-top: 0.75em;
+}
+.dish-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dish-fields small {
+  color: var(--muted);
+  line-height: 1.4;
+}
 .meal-title {
   display: inline-flex;
   gap: 0.2em;
@@ -161,9 +178,50 @@
 .modal-body .segments button {
   font-size: 0.95em;
 }
+.recipe-filters {
+  display: grid;
+  gap: 0.65em;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.recipe-filters .field {
+  min-width: 0;
+}
+.rating-picker,
+.recipe-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25em;
+}
+.stars,
+.rating-picker button[aria-pressed] {
+  color: #94500b;
+  letter-spacing: 0.06em;
+}
+.rating-picker button[aria-pressed] {
+  min-height: 46px;
+  min-width: 46px;
+  font-size: 1.6em;
+  border-radius: 0.4em;
+}
+.recipe-link .stars {
+  display: block;
+  font-size: 0.8em;
+}
+.recipe-meta {
+  gap: 0.6em;
+  margin-bottom: 0.8em;
+  color: var(--muted);
+}
+.recipe-notes {
+  padding: 0.8em 1em;
+  border-radius: 0.8em;
+  background: var(--wash);
+  margin-top: 1em;
+}
 .library-toolbar,
 .food-images,
-.page-preview {
+.reading-options {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -186,6 +244,40 @@
   text-align: right;
   overflow-wrap: anywhere;
   font-weight: 400;
+}
+.cook-timer {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  flex-wrap: wrap;
+  background: var(--wash);
+  border-radius: 0.8em;
+  padding: 0.75em;
+}
+.cook-timer .field {
+  width: 9em;
+}
+.cook-timer strong {
+  font-size: 1.65em;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.cook-timer small {
+  color: var(--muted);
+  max-width: 18em;
+}
+.cooking .recipe-layout {
+  font-size: 1.13em;
+}
+.cooking .task-line .check {
+  padding-block: 0.5em;
+}
+.cooking .task-line .check-name {
+  line-height: 1.4;
+}
+.cooking .recipe-notes {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .recipe-layout {
   display: grid;
@@ -241,12 +333,45 @@
   cursor: zoom-out;
 }
 .page-preview {
-  margin-top: 0.45em;
+  display: grid;
+  grid-template-columns: 20% 1fr;
+  align-items: center;
+  gap: 1em;
+  margin-top: 0.7em;
+  padding-block: 0.7em;
+  border-block: 1px solid var(--divider);
 }
-.page-chooser {
+.page-chooser,
+.page-readers {
+  display: grid;
+  gap: 0.35em;
+}
+.page-chooser small,
+.page-readers small {
+  color: var(--muted);
+  line-height: 1.35;
+}
+.trip-controls,
+.ingredient-source {
+  display: grid;
+  gap: 0.65em;
+}
+.trip-shortcuts {
   display: flex;
   align-items: center;
-  gap: 0.8em;
+  gap: 0.7em;
+  flex-wrap: wrap;
+}
+.trip-shortcuts .check {
+  min-height: 44px;
+}
+.trip-shortcuts .btn.text:last-child {
+  margin-left: auto;
+}
+.ingredient-source {
+  border-bottom: 1px solid var(--divider);
+  padding-bottom: 0.8em;
+  overflow-wrap: anywhere;
 }
 .grocery-summary {
   display: flex;
@@ -290,10 +415,41 @@
     display: none;
   }
 }
+.page-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  justify-content: center;
+  white-space: nowrap;
+}
 .page-preview img {
-  width: 5em;
-  height: 5em;
+  width: 100%;
+  max-height: 7.2em;
   object-fit: contain;
+  cursor: zoom-in;
+}
+.reader-confirm {
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+  margin-bottom: 0.65em;
+}
+.reader-confirm img {
+  display: block;
+  width: 100%;
+  max-height: 26dvh;
+  object-fit: contain;
+}
+.ocr-layout img {
+  width: 100%;
+  max-height: 42dvh;
+  object-fit: contain;
+}
+.ocr-layout small {
+  display: block;
+  line-height: 1.35;
+  color: var(--muted);
+  margin-top: 0.5em;
 }
 .food-images button {
   width: 4.2em;

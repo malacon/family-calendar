@@ -1,0 +1,14 @@
+{
+  "name": "Family Calendar",
+  "short_name": "Family Calendar",
+  "description": "Your household grocery list, daily plans and chores.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#f7efdf",
+  "background_color": "#f7efdf",
+  "icons": [
+    { "src": "/phone-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/phone-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

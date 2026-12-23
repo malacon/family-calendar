@@ -16,6 +16,11 @@ export const client = {
   },
 };
 
+export const webClient = {
+  client_id: '1234567890-phone.apps.googleusercontent.com',
+  client_secret: 'TEST-ONLY-WEB-SECRET',
+};
+
 export type GoogleRequest = {
   url: URL;
   method: string;
@@ -35,6 +40,7 @@ export class GoogleExample {
   expandedSeries: SampleEvent[] = [];
   failWrite = 0;
   holdRefresh?: Promise<void>;
+  holdSeries?: Promise<void>;
   holdWrite?: Promise<void>;
   holdForest?: Promise<void>;
   listFailure: GoogleResponse | undefined;
@@ -95,6 +101,58 @@ export class GoogleExample {
     await writeFile(path.join(this.folder, 'google-test.day'), day);
   }
 
+  async phoneConsent(phone: Page, address: string) {
+    const callback = address + 'google-return';
+    const context = phone.context();
+    const redirects: string[] = [];
+    await context.route(/^https:\/\//, async (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin === new URL(address).origin) return route.fallback();
+      if (url.href === 'https://photos.google.com/picker/selection') {
+        expect(route.request().headers().authorization).toBeUndefined();
+        this.completedPick = true;
+        return route.fulfill({
+          status: 200,
+          contentType: 'text/plain',
+          body: 'Your selection is complete',
+        });
+      }
+      if (url.origin + url.pathname !== 'https://accounts.google.com/o/oauth2/v2/auth')
+        return route.abort();
+      const query = url.searchParams;
+      expect(query.get('client_id')).toBe(webClient.client_id);
+      expect(query.get('response_type')).toBe('code');
+      expect(query.get('code_challenge_method')).toBe('S256');
+      expect(query.get('state')!.length).toBeGreaterThan(30);
+      expect(query.get('redirect_uri')).toBe(callback);
+      expect(query.get('access_type')).toBe(query.get('scope') === photosScope ? 'online' : 'offline');
+      expect(url.toString()).not.toContain(webClient.client_secret);
+      this.grant = query;
+      this.scopes = query.get('scope')!;
+      const redirect = new URL(callback);
+      redirect.searchParams.set('state', query.get('state')!);
+      redirects.push(redirect.href);
+      if (this.signIn === 'deny') redirect.searchParams.set('error', 'access_denied');
+      else redirect.searchParams.set('code', '4/test+code=');
+      if (this.signIn === 'wrong-state') redirect.searchParams.set('state', 'other-browser');
+      if (this.signIn === 'wait')
+        return route.fulfill({ status: 200, contentType: 'text/plain', body: 'Waiting for consent' });
+      // WebKit's Playwright adapter cannot synthesize an HTTP redirect.
+      // Keep the test on the intercepted account page and navigate through
+      // the same top-level callback, with the real return cookie and state.
+      if (context.browser()?.browserType().name() === 'webkit') {
+        const target = redirect.href.replaceAll('&', '&amp;');
+        return route.fulfill({
+          status: 200,
+          contentType: 'text/html',
+          body: `<!doctype html><meta name="referrer" content="no-referrer"><meta http-equiv="refresh" content="0;url=${target}">`,
+        });
+      }
+      return route.fulfill({ status: 303, headers: { location: redirect.href }, body: '' });
+    });
+    return redirects;
+  }
+
   async start(folder: string) {
     this.folder = folder;
     this.server.listen(0, '127.0.0.1');
@@ -145,8 +203,9 @@ export class GoogleExample {
     if (route === 'oauth2.googleapis.com/token') {
       expect(method).toBe('POST');
       const form = new URLSearchParams(body);
-      expect(form.get('client_id')).toBe(client.installed.client_id);
-      expect(form.get('client_secret')).toBe(client.installed.client_secret);
+      const configuration = form.get('client_id') === webClient.client_id ? webClient : client.installed;
+      expect(form.get('client_id')).toBe(configuration.client_id);
+      expect(form.get('client_secret')).toBe(configuration.client_secret);
       if (form.get('grant_type') === 'refresh_token') {
         if (this.revoke) return { status: 400, data: { error: 'invalid_grant' } };
         const id = form.get('refresh_token')?.replace(/^fake-refresh-/, '');
@@ -286,6 +345,7 @@ export class GoogleExample {
       const parent = this.series[eventId];
       if (parent) {
         if (method === 'GET') {
+          await this.holdSeries;
           expect(url.searchParams.get('fields')).toContain('recurrence');
           return { data: parent };
         }

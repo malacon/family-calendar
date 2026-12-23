@@ -348,7 +348,7 @@ svg.icon {
   padding: 0 1vw;
   box-shadow: var(--shadow);
 }
-.bottom-nav button {
+.bottom-nav > button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -359,11 +359,11 @@ svg.icon {
   min-height: 48px;
   border-radius: 99rem;
 }
-.bottom-nav .icon {
+.bottom-nav > button .icon {
   height: 1.28em;
   width: 1.28em;
 }
-.bottom-nav button[aria-current='page'] {
+.bottom-nav > button[aria-current='page'] {
   color: var(--accent);
   background: var(--accent-soft);
 }
@@ -675,7 +675,7 @@ dialog::backdrop {
   }
   .btn.plain:hover,
   .btn.quiet:hover,
-  .bottom-nav button:not([aria-current]):hover,
+  .bottom-nav > button:not([aria-current]):hover,
   .segments button[aria-pressed='false']:hover {
     background: var(--wash);
   }

@@ -6,11 +6,9 @@ using System.Threading;
 
 namespace WarmModern
 {
-    internal sealed class CalendarAccount
+    internal sealed class CalendarAccount : GoogleGrant
     {
-        public string key { get; set; }
         public string name { get; set; }
-        public string refreshToken { get; set; }
         public string issue { get; set; }
         public bool editAccess { get; set; }
         public List<CalendarSource> calendars { get; set; }
@@ -92,7 +90,7 @@ namespace WarmModern
         }
         readonly Dictionary<string,AccessGrant> access = new Dictionary<string,AccessGrant>();
 
-        string Remember(CalendarAccount account, Tokens grant)
+        string Remember(GoogleGrant account, Tokens grant)
         {
             access[account.key] = new AccessGrant {
                 Token = grant.access_token, Expiry = DateTime.UtcNow.AddSeconds(Math.Min(grant.expires_in, 3600) - 60)
@@ -100,19 +98,19 @@ namespace WarmModern
             return grant.access_token;
         }
 
-        string Access(GoogleData data, CalendarAccount account, CancellationToken cancel)
+        string Access(GoogleData data, GoogleGrant account, CancellationToken cancel)
         {
             AccessGrant currentGrant;
             if (access.TryGetValue(account.key, out currentGrant) && currentGrant.Expiry > DateTime.UtcNow)
                 return currentGrant.Token;
-            var tokens = Exchange(data.client, new Dictionary<string,string> {
+            var tokens = Exchange(account.webClient ?? data.client, new Dictionary<string,string> {
                 {"grant_type", "refresh_token"}, {"refresh_token", account.refreshToken}
             }, cancel);
             if (!String.IsNullOrEmpty(tokens.refresh_token)) account.refreshToken = tokens.refresh_token;
             return Remember(account, tokens);
         }
 
-        T Authorized<T>(GoogleData data, CalendarAccount account, CancellationToken cancel, Func<string, T> request)
+        T Authorized<T>(GoogleData data, GoogleGrant account, CancellationToken cancel, Func<string, T> request)
         {
             var token = Access(data, account, cancel);
             try { return request(token); }
@@ -130,6 +128,8 @@ namespace WarmModern
         {
             var existing = data.accounts.FirstOrDefault(a => a.key == command.key);
             if (command.key != null && existing == null) throw new InvalidDataException("Account no longer available.");
+            if (existing != null && existing.webClient != null)
+                throw new InvalidDataException("Reconnect this account from the phone.");
             bool editAccess = existing == null ? command.editable : existing.editAccess;
             string eventsScope = editAccess ? EventScope : EventScope + ".readonly";
             var grant = SignIn(data.client, ListScope + " " + eventsScope, cancel);
@@ -200,6 +200,10 @@ namespace WarmModern
                     var choices = Authorized(data, account, cancel, token => ListCalendars(token, cancel));
                     if (!choices.Any(c => c.primary && c.id == account.name))
                         throw new GoogleFailure(401, "Sign in to this Google account again.");
+                    // A phone grant authorizes a specific set for display. A subsequent
+                    // refresh must never expose new or unselected calendar names.
+                    if (account.webClient != null)
+                        choices.RemoveAll(c => !account.calendars.Any(old => old.id == c.id));
                     for (int i = 0; i < choices.Count; i++)
                     {
                         var choice = choices[i];
@@ -238,8 +242,12 @@ namespace WarmModern
             return new {
                 changeError, warning, photos = data.photos,
                 configured = data.client != null,
+                driveKey = data.drive == null ? null : data.drive.key,
+                driveFromPhone = data.drive != null && data.drive.webClient != null,
+                shoppingSheet = data.drive == null ? null : data.drive.shoppingSheet,
+                personal = data.drive == null ? null : data.drive.personal.Select(p => new { p.sheet, p.member, p.meals, p.code }).ToArray(),
                 accounts = data.accounts.Select(a => new {
-                    a.key, a.name, a.editAccess, a.issue,
+                    a.key, a.name, a.editAccess, a.issue, fromPhone = a.webClient != null,
                     calendars = a.calendars.Select(c => new {
                         c.key, c.name, c.role, c.primary, c.selected, memberIds = CalendarMembers(c), editPreference = c.allowEdits,
                         allowEdits = c.allowEdits && a.issue == null && c.issue == null,

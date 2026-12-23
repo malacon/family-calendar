@@ -4,6 +4,29 @@
   grid-template-rows: minmax(0, 1fr);
   gap: var(--gap);
 }
+.shopping-copy {
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+}
+.shopping-copy svg {
+  width: min(44vw, 52dvh, 360px);
+  flex: none;
+  background: white;
+}
+.shopping-copy p {
+  margin: 0.65em 0;
+  line-height: 1.4;
+}
+.shopping-copy small {
+  color: var(--muted);
+}
+.shopping-text {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
 .list-picker,
 .list-detail {
   display: flex;

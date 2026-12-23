@@ -106,13 +106,27 @@ test('choose people while creating or editing a series without sending names or 
     'summary',
   ]);
   await p.locator('.event-row').click();
-  await action(p, 'Edit series').click();
+  // The details and the series editor both have a "Show for" button.
+  // An early second tap must not open an occurrence picker during the fetch.
+  let release!: () => void;
+  google.holdSeries = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  try {
+    await action(p, 'Edit series').click();
+    await expect(action(p, 'Loading…')).toBeVisible();
+    await expect(action(p, 'Show for')).toBeDisabled({ timeout: 1800 });
+  } finally {
+    release();
+  }
+  await expect(top(p)).toHaveAccessibleName('Edit series');
   await action(p, 'Show for').click();
   await expect(top(p).getByRole('checkbox', { name: 'Devon', exact: true })).toBeChecked();
   await top(p).getByRole('checkbox', { name: 'Alex', exact: true }).uncheck();
   await field(p, 'Location (optional)').fill('Hall');
   await action(p, 'Save series').click();
   await action(p, 'Update series').click();
+  await expect(p.locator('dialog[open]')).toHaveCount(0);
   await expect(p.locator('.event-row .badge')).toHaveText('Devon');
   const edits = google.requests.filter((r) => r.method === 'PATCH');
   expect(edits).toHaveLength(1);

@@ -1,4 +1,5 @@
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { QrCode } from './QrCode.tsx';
 import { useApp } from '../context.ts';
 import { groceryId, newId, put, without, type ListItem, type SharedList } from '../domain/model.ts';
 import { addListItems, reviewListItems } from '../domain/planner.ts';
@@ -18,7 +19,12 @@ function ListEditor({ list }: { list?: SharedList }) {
     const id = list?.id || newId();
     if (
       await change((d) =>
-        put(d.lists, { id, name: name.trim(), note: note.trim(), items: list?.items ?? [] }),
+        put(d.lists, {
+          id,
+          name: name.trim(),
+          note: note.trim(),
+          items: d.lists.find((l) => l.id === id)?.items ?? [],
+        }),
       )
     ) {
       setList(id);
@@ -148,14 +154,19 @@ function ItemEditor({ list, item }: { list: SharedList; item?: ListItem }) {
     if (!title.trim()) return setError('Enter an item.');
     if (
       await change(
-        (d) =>
-          put(d.lists.find((l) => l.id === list.id)!.items, {
-            id: item?.id || newId(),
-            title: title.trim(),
-            quantity: quantity.trim(),
-            group: group.trim(),
-            done: item?.done ?? false,
-          }),
+        (d) => {
+          const items = d.lists.find((l) => l.id === list.id)!.items;
+          const changes = { title: title.trim(), quantity: quantity.trim(), group: group.trim() };
+          if (!item) {
+            items.push({ id: newId(), ...changes, done: false });
+            return;
+          }
+          const current = items.find((i) => i.id === item.id);
+          if (!current) throw Error('This item was removed. Close the editor and check the list.');
+          for (const key of ['title', 'quantity', 'group'] as const) {
+            if (changes[key] !== item[key]) current[key] = changes[key];
+          }
+        },
         item ? 'Item updated' : 'Item added',
       )
     )
@@ -274,8 +285,79 @@ function GroupedItems({ list }: { list: SharedList }) {
   );
 }
 
+function shoppingCodes(items: ListItem[]) {
+  const encode = new TextEncoder();
+  const pages: string[] = [];
+  let current = '';
+  for (const item of items) {
+    if (item.done) continue;
+    const line =
+      '\n- ' + [item.title, item.quantity, item.group].filter(Boolean).join(' · ').replace(/\s+/g, ' ');
+    if (current && encode.encode(current + line).length > 240) {
+      pages.push(current);
+      current = '';
+    }
+    current += line;
+  }
+  if (current) pages.push(current);
+  return pages.map(
+    (content, index) =>
+      'Groceries' + (pages.length > 1 ? ' (' + (index + 1) + ' of ' + pages.length + ')' : '') + content,
+  );
+}
+
+function ShoppingCopy({ list }: { list: SharedList }) {
+  // Freeze the snapshot while someone is scanning multiple pages.
+  const [pages] = useState(() => shoppingCodes(list.items));
+  const [page, turn] = useState(0);
+  const code = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // The shopper may have scrolled down to read the previous page's text.
+    code.current?.scrollIntoView({ block: 'start' });
+  }, [page]);
+  return (
+    <Modal
+      title="Take groceries with me"
+      wide
+      subtitle="Static copy · Unchecked groceries only"
+      footer={
+        pages.length > 1 ? (
+          <div class="backup-actions">
+            <Button kind="quiet" disabled={page === 0} onClick={() => turn(page - 1)}>
+              Previous code
+            </Button>
+            <strong aria-live="polite" aria-atomic="true">
+              {page + 1} of {pages.length}
+            </strong>
+            <Button kind="primary" disabled={page === pages.length - 1} onClick={() => turn(page + 1)}>
+              Next code
+            </Button>
+          </div>
+        ) : undefined
+      }
+    >
+      <div class="shopping-copy" ref={code}>
+        <QrCode label="Shopping list code" value={pages[page]} />
+        <div>
+          <h3>{pages.length > 1 ? 'Scan each code in order' : 'Scan to copy your list'}</h3>
+          <p>
+            This code contains plain text. Use a QR reader that lets you copy text, then paste it into
+            your notes. Skip any web search.
+          </p>
+          <small>
+            For a list that updates as you shop, pair your phone in Settings → Phone companion.
+          </small>
+        </div>
+      </div>
+      <div class="shopping-text" role="region" aria-label="Shopping list text" tabIndex={0}>
+        {pages[page]}
+      </div>
+    </Modal>
+  );
+}
+
 export function Lists() {
-  const { data, listId, change, open, close, setList } = useApp();
+  const { data, listId, change, open, close, setList, busy } = useApp();
   const list = data.lists.find((l) => l.id === listId) ?? data.lists[0];
   const count = list.items.filter((i) => !i.done).length;
   const checked = list.items.length - count;
@@ -340,6 +422,15 @@ export function Lists() {
           <div class="panel-heading">
             <h2 class="cut">{list.name}</h2>
             <small class="push">{count} left</small>
+            {list.id === groceryId && count > 0 && (
+              <Button
+                kind="text"
+                icon="phone"
+                label="Take groceries with me"
+                disabled={busy}
+                onClick={() => open(<ShoppingCopy list={list} />)}
+              />
+            )}
             <Button
               kind="text"
               icon="edit"

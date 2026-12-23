@@ -1,6 +1,183 @@
 # Windows verification
 
+## Windows 0.5.1-preview.1
+
+Windows file details show **0.5.1.0**. The Windows build checks the executable’s file and product versions against the manifest and package before publishing. The [gallery script](tests/screenshots.ts) checks that **Settings** shows the product version.
+
+On December 23, 2026, a clean copy of the staged source installed the locked dependencies offline and passed TypeScript, all 72 unit tests, Go module verification and both Go vet configurations. Its 45 embedded resources and 15 accompanying files matched the desktop release.
+
+The full run passed 250 of 251 Windows and browser cases. One test stopped at seven seconds while Windows was still checking a client’s sign-in method. The app allows 15 seconds. The test now waits for that result plus time for the screen to update. The previously failing case passed with a deliberate 8.5-second delay in a temporary client. All nine reader tests and the offline guide then passed together with the normal test clients. The application’s sign-in rules and timeout are unchanged.
+
+- [Cookbook reading](tests/windows/online-reader.spec.ts) covers both reader choices, sign-in changes, cancellation, failures, per-page confirmation and checking a draft before saving it. The Windows tests use temporary [stand-in clients](tests/reader-client.ts). They also follow a page from a linked phone icon into a recipe on Windows.
+- [Home Screen checks](tests/windows/companion.spec.ts) start a new browser context with the paired browser’s cookies and independent storage. All eight WebKit scenarios passed, including a photo saved from the icon, a lost reply, offline edits, permissions, revocation and guidance for an older icon. The [HTTPS checks](tests/windows/home-sharing.spec.ts) exercise the Windows sharing helper. [Firefox](tests/home-browser.ts) connected directly over HTTPS and delivered a queued edit after sharing resumed.
+- The [offline guide](tests/windows/guide.spec.ts) opens without a connection. It includes 11 sample screenshots, including the linked phone and the reader setup, confirmation and review dialogs. The layout and links passed at 320, 768 and 1366 pixels. A second [gallery capture](screenshots/README.md) from the clean build reproduced all 25 PNG files byte for byte.
+- Packaging verified 45 embedded files, 16 entries in the Windows ZIP and 10 in the separate Family lists ZIP. Both the trial and per-user installations matched all 16 release files and both shortcuts.
+
+For a physical iPhone check, follow [Add a Home Screen icon after pairing](COMPANION.md#add-a-home-screen-icon-after-pairing) in Chrome on home Wi-Fi. Verify the same list opens from the new icon and Windows shows a single linked device. For a subscription check, use the [optional live reader procedure](#online-cookbook-reader). Automated checks use simulated installation and provider responses.
+
+## Windows 0.5 preview
+
+The [home address specification](../docs/home-address.md) supersedes the earlier network setup. [Phone instructions](COMPANION.md) cover pairing. [Family lists](CLOUD.md) explains the separate installer and the steps to take before changing addresses.
+
+### What passed on the Fujitsu
+
+The December 23, 2026 exercises used temporary profiles and fictional data. No address was registered with a public service. No Windows trust store, firewall rule, network category or existing browser profile was changed.
+
+- A clean, isolated `pnpm test` passed TypeScript, all 72 shared-rule tests and all 235 Windows and browser scenarios. The Windows suite ran for 34.5 minutes with one worker and no retries. Shared rules include offline merges, recipe scaling and grocery totals. Both sharing helpers passed Go vet and the module verification ran offline.
+- An earlier run passed 233 of 235. I ran the independent Firefox check at the same time, which occupied port 8748 during two lifetime scenarios. The application reported an occupied port and left the existing listener alone. All four lifetime checks passed separately and again in the clean run.
+- [Home sharing](tests/windows/home-sharing.spec.ts) used a real HTTPS listener restricted to loopback. A test-only provider simulated registration, DNS records, certificate orders, renewal and withdrawal. The checks covered consent, changing networks, a router blocking the name, a different DNS destination, staying on the same address after a retry, replacement of a live certificate, cancellation, expiry and removal. The [lifetime checks](tests/windows/sharing-lifetime.spec.ts) cover sleep and a crashed display.
+- [Firefox](tests/home-browser.ts) read the QR address from the Windows dialog and connected directly. Only its disposable profile gained the extra test issuer. Normal certificate checks stayed on. The six digits matched, the phone created a household, a simulated Google grant returned to the real local callback and the household shared the selected calendar. After a reload with sharing off, an offline grocery edit reached the display when sharing resumed.
+- In the same profile, the independent Family lists site had no Companion token. After closing the installer and the Windows trial, Firefox reloaded the saved site and added a purchase to a simulated sheet. [Phone photo checks](tests/windows/phone-photos.spec.ts) transferred a corrected recipe and a separate album image.
+- The [upgrade exercise](tests/upgrade.ts) compared the original records and both JPEGs with the restored 0.2 sample, checked a first phone edit over HTTPS and restored its history. It used a test build of the older revision.
+- The package checks compared 45 embedded files, 16 Windows ZIP entries and 10 static site entries. The trial contains a loopback-only sharing helper. Its hash and the production helper’s hash are each checked against the corresponding build. The other 44 embedded files match across builds. Both temporary shortcuts opened and the simulated upgrade left the first trial running. The seven illustrated setup screens and all internal guide links worked offline. The guide passed layout checks at 320, 768 and 1366 pixels.
+- Each of two browsers started with blank settings from the extracted Family lists ZIP. With the site stopped, two pending changes survived two offline reloads and a complete browser restart. The other shopper updated the amount and renewed an expired simulated grant. Both shoppers agreed on six items after a lost response and retry, with eight changes and no extra row. An initial run during the Windows suite took 14.32 seconds for the first change. With the suite stopped, the first change arrived in 7.85 seconds and the lists agreed 7.74 seconds after retrying. These are foreground browser timings with simulated Google responses.
+- [Edge, Firefox and WebKit](tests/mixed-trip.ts) opened the same packaged list with two simulated accounts. After the installation site stopped, a rename and a quantity change both survived. A delayed change from the offline browser left a removed item deleted. All three agreed on the final three purchases after nine changes.
+
+### Repeat the connection checks
+
+From `app` on x64 Windows, run the [standard setup](README.md) first. Run each command to completion before the next. The Windows suite, direct browser check and upgrade check share loopback ports 8748 and 8749. If another program is using either port, leave it alone and run the checks later.
+
+```powershell
+pnpm test
+pnpm exec playwright install firefox
+pnpm run test:home-browser
+node tests/upgrade.ts
+```
+
+The first command builds the test executable. For only the direct check, use `pnpm run build:test` before installing Playwright Firefox. [The test certificate helper](tests/firefox-authority.ps1) creates a new database in the temporary test directory using the Playwright browser’s own libraries. The test name `cedar.test` resolves to loopback only in this isolated browser. The test closes the browser and removes the directory. No production credentials or test issuer ship with the calendar.
+
+### Still needs a real home network
+
+Follow the [real-device checklist](../docs/home-address.md#checks-on-real-devices) before relying on this setup. A successful trial cannot confirm public DNS on a particular router, certificate issuance, the Windows firewall prompt, camera scanning on a physical phone or Google accepting a household’s registered web addresses and consent. A phone-sized desktop browser cannot reproduce every Safari or Android storage or background behavior.
+
+## Windows 0.4 preview
+
+The [0.4 specification](../docs/companion-next.md) covers independent sharing, phone consent, recipe assistance, handwriting and [offline voice](https://github.com/malacon/family-calendar/issues/1). See [Family lists](CLOUD.md), [Offline tools](OFFLINE.md) and [Privacy](PRIVACY.md) before trying a live household. The 0.3 notes below describe the previous build.
+
+### Results on the Fujitsu
+
+On December 23, 2026 the Windows checks used the dual-core Intel i5-7200U with 8 GB of memory. They used synthetic households in disposable profiles. The installed calendar, Google accounts and microphone were left alone.
+
+- A clean build passed TypeScript, all 72 shared-rule tests and all 219 Windows and browser scenarios. The Windows suite ran for 41.6 minutes with one worker and no retries. This includes two shoppers using separate simulated accounts while the display is closed, then the returning display catching up with private sharing off. The additional cross-browser, upgrade, timing and model checks are described separately below.
+- The first independent shopping run lasted 59 minutes 40 seconds. One buyer kept two pending edits through 12 offline reloads while the other changed an amount and continued shopping. After the simulated one-hour grant expired, the owner signed back in. Both lists converged on 15 items from 17 change rows. The first shared item arrived in 7.55 seconds. Retrying after a lost reply took 7.73 seconds. Those numbers measure the app with a local Google substitute, including foreground polling.
+- A second run lasted 59 minutes 42 seconds. This time the offline buyer reloaded eight times and fully restarted Edge four times with the installation site stopped. Both edits survived. The first change took 7.73 seconds. The owner renewed the expired grant without losing a purchase. Both shoppers agreed on 15 items in 17 change rows 7.70 seconds after retrying a lost reply. No duplicate row was added.
+- The [mixed browser exercise](tests/mixed-trip.ts) ran Edge, Firefox and WebKit together on two simulated Google accounts with the installation site stopped. Firefox renamed a purchase while Edge changed its amount. WebKit checked it off offline, changed a second item that Edge removed and added another purchase. All three retained the new name, quantity and checkmark. The removed purchase stayed removed. Nine separate changes remained after a deliberately lost reply.
+- Two clean Windows builds matched on 43 embedded resources, 14 other release files and 10 static site files. The executable itself has build-specific metadata. The isolated installer and both shortcuts passed a running-version upgrade. The ZIP checks compared every extracted member with its source. Family lists starts with a blank project and no household credentials.
+- With the actual Lists ZIP extracted under a test site, two browser profiles entered their settings manually. The first purchase traveled in 8.35 seconds. The offline buyer restarted Edge with two edits pending and both lists agreed 7.67 seconds after the retry. The three-engine exercise also passed against this extracted ZIP. These were desktop browser engines with phone-sized viewports, a local test site and simulated Google responses.
+- The [upgrade exercise](tests/upgrade.ts) built the 0.2 test display from `00d3e42` and exported a sample household with 23 events, 10 meals, seven recipes, nine chores and two JPEGs. The new version restored the data and both images exactly. Opening the old profile in place did not rewrite it. The first checkmark from a paired phone preserved all other data, created nine history entries and survived another export and restore.
+- The capacity check compared a complete 54,621,111-byte backup and its restored pictures, covering 4,500 events, 12 people and 250 attachments. Date tests covered 219,145 days, all 1,440 clock minutes and 13,132,800 display-hour combinations. The rolling display ran through 400 simulated days with three clock changes and one leap day.
+- **Read printed text** returned the same [generated soup page](tests/printed.ts) in 1.44–1.70 seconds in Edge, 4.39–5.18 seconds in Firefox and 1.65–2.62 seconds in WebKit on the Fujitsu. Each engine read the page three times in a paired session. Timing started before clicking the button and stopped when the draft was editable. Each result included the title, milk quantity and final instruction. No image chunks were sent until Save. These are desktop measurements on a clear sample, with the Windows checks running in the background.
+- All 11 real local inference checks passed. In two runs the optional vision model took 52–59 seconds to read a synthetic cursive-style card and 84–131 seconds to return a printed recipe through a paired browser. The corrected quantity survived restart. A saved-recipe suggestion took 7.7–10.3 seconds. Startup is included. The local vision worker reached about 2.6 GiB during image reading. The optional model was appreciably slower than the built-in reader on the printed sample.
+- A separate trial on a [public handwritten recipe](https://commons.wikimedia.org/wiki/File:Orange_cake_-_Handwritten_2024-05-21_103943_page_1.jpg) confused teaspoons with tablespoons. The app now flags spoon measures and uncertain lines for comparison with the page. The original public image is not part of the release. Always review the complete draft.
+- In the three-model comparison, Whisper base.en gave 22 correct outcomes in 22 trials. The median estimate from the end of speech to a visible answer was 1.37 seconds over 27 paced trials with three recordings. Two exceeded two seconds. [Measurements and limits](tests/voice/README.md) include the slower repeat under load. The browser was offline for the paced checks. No live microphone, speaker playback or system-wide network capture was used.
+
+An early WebKit run loaded Google’s public sign-in library with a dummy client. No live sign-in occurred or household data was provided. The browser tests now use a blocked outbound proxy in addition to the Google substitutes. See the live checks below before relying on this setup away from home.
+
+### Repeat the checks
+
+Start in `app/` on x64 Windows with Node 24, pnpm 11, .NET Framework 4.8, Edge and WebView2. Run `pnpm install --frozen-lockfile`, then `pnpm test`. It runs TypeScript, builds a separate test executable, tests the rules and exercises the app with disposable profiles. It never needs a live Google account or physical microphone.
+
+| Exercise | Scope |
+| --- | --- |
+| [Shopping](tests/windows/cloud-shop.spec.ts) with [independent permissions](tests/windows/independent-access.spec.ts) and [returning display](tests/windows/shop-wall.spec.ts) | Independent browser grants, offline journal, simultaneous edits, lost append reply, permission changes, sign-out and rejoining the private owner archive |
+| [Personal week](tests/windows/personal.spec.ts) and [rules](tests/unit/day-sheet.test.ts) | Assigned chores, optional meal names, separate accounts, untrusted plans and stale or reassigned tasks |
+| [Installation](tests/windows/install-lists.spec.ts), [public settings](tests/windows/installation-setup.spec.ts) and [package](tests/windows/lists-bundle.spec.ts) | Loopback and simulated private network, QR decoding, fixed asset list, no household API, stopped installation, owner-only preparation, optional public settings and blank defaults |
+| [Phone authorization](tests/windows/phone-google.spec.ts) and [public addresses](tests/windows/setup-address.spec.ts) | Fake Google Web client, callback and account flow, denied consent, setup expiration, owner-only Drive, calendar choices and canceling an import |
+| [Recipe decisions](tests/windows/recipe-help.spec.ts), [corrections](tests/windows/recipe-review.spec.ts) and [meal shortlist](tests/unit/meal-ideas.test.ts) | Controlled interpretation results, original download, clean dimensions, correction and explicit approval, model cancellation and safe recipe references |
+| [Voice decisions](tests/windows/voice.spec.ts) | Simulated speech and capture failures, off by default, confirmation, repeated commands, timing and focus loss |
+| [Layout](tests/windows/preview-layout.spec.ts) and [offline guide](tests/windows/guide.spec.ts) | Small phone and wall sizes, accessible labels, no network for the guide and all internal links present |
+
+Across Edge, Firefox and WebKit on Windows, all 27 checks of shopping, permissions and setup addresses passed. All 24 phone authorization checks also passed. These groups repeat some Windows suite cases on other engines. The account pages and remote Google services were simulated. The callback, one-time cookie, permission checks and Windows storage ran in the app. In WebKit the fake consent page navigates back using HTML because Playwright cannot supply the redirect response used in Edge and Firefox. The photo privacy check in each engine distinguishes the public Web client ID in the sign-in URL from private photo URLs and credentials.
+
+To repeat these checks, first provision the matching Playwright browsers and their Windows runtime libraries. Run `pnpm exec playwright test --browser all cloud-shop.spec independent-access.spec setup-address.spec phone-google.spec` to run each case per engine. To test all three engines editing one shopping sheet together, run `node tests/mixed-trip.ts`. The Chromium project uses installed Edge. WebKit can bypass browser routing for requests controlled by a service worker. Its test injects the same fake Google libraries and API at the fetch boundary, keeping the real app, local storage, service worker and network block. Firefox and Edge intercept the HTTP requests. WebKit and Firefox can fail navigation with the Windows driver's offline switch enabled. The test turns that switch off before reloading in these engines, with the static site shut down and the simulated Google account unable to transfer.
+
+To repeat the [upgrade exercise](tests/upgrade.ts) after `pnpm test`, run `node tests/upgrade.ts` from `app/` in a Git checkout with `00d3e42` available locally. It needs Windows `tar.exe`, the current dependencies and the WebView2 SDK already saved by the test build. It extracts the old source into a temporary folder, builds it with the test flag, then compares an old export, an in-place upgrade and a new export in disposable profiles. Do not substitute an installed executable. Only test builds honor the temporary profile setting.
+
+After building, run `pnpm test:independent-trip` for an hour-long disconnected shopping exercise or `node tests/independent-trip.ts --quick` for a shortened grant. It runs two Edge profiles, takes down the installation site, changes an amount and a checkmark separately, reloads the offline buyer and fully restarts its Edge process every third pass, waits for a simulated grant to expire and loses an acknowledgment on purpose. The owner must renew access. The buyer must retain pending edits and retry without duplicating the purchase.
+
+### Online cookbook reader
+
+Run `pnpm run build:test` and `pnpm exec playwright test online-reader.spec.ts`. The test host looks for clients only in the disposable profile. The scenarios compile [stand-in clients](tests/ReaderClient.cs) there to exercise the real Windows process boundary, JPEG transfer, sign-in checks, cancellation, incomplete results and draft review. No live account or model is needed.
+
+For a separate live check, the subscription holder can use the release build and a nonprivate [sample recipe](COMPANION.md#try-one-page-before-sharing-family-photos). Check setup and sign-in for each available client. Cancel at the confirmation, then try one confirmed reading if you agree to send that image and use the plan. Check the fractions, edit a line, verify the review check resets and save. Reopen the page and turn online reading off. Check the printed reader with networking disconnected. Keep private photographs and provider credentials out of test reports.
+
+### Real local inference
+
+Provision only the test cache. The setup script requires download access for the pinned engines and weights. Both voice and recipe tests fail if the requested pack is absent. The test executable has no physical microphone capture path.
+
+```powershell
+.\scripts\setup-offline.ps1 -Pack Both -TestTools
+pnpm test:offline
+.\scripts\setup-offline.ps1 -Pack Benchmark -TestTools
+pnpm benchmark:voice
+```
+
+Use `pnpm test:voice` or `pnpm test:recipes` for a single pack. [Voice fixtures and results](tests/voice/README.md) document the synthetic clips, measured latency, memory and sampling limits. [Recipe tests](tests/offline/recipes.spec.ts) use a synthetic script font and a clean printed page through a paired browser. They use the real local model and check an edited recipe after restart. They cannot determine accuracy on handwriting from a particular family.
+
+### Live acceptance still required
+
+1. With consenting owners and a disposable household, try the [phone setup](CLOUD.md#authorize-the-display-on-a-phone) on an actual private network. Check the exact Google client origins, redirect, cookie return, allowed APIs, named editor invitations, renewal and removal. Check that no files are transferred after revocation.
+2. On iPhone and Android, add the app to the home screen, open from the icon and wait for offline readiness. Stop the site. Move to cellular, change lists in both directions, sleep the PC, reconnect and compare Windows. Test cache eviction with no pending work. Repeat with an expiring browser session.
+3. Try difficult recipe pages, fractions and spoon sizes against the paper. Check a camera original, a resized page and a file backup. Try a noisy room and the real microphone only with the people present agreeing. Test voice on a disconnected machine and use a network monitor separately. Keep no audio or transcripts.
+
+## Windows 0.3 companion preview
+
+Use [the companion guide](COMPANION.md) to try the preview. See [issue #9](https://github.com/malacon/family-calendar/issues/9) and the [implementation spec](../docs/companion.md) for the intended household behavior.
+
+### Preview verification
+
+Checked December 22–23, 2026 (Central time) in isolated Windows profiles. The [companion review](../docs/companion-review.md) records the findings and the regression checks they led to. The checks below span the development builds of this preview.
+
+TypeScript and all 57 shared-rule tests passed. Of 174 Windows and browser scenarios in the broad run, 173 passed. The [Google Photos caption test](tests/windows/google-photos.spec.ts) timed out waiting for the picker after loading a simulated client file. It passed three consecutive isolated retries and passed again in a fresh build. The cause of the timeout remains unconfirmed.
+
+All 43 checks in that follow-up passed with the same embedded resources and offline guide as the ZIP. They included a new test for closing the last shopping tab during an outage. Matching the two runs by test name confirms a pass for each of the **175 distinct scenarios**. Earlier failures involving the series editor and a mid-run change to browser settings also passed together when repeated with `pnpm test:ui --last-failed`.
+
+- A 72-minute [shopping trip](tests/paired-wall.ts) crossed local midnight. A disconnected browser reopened 12 times with a checkmark and a chore completion still pending. The second browser changed the quantity and added 12 purchases while the wall showed its idle slideshow. All devices agreed within about 10 seconds of reconnecting. The daily chore was complete on December 22 and open on December 23. Two separate 18-minute runs with three purchases each converged in 5.4 and 5.7 seconds. These are local browser timings.
+- Playwright WebKit 26.5 and Firefox 153 on Windows both passed first household setup, personalized chores, two-way shopping with a restart, local cookbook OCR and a [disconnected shopping check](tests/windows/offline-trip.spec.ts). Turning on Playwright’s simulated offline mode produced an internal WebKit reload error. When the Windows listener actually stopped, the browser retained a pending checkmark through a reload and a fresh tab. An installed iPhone app still needs a field test.
+- [Reconciliation](tests/unit/grocery-sync.test.ts) produced identical items and history in all 5,040 delivery orders of seven changes with duplicates. [Serving calculations](tests/unit/servings.test.ts) matched independent teaspoon totals in 1,008 combinations of yields, diners and extra servings.
+- Four rendered English pages used three fonts and one slight tilt. Both English models misread fractions, including `1½` as `172` and `1 1/4` as `11/4`. The review highlighted these lines. Neither the warnings nor the generated samples establish accuracy for real books. Check every amount against the photograph before saving.
+- The [capacity check](tests/capacity.ts) exported and restored a 54,621,058-byte backup with 4,500 events, 12 people and 250 attachments. The restored calendar and every image matched. The [rollover run](tests/rollover.ts) crossed 400 simulated days, three clock changes and a leap day with 33 writes. [Calendar checks](tests/date-range.ts) covered 219,145 days, 14,400 month grids and 13,132,800 clock and display-hour combinations.
+- The [Apple oatmeal example](COMPANION.md#try-one-page-before-sharing-family-photos) ran through a generated image, the packaged reader, phone transfer and a five-day review. The original four servings with two extras needed three cups of oats, six cups of milk, three apples and three quarters of a teaspoon of cinnamon. Cancel kept the planned breakfast and left the empty grocery list unchanged.
+- Four generated 4,032 × 3,024 JPEGs used sideways pixels, EXIF rotation, colored headers and a source comment. The first original downloaded byte for byte. Each display copy was upright at 1,725 × 2,300 with the expected header color and no source EXIF or comment. The reader picked up a header stripe as underscores. The recipe draft correctly used the title beneath it.
+- A clean rebuild of the 0.2.0 test executable at `00d3e42` produced a household backup with 23 appointments, 10 meals, seven recipes, nine chores, a renamed grocery list and two JPEGs. The preview restored the records and both files exactly. Opening the old profile left its household file byte-for-byte unchanged. A phone checkmark, new export and fresh restore retained all earlier data and the new grocery history.
+- A synthetic grocery list with 4,000 earlier purchases added, checked and removed, plus 100 active purchases, started with 12,100 changes. The browser kept only the active list. The activity view showed 50 changes. A new checkmark and backup restored all 12,101 changes. History still counts toward the 12 MiB household document limit. Compaction needs a recovery design for late devices.
+- The Windows package check verified 34 embedded resources and all 12 files in the ZIP. The test installation matched both shortcuts and all 12 files in a separate directory. A second build used a clean directory, the frozen lockfile, cached packages and the pinned WebView2 SDK, with no downloads. All 34 embedded resources and all 11 files alongside the executable matched the preview.
+
+### Repeatable checks
+
+Run `pnpm test` from this folder. This type-checks the TypeScript, builds a Windows test executable, runs the domain tests and drives the compiled app with Playwright. Tests use disposable Windows profiles. A second headless Edge browser stands in for phones. Real consent, a real phone and a working home Wi-Fi connection require the separate checks below.
+
+| Area | What the test does |
+| --- | --- |
+| [Offline setup guide](tests/windows/guide.spec.ts) | Open the packaged HTML guide with networking disabled. Require all four embedded screenshots, intact internal links and no outside requests. Check 320, 768 and 1,366 pixel widths and run accessibility checks at phone and desktop sizes. |
+| [Sharing](tests/windows/private-network.spec.ts), [lifetime](tests/windows/sharing-lifetime.spec.ts), [shopping QR](tests/windows/list-copy.spec.ts) and [PIN](tests/windows/admin.spec.ts) | Decode displayed QR images, compare the address, exercise real HTTPS with a temporary authority, reject an unexpected origin, leave an occupied port alone, close sharing after a crash and check which controls need the administrator PIN. |
+| [Narrow screens](tests/windows/phone-layout.spec.ts) | Check pairing at 960 × 540 and scan setup, shopping, My day and cookbook review for accessibility issues and horizontal overflow at 320 × 640. |
+| [Setup](tests/windows/phone-setup.spec.ts) | Create a household from another browser, adjust display defaults, preserve conflicting wall edits, choose a weather location, expire setup access, restore a damaged household and verify event visibility and credential boundaries. |
+| [Home Screen pairing](tests/windows/companion.spec.ts) | Start an isolated icon with only the launch address’s cookies, including over private HTTPS. Verify one Windows pairing, access to cookbook pages, permission changes, separate offline edits, one-use transfer, offline forgetting, revocation and guidance for an older icon. Playwright models the cookie copy. Actual iPhone installation is a separate check. |
+| [Shopping and chores](tests/windows/companion.spec.ts) and [long shopping queue](tests/windows/offline-trip.spec.ts) | Stop the Windows listener, check off an item, reload, close the last tab and reopen the pending change. Separately, change an amount on the wall, lose an acknowledgment, open another tab, simulate damaged storage, revoke a device and send a late chore completion. Retry a 53-item queue across two batches, preserve a purchase through an open wall confirmation, repeat a chore delivery after a correction and read the most recent 50 changes by keyboard. |
+| [Drive](tests/windows/drive.spec.ts) and [merge rules](tests/unit/ledger.test.ts) | Simulate consent, 401 and 429 responses, token renewal, the wrong owner, interrupted writes including the first report, changes during a list edit, changed history, a replaced report and a restart. Reconcile two independent replicas in memory. No household data goes to Google. |
+| [Cookbook transfer](tests/windows/phone-photos.spec.ts) | Read generated English print with the packaged OCR engine, flag suspect amounts, correct a flagged line on the phone and display, check a corrected multipage draft, compare an original download byte for byte, interrupt the hundredth slideshow upload, retry it, preserve a different caption draft and carry a four-person dinner through an offline shopping trip. |
+| [Meals](tests/windows/meal-planning.spec.ts), [recipes](tests/windows/cookbooks.spec.ts) and [arithmetic](tests/unit/servings.test.ts) | Reserve portions, open two batches of one recipe with their own amounts, swap dishes, preserve the printed yield, handle fractional amounts, check staples, choose a shopping window across year end and keep similarly named amounts independent. |
+
+After the test build, `node tests/paired-wall.ts 72` keeps one shopper offline with grocery and chore edits while another changes quantities and adds an item every six minutes. It checks the idle slideshow and saved data throughout, reopens the offline list, then reconnects and compares the final state. This is a real-time check. The faster [rollover test](tests/rollover.ts) advances only the isolated WebView clock.
+
+To repeat the phone checks in a different browser engine, install the matching Playwright browser and run the command below after creating the test build. The wall still runs in Windows WebView2. Replace `webkit` with `firefox` to run the same cases in Firefox.
+
+```powershell
+pnpm exec playwright test --browser webkit -g 'a wall-approved phone|items added on a paired phone|a permitted phone reads|a paired member sees|a phone keeps a pending|Home Screen|an older unlinked icon'
+```
+
+### Checks still needed on a household’s own devices
+
+1. **Home address.** Review [the home test checklist](../docs/home-address.md#checks-on-real-devices) before registering with an owner. Confirm the PC and phone can connect on the same trusted network, using port 8748 for the Companion and 8749 for installation. Scan the live address, compare the digits, approve only the intended browser and check shutoff.
+2. **Phone behavior.** On iOS 17.2 or later, pair in Chrome and wait for **Synced**. Tap **Share → Add to Home Screen → Add**. Open the icon, check the household and photo permission with no second approval, then revoke the one pairing on Windows and reconnect both copies. Repeat with Safari on iPhone and Chrome on Android. Also try installing before pairing. Check the keyboard, camera orientation, retake, user-chosen photo formats, long text, real cookbook fractions and a page in shadow. Compare the saved display copy with the original.
+3. **Away from home.** From a synced phone move from Wi-Fi to cellular. Check off an item offline, change its amount on the PC, reopen the installed icon and reconnect. Verify both edits. Repeat after sleep and after a lost device is revoked. Confirm no cached Google events.
+4. **Google.** With account-owner consent, use an isolated household and a new owner folder. Verify the per-file permission, folder ownership, contents, token renewal, disconnect and restore behavior. Separate-owner visibility and editing need validation before direct phone-to-Drive sync can be designed. The preview keeps only the Windows app connected to Drive.
+5. **Physical wall.** Check touch targets and the keyboard at the real display scaling. Exercise sleep and wake, overnight rollover, camera transfer during the slideshow, and an upgrade from a backed-up household.
+
 ## Series, family assignments and weather
+
+The [series assignment test](tests/windows/assignments.spec.ts) waits on a deliberately delayed series response. While the details are loading, the original occurrence’s **Show for** action must stay disabled. The fully loaded editor must retain both people, allow changing the assignment and preserve the change after restart.
 
 The Windows editor checks use fictional calendars. A loopback server records which occurrence or series the editor requests and which fields it sends. A normal launch of the installed app separately checks that previously selected calendars can refresh. No test edits a live event.
 

@@ -1,0 +1,7 @@
+# Keep one pairing for a browser and its Home Screen icon
+
+[WebKit copies cookies at installation](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/) on iOS 17.2 and later. The new app has separate local storage. Requiring a second [Pairing](0007-pair-a-companion-without-sharing-the-windows-host.md) can prompt a family to revoke a working browser with unsent edits. Copying the browser’s permanent secret would give two independent offline queues the same [change identifiers](0008-reconcile-changes-instead-of-replacing-household-files.md).
+
+Give an approved browser a short-lived, single-use cookie on the [home address](0012-use-a-home-address-for-local-pairing.md). A newly installed Companion with no saved pairing can exchange it for access with its own random secret. Save that secret locally before the request so a lost reply can be retried. Windows keeps fingerprints, groups the writers under one device and applies its permissions, setup expiry and revocation to the whole group.
+
+The launch URL stays public to anyone with the address. Restrict the transfer to the Companion’s same-origin exchange. Because cookies span ports, the HTTPS listener filters them before forwarding requests to Windows. The [Family lists installer](0010-share-separate-lists-without-delegating-the-display.md) and Google return route have no use for a Companion transfer. An icon installed before the browser received a cookie needs a fresh installation from the paired browser.

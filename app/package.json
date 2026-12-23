@@ -1,7 +1,7 @@
 {
   "name": "warm-modern-family-calendar",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.5.1-preview.1",
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
@@ -12,24 +12,36 @@
     "check": "tsc --noEmit",
     "test:unit": "node --test tests/unit/*.test.ts",
     "test:ui": "playwright test",
+    "build:test": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-windows.ps1 -TestBuild",
+    "test:voice": "pnpm run build:test && playwright test --config playwright.offline.config.ts voice.spec",
+    "test:recipes": "pnpm run build:test && playwright test --config playwright.offline.config.ts recipes.spec",
+    "test:offline": "pnpm run build:test && playwright test --config playwright.offline.config.ts",
+    "benchmark:voice": "node tests/voice/benchmark.ts",
     "test:quick": "playwright test --grep-invert @wallclock",
     "test:capacity": "node tests/capacity.ts",
     "test:dates": "node tests/date-range.ts",
     "test:rollover": "node tests/rollover.ts",
     "test:soak": "node tests/soak.ts",
+    "test:home-browser": "node tests/home-browser.ts",
+    "test:independent-trip": "node tests/independent-trip.ts",
     "test:wall": "node tests/wall.ts",
     "screenshots": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-windows.ps1 -TestBuild && node tests/screenshots.ts",
     "test": "tsc --noEmit && powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-windows.ps1 -TestBuild && node --test tests/unit/*.test.ts && playwright test"
   },
   "dependencies": {
     "preact": "^10.28.0",
+    "tesseract-wasm": "0.11.0",
+    "uqr": "0.1.3",
     "valibot": "1.6.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.62.1",
+    "@tesseract.js-data/eng": "1.0.0",
     "@types/node": "^24.0.0",
     "esbuild": "0.28.2",
+    "jsqr": "1.4.0",
+    "marked": "16.4.2",
     "prettier": "3.10.3",
     "typescript": "5.9.3"
   }
