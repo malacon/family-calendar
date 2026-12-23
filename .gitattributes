@@ -13,3 +13,7 @@ app/shop/*.html text eol=lf
 app/shop/*.webmanifest text eol=lf
 app/shop/*.js text eol=lf
 app/shop/config.json text eol=lf
+
+# The skills lockfile hashes exact bytes, and the shell scripts need LF.
+.agents/** text eol=lf
+skills-lock.json text eol=lf

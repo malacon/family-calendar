@@ -16,9 +16,9 @@ A family shares one dashboard to see what is happening today, divide chores, pla
 
 **Home address** — The web address a **Household** uses on its home network to reach the **Dashboard** from a browser. Knowing the address grants no **Pairing** or **Setup access**.
 
-**Pairing** — Permission to use the **Companion** on a particular device for this **Household**. A browser and its linked Home Screen icons share one approval. The **Household administrator** can change or withdraw access for all of them together.
+**Pairing** — Permission to use the **Companion** on a particular device for this **Household**. A browser and its linked Home Screen icons share one approval, which the **Household administrator** can change or withdraw.
 
-**Setup access** — Temporary permission for a device with a **Pairing** to change people and display preferences or guide the **Household administrator** through setup. The administrator can also allow the owner to connect shared storage. When setup ends, the **Pairing** still works for everyday tasks.
+**Setup access** — Temporary permission for a device with a **Pairing** to change people and display preferences or guide the **Household administrator** through setup. When it ends, the **Pairing** still works for everyday tasks.
 
 **Family lists** — The phone app for using **Groceries** or **My day** while the **Dashboard** is asleep. Access to one list gives no permission to set up the **Household**.
 
@@ -26,7 +26,8 @@ A family shares one dashboard to see what is happening today, divide chores, pla
 
 **My day** — The view of a **Personal week** where a **Family member** can see today’s plans and check off assigned chores.
 
-**Household activity** — A history of changes available for review when needed. **Grocery activity** shows which device added, changed, checked off or removed a purchase. A shared display can be used by several people.
+**Household activity** — A history of recent **Grocery changes** and the device that made each one. It names a device rather than a person because several people can share the **Dashboard**.
+_Avoid_ “feed”.
 
 **Family member** — One person in the **Household**, with a name, a calendar color and optional other names, such as a nickname or “Mom”.
 _Avoid_ “user” and “account” for a person on the dashboard.
@@ -90,7 +91,7 @@ _Avoid_ “chore” for a checklist entry.
 
 **Groceries** — The **Shared list** that receives selected ingredients from recipes, even after the family renames the list.
 
-**Grocery change** — A single addition, edit, checkmark or removal in **Groceries**. Two **Family members** can change the quantity and the checkmark of the same **List item** independently. Removing it ends that purchase.
+**Grocery change** — A single addition, edit, checkmark or removal in **Groceries**. Changes to different details of one **List item** are independent, while a removal ends that purchase.
 
 **Shopping sheet** — The shared record of **Grocery changes**. Everyone invited can see earlier purchases, including removed items.
 
@@ -127,7 +128,7 @@ _Avoid_ “event” for a meal plan.
 
 **Cookbook page** — A photo or scan attached to a **Recipe** for reading, separate from the **Photo album**.
 
-**Cookbook reader** — The optional online service the **Household administrator** chooses for the **Dashboard** and for each **Pairing** that allows recipe photos. Someone confirms each **Cookbook page** before it is sent for a **Recipe transcription**. Printed text and local AI remain available with the online reader off.
+**Cookbook reader** — The optional online service the **Household administrator** chooses for **Recipe transcriptions**, shared by the **Dashboard** and every **Pairing** that allows recipe photos. Someone confirms each **Cookbook page** before it is sent.
 
 **Recipe transcription** — A draft reading of a **Cookbook page**. Only the text the family accepts becomes part of the **Recipe**.
 
@@ -141,7 +142,7 @@ _Avoid_ “event” for a meal plan.
 
 **Ingredient** — One line of a **Recipe** that the family can send to **Groceries**. Its original wording stays with the recipe.
 
-**Shopping total** — The combined amount of one **Ingredient** needed for the selected **Dishes**. The family reviews uncertain measures separately. An exact match can reopen a checked **List item** and keep its section. A different quantity needs a separate decision.
+**Shopping total** — The combined amount of one **Ingredient** needed for the selected **Dishes**. The family reviews measures that cannot be combined with certainty.
 
 **Shopping trip** — A review of what to buy for selected **Mealtimes** over a range of **Local days**. The family can check which **Dishes** contribute to a total before adding it to **Groceries**.
 

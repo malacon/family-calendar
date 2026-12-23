@@ -53,6 +53,28 @@ Select any image to see it at full size. These screenshots use a fictional house
 - [Review what stays on this PC](app/PRIVACY.md)
 - [Check the Windows test record](app/TESTING.md)
 
-The [project brief](START-HERE.md), [glossary](GLOSSARY.md) and [decision records](docs/adr/) describe the display and its behavior.
+## Working on the project
+
+This project follows [Matt Pocock’s skills](https://github.com/mattpocock/skills), a set of working instructions for coding agents. Start with [AGENTS.md](AGENTS.md), then use these documents:
+
+| Document | What it holds |
+| --- | --- |
+| [Project brief](START-HERE.md) | What the display does today, how to accept it and what comes later |
+| [Glossary](GLOSSARY.md) | The words to use in the app, issues, code and tests |
+| [Decision records](docs/adr/) | Why the costly-to-reverse choices were made |
+| [Issue tracker](docs/agents/issue-tracker.md) and [triage labels](docs/agents/triage-labels.md) | Where specs and tickets live and how to sort them |
+| [Similar open-source dashboards](docs/open-source-dashboards.md) | Projects to compare before building something new |
+| [Design reviews and mockups](outputs/README.md) | Dated reviews of earlier versions |
+
+### From an idea to a release
+
+1. **Agree on the idea.** [`grill-with-docs`](.agents/skills/grill-with-docs/SKILL.md) asks questions, then updates the glossary and decision records with the answers.
+2. **Write it down.** For work that spans several sessions, [`to-spec`](.agents/skills/to-spec/SKILL.md) creates a spec and [`to-tickets`](.agents/skills/to-tickets/SKILL.md) splits it into GitHub issues. Skip this step for a small change.
+3. **Build and review it.** [`implement`](.agents/skills/implement/SKILL.md) works test first and finishes with [`code-review`](.agents/skills/code-review/SKILL.md). Record the Windows checks in [TESTING.md](app/TESTING.md).
+4. **Keep the documents current.** Update the guides, this README and the version with the change. [`domain-modeling`](.agents/skills/domain-modeling/SKILL.md) covers new terms and changed decisions.
+
+For anything else, [`ask-matt`](.agents/skills/ask-matt/SKILL.md) suggests which skill to use.
+
+The skills live in [`.agents/skills/`](.agents/skills/) under their [MIT license](.agents/skills/LICENSE). To restore the versions in [the lockfile](skills-lock.json), run `pnpm dlx skills@1.12.1 install -a codex --frozen-lockfile` at the repository root.
 
 Created in [T3 Code](https://t3.codes).
