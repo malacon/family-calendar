@@ -1,0 +1,11 @@
+// The shared home of Family lists. It serves static files only: no server code,
+// database or household data. See ../CLOUD.md and docs/adr/0020.
+{
+  "name": "family-lists",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "../build/lists-site" },
+  "routes": [{ "pattern": "lists.craigbaker.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false }
+}

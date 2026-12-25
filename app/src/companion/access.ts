@@ -116,12 +116,20 @@ export function usePhones() {
   function inviteDevice() {
     offer({ expires: Date.now() + 120000 });
   }
-  async function start() {
+  async function start(inviting = true) {
     const url = await host('startCompanion');
     active.current = url;
     setInterrupted(false);
     setAddress(url);
-    inviteDevice();
+    if (inviting) inviteDevice();
+  }
+  // Continue for paired devices only. Nobody is here to approve a new one.
+  async function resume() {
+    try {
+      await start(false);
+    } catch {
+      setInterrupted(true);
+    }
   }
   async function stop() {
     setup.end();
@@ -357,7 +365,8 @@ export function usePhones() {
     permissions,
     approve,
     stop,
-    start,
+    start: () => start(),
+    resume,
     revoke,
     forget,
     exchange,

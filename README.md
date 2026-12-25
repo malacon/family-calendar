@@ -8,7 +8,15 @@ A shared Windows dashboard for the kitchen or hallway. See who has practice, wha
 
 [![Home shows today’s appointments, tonight’s dinner and three chores for the sample Rivera family.](app/screenshots/home.png)](app/screenshots/home.png)
 
-## What’s new in 0.5.2-preview.1
+## What’s new in 0.6.0-preview.1
+
+- **[One installer](app/SETUP.md#open-the-app).** Run `FamilyCalendarSetup.exe`. It adds the shortcuts and walks you through adding your family and calendars. It needs no administrator password.
+- **[Turn a PC into a calendar](app/SETUP.md#make-this-pc-a-dedicated-display).** Choose this during setup or in Settings. The calendar opens when you sign in to Windows, reopens after a crash and keeps the PC from sleeping while plugged in. You can undo it at any time.
+- **[Sign in with Google](app/GOOGLE.md#sign-in).** Connecting calendars and shared lists no longer needs your own Google Cloud project. Google hasn’t reviewed the app yet, so [it shows a warning](app/GOOGLE.md#who-can-sign-in).
+- **[Private calendar links](app/GOOGLE.md#show-a-calendar-without-signing-in).** Show an iCloud, Outlook or Google calendar without signing in.
+- **[Automatic updates](app/SETUP.md#keep-it-up-to-date).** An installed calendar updates itself overnight.
+
+### Added in 0.5.2
 
 - **[A simpler Settings menu](app/SETUP.md#set-the-opening-view).** Everything is in five sections: Household, Display, Phones, Connections, and Backup & demo. Each row shows its current choice, and a dot marks a section that needs attention.
 - **[ChatGPT or Claude on your phone](app/OFFLINE.md#read-a-page-with-chatgpt-or-claude).** Any phone allowed to add recipe photos can read a cookbook page with the subscription signed in on the display. Confirm each page on the phone before it’s sent.
@@ -38,8 +46,8 @@ Select any image to see it at full size. These screenshots use a fictional house
 
 ## Get started
 
-1. [Open the Windows app](app/SETUP.md#open-the-app) and explore **Demo**. You can try the sample household without signing in.
-2. On Home, tap **Demo → Use my household** to [add your family](app/SETUP.md#create-your-household).
+1. [Run the installer](app/SETUP.md#open-the-app) and choose whether to make this PC a family calendar.
+2. [Add your family](app/SETUP.md#create-your-household) when the app opens. To look around first, close that window and explore **Demo**.
 3. Open **Settings → Connections → Google calendars** to [choose which calendars appear](app/SETUP.md#choose-your-calendars). You can keep each one view-only or allow edits where Google permits them.
 
 ## Guides

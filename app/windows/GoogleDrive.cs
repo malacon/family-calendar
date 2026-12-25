@@ -64,7 +64,7 @@ namespace WarmModern
             if (reconnect != (data.drive != null)) throw new InvalidDataException("Check the current Drive connection and try again.");
             if (data.drive != null && data.drive.webClient != null)
                 throw new InvalidDataException("Reconnect this Drive from the phone.");
-            Tokens grant = SignIn(data.client, DriveScope, cancel);
+            Tokens grant = SignIn(Desktop(data), DriveScope, cancel);
             PrepareDrive(data, grant, cancel);
             Save(data);
             Remember(data.drive, grant);

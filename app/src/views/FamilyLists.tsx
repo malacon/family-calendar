@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useApp } from '../context.ts';
 import { Button, Confirm, Modal, TextField, FormActions } from '../ui.tsx';
+import { usesIncluded } from '../google.ts';
 import { DriveSettings } from './DriveSettings.tsx';
 import { InstallLists } from './InstallLists.tsx';
 import { PersonalSheets } from './PersonalSheets.tsx';
@@ -34,16 +35,18 @@ function ShoppingLink() {
         Merging sends this display’s grocery history, including removed items, to everyone with access to
         the sheet. Their purchases will appear here too. Only use a sheet shared with trusted editors.
       </p>
-      <Button
-        kind="text"
-        onClick={() =>
-          void task(async () => {
-            await google.run({ action: 'setupPage', key: 'sheets' });
-          })
-        }
-      >
-        Enable the Sheets API
-      </Button>
+      {!usesIncluded(google) && (
+        <Button
+          kind="text"
+          onClick={() =>
+            void task(async () => {
+              await google.run({ action: 'setupPage', key: 'sheets' });
+            })
+          }
+        >
+          Enable the Sheets API
+        </Button>
+      )}
     </Modal>
   );
 }

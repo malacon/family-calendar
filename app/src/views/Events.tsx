@@ -142,7 +142,12 @@ function ShowFor({ origin }: { origin: GoogleOrigin }) {
     });
   return (
     <Modal title="Who is this for?" onSave={save} footer={<FormActions save="Apply to display" />}>
-      <p>Choose who the event is for on this display. The Google event and its guests stay the same.</p>
+      <p>
+        Choose who the event is for on this display.{' '}
+        {origin.link
+          ? 'The original calendar stays the same.'
+          : 'The Google event and its guests stay the same.'}
+      </p>
       {origin.seriesId && (
         <Choice
           label="Apply to"

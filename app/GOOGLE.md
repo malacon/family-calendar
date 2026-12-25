@@ -4,13 +4,45 @@ Family Calendar opens full screen in Windows. Make a household first using **Hom
 
 You can connect several Google accounts or sign in once to an account that other people have shared calendars with. **Everyone at this display** can read the selected schedules and use the editing access you enable. Choose calendars with that in mind.
 
-**Choose where to sign in.** For Google sign-in, consent and selection on a paired phone, use [Authorize the display on a phone](CLOUD.md#authorize-the-display-on-a-phone). For independent shopping or a personal week use [Family lists](CLOUD.md). The steps below cover the desktop route. Create separate OAuth clients for the roles you use in the same project.
+**Choose where to sign in.** Sign in on the display with the steps below. For shopping or a personal week while the display sleeps, use [Family lists](CLOUD.md) on each phone. Neither needs your own Google project. With your own project, you can also [sign the display in from a phone](CLOUD.md#authorize-the-display-on-a-phone).
 
-## One-time setup for this PC
+## Sign in
 
-For links to each step on the display, use **Google calendars → Google setup** or **Photo album → Google Photos → Google setup**. These buttons open Google in your usual browser. Return to the app after each step.
+1. Open **Settings → Connections → Google calendars** and tap **Connect a Google account**. Clear **Request editing access** first if the account should be view-only.
+2. Sign in on the Google page that opens in your browser. Allow both permissions so the app can list your calendars and show their events.
+3. Return to Family Calendar and tap **Add** beside each calendar you want to see.
 
-This build ships without a Google client or family credentials. The person managing the display needs a Google Cloud project. The other people only need to sign in or share their calendars.
+Google Photos and Google Drive work the same way and ask for their own permission. The sign-in goes straight from this PC to Google. Your calendars and saved sign-ins stay on this PC.
+
+### Who can sign in
+
+Anyone with a Google account can sign in. A work or school administrator might need to allow the app first.
+
+Google hasn’t reviewed the app yet, so it may say it **hasn’t verified this app**. Check that the page names **Family Calendar** or its project, **Baker Calendar**. Then choose **Advanced** and continue to the app. Until that review, Google also limits the shared sign-in to 100 people. If it turns you away, [add a calendar link](#show-a-calendar-without-signing-in) or use your own project as described below.
+
+## Show a calendar without signing in
+
+Google, iCloud and Outlook can each give a calendar a private iCal link. The display reads that one calendar and can’t change it. **Anyone who has the link can read the calendar**, so treat it like a password.
+
+1. Copy the link on a computer or phone:
+   - **Google Calendar:** open the calendar’s **Settings and sharing** on a computer. Under **Integrate calendar**, copy **Secret address in iCal format**. A work or school administrator can turn this off.
+   - **iCloud:** in Calendar, open the calendar’s information, turn on **Public Calendar** and copy the link.
+   - **Outlook.com:** in **Settings → Calendar → Shared calendars**, publish the calendar with all details and copy the **ICS** link.
+2. On the display, open **Settings → Connections → Calendar links → Add a calendar link**. Paste the link, choose who the events are for and tap **Show calendar**.
+
+**It’s easier on a phone.** [Pair it](COMPANION.md) and allow setup on the display. In **Household setup**, open **Calendar link** and paste it there.
+
+The display checks for changes every ten minutes, but the calendar service decides how soon the link shows them. Google can take several hours. For quick updates or editing, sign in instead.
+
+To stop, choose **Manage → Remove link**. That deletes the link and the events from this PC. If a link got out, reset it at the calendar service.
+
+## Use your own Google project
+
+Most households can skip this section. Use it if you’d rather not rely on the shared sign-in, if your copy shows **Choose client file**, or if you want to [sign in to Google from a phone](CLOUD.md#authorize-the-display-on-a-phone). A display that already has its own client file keeps using it.
+
+For links to each step on the display, use **Google calendars → Use your own Google project**. A copy without the shared sign-in calls this button **Google setup**. These buttons open Google in your usual browser. Return to the app after each step.
+
+The person managing the display needs a Google Cloud project. The other people only need to sign in or share their calendars.
 
 1. Create or choose a dedicated project in the [Google Cloud console](https://console.cloud.google.com/projectcreate). Keep this same project selected for the remaining steps.
 2. Enable [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) for events and [Google Photos Picker API](https://console.cloud.google.com/apis/library/photospicker.googleapis.com) for pictures. For optional grocery sync, enable [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com). You can enable just the service you use.
@@ -28,6 +60,8 @@ This build ships without a Google client or family credentials. The person manag
 | Grocery sync, requested separately | `https://www.googleapis.com/auth/drive.file` |
 
 Calendar sign-in requests the list and **one** of the event scopes. The editor permission is account-wide at Google. Family Calendar further restricts the display to calendars selected for editing. The app does not request permission to change sharing, create calendars or administer Google accounts. See Google’s [Calendar permissions](https://developers.google.com/workspace/calendar/api/auth).
+
+To return to the shared sign-in, disconnect your calendars and Drive, then choose **Use your own Google project → Use the included sign-in** and connect them again.
 
 If you imported the wrong Desktop app client, go to **Google setup → Change client file**. This option appears when the client is configured and there are no connected calendar accounts. Disconnect existing calendars and Drive first if necessary. You can keep previously selected pictures.
 
@@ -99,6 +133,7 @@ Tap a thumbnail to add a caption or remove the display copy. Google originals st
 | What you see | What to check |
 | --- | --- |
 | File rejected | Download the JSON for a Desktop app OAuth client. The app ignores endpoints embedded in the file. |
+| Access blocked | The shared sign-in may have reached [Google’s limit](#who-can-sign-in), or a work or school administrator may need to allow it. In your own project, add the account as a test user. |
 | Access denied | Check the selected Google account, the project’s test-user list, API enablement and administrator policy. |
 | No calendars listed | Allow both requested Calendar permissions, then connect again. Calendars limited to free/busy are omitted. |
 | Browser cannot return | Use the default browser on the same PC and allow the temporary return to `127.0.0.1`. Cancel and retry after a timeout. |
@@ -107,9 +142,9 @@ Tap a thumbnail to add a caption or remove the display copy. Google originals st
 
 ## Sync groceries with Google Drive
 
-This preview works without Drive. Choose this option if the household owner wants a readable list and a record of grocery changes in their account. A phone can pair without Google sign-in. The paired Companion updates a running display. For phones syncing with each other while Windows sleeps, [add a shopping sheet](CLOUD.md#share-one-shopping-sheet). Enable the Sheets API, Drive API and Picker API for that path. Optional [personal weeks](CLOUD.md#share-a-personal-week) each use a separate, restricted file.
+This preview works without Drive. Choose this option if the household owner wants a readable list and a record of grocery changes in their account. A phone can pair without Google sign-in. The paired Companion updates a running display. For phones syncing with each other while Windows sleeps, [add a shopping sheet](CLOUD.md#share-one-shopping-sheet). With your own project, enable the Sheets API, Drive API and Picker API for that path. Optional [personal weeks](CLOUD.md#share-a-personal-week) each use a separate, restricted file.
 
-1. Follow [one-time setup](#one-time-setup-for-this-pc) with the Drive API and the [per-file scope](https://developers.google.com/workspace/drive/api/guides/api-specific-auth). A single Desktop app client file can be used for all three features. Google grants the app access to files it creates or that you explicitly open with it.
+1. With the shared Google sign-in, skip to the next step. With your own project, follow [its setup](#use-your-own-google-project) with the Drive API and the [per-file scope](https://developers.google.com/workspace/drive/api/guides/api-specific-auth). A single Desktop app client file can be used for all three features. Google grants the app access to files it creates or that you explicitly open with it.
 2. In **Settings → Connections → Google Drive**, choose the client file if needed. Tap **Connect Google Drive**, then sign in as the household owner in the Windows browser. Review consent. Use **Open Drive folder** to inspect the newly created **Family Calendar - Groceries** folder. Keep it private.
 3. The app writes a readable `Groceries.md` and numbered `changes-…json` files. Edit groceries in Family Calendar. Editing Markdown does not update the app. Deleting or changing a history file can pause sync. Keep the original Markdown file in the folder. The app pauses if it disappears or a different file takes its name. Windows [reserves a file ID](https://developers.google.com/workspace/drive/api/reference/rest/v3/files/generateIds) before the first upload. If the reply is lost, **Sync now** can recover the same document. A checkmark or deletion stays in the history. This folder contains no pictures or recipe documents.
 4. The app normally attempts an upload a few seconds after an edit and checks for changes about once a minute while idle. **Sync now** requests a check. A failure leaves local groceries usable. The app spaces out retries after errors. **Reconnect Drive** renews access to the original owner’s folder. Google can expire a testing project’s grant after [seven days](https://developers.google.com/identity/protocols/oauth2#expiration).

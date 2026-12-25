@@ -1,7 +1,8 @@
-Family Calendar for Windows                          0.5.2-preview.1
+Family Calendar for Windows                          0.6.0-preview.1
 
-This update groups Settings into five sections. Paired phones that can
-add recipe photos can also read a page with ChatGPT or Claude.
+This update adds an installer, a dedicated display setting, automatic
+updates, calendars by private link, and Google sign-in and Family lists
+without your own Google project. See GOOGLE.md and CLOUD.md.
 Settings shows your running version below the list of sections.
 
 Before opening the preview, use the previous version to save a backup
@@ -39,9 +40,9 @@ address. Use Remove address before retiring this display.
 For shopping with Windows asleep, see CLOUD.md. Choose Settings >
 Phones > Family lists > Install Family lists. Each phone signs in
 separately.
-Once saved, the app syncs directly with Google. The paired
-Companion can also authorize calendars, photos or the owner's Drive
-from a trusted phone. Read PRIVACY.md before sharing.
+Once saved, the app syncs directly with Google. A paired phone with
+setup access can also add a calendar by private link. Read PRIVACY.md
+before sharing.
 
 For local recipe assistance or voice, see OFFLINE.md. Run the optional
 setup-offline.ps1 script only if you want the model downloads. Voice
@@ -59,9 +60,11 @@ First run
    person, or restore a household backup. Demo stays separate. Its sample
    events are view-only. Press F1 or use Settings > Quick guide for help.
 2. For desktop sign-in, tap Settings > Connections > Google calendars.
-   The display needs one Google Cloud Desktop app client file for this PC.
-   Use the Google setup guide below. Each person signs in through the
-   default browser and chooses what to share with this household.
+   Tap Connect a Google account. Each person signs in through the default
+   browser and chooses what to share with this household. If you see
+   Choose client file instead, use the Google setup guide below.
+   To view an iCloud, Outlook or Google calendar without signing in,
+   use Settings > Connections > Calendar links.
 3. Tap Add next to a calendar and choose one or more people or Everyone.
    Allow edits only on calendars anyone at this screen may change. Choose
    Show calendar. Repeat for other calendars and other people.
@@ -147,8 +150,10 @@ Esc backs out one level. In an editor, X and Esc ask before discarding
 changes. Cancel leaves the saved version alone. Settings > Display
 controls the starting view, full screen on launch and optional awake hours.
 Keeping the screen awake requires the app to be in front, full screen and
-the PC to be plugged in. The app cannot wake a sleeping PC. It leaves
-Windows startup, sign-in and the power plan alone.
+the PC to be plugged in. The app cannot wake a sleeping PC. Settings >
+Household > Dedicated display opens the calendar at Windows sign-in and
+stops the PC from sleeping while plugged in. Turn it off to restore the
+earlier settings. Otherwise the app leaves those settings alone.
 
 Privacy and recovery
 

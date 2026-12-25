@@ -55,6 +55,7 @@ if ($CheckRuntime) {
     $prefix = 'FamilyCalendar/'
     if (-not $names.Count) { throw 'Missing program resources.' }
     foreach ($name in $names) {
+        if ($name -in 'GoogleClient.json','UpdateKey.xml') { continue } # Read from memory, never unpacked.
         if (-not $name.StartsWith($prefix, [StringComparison]::Ordinal)) { throw "Unknown resource: $name" }
         $file = [IO.Path]::GetFullPath((Join-Path $runtime $name.Substring($prefix.Length)))
         if (-not $file.StartsWith($runtime + '\', [StringComparison]::OrdinalIgnoreCase)) {
@@ -65,5 +66,5 @@ if ($CheckRuntime) {
         finally { $stream.Dispose() }
         if ($expected -ne (Get-FileHash -LiteralPath $file).Hash) { throw "Runtime differs: $name" }
     }
-    Write-Output "Matched all $($names.Count) runtime files to the installed executable."
+    Write-Output "Matched all $(@($names | Where-Object { $_.StartsWith($prefix) }).Count) runtime files to the installed executable."
 }

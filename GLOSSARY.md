@@ -10,6 +10,9 @@ A family shares one dashboard to see what is happening today, divide chores, pla
 
 **Dashboard** — The shared display for a **Household**. Home brings together today's schedule, the **Next meal** and the chores pinned for today.
 
+**Dedicated display** — A PC the **Household** uses mainly for the **Dashboard**. It opens the calendar at Windows sign-in, stays awake while plugged in and can be returned to normal.
+_Avoid_ “kiosk”, which suggests the PC is locked.
+
 **Companion** — The personal view of the **Household** on a phone or another computer. It shares plans with the **Dashboard** and can remember which **Family member** is using it.
 
 **Household administrator** — The one **Family member** responsible for household setup, access and shared storage.
@@ -36,8 +39,11 @@ _Avoid_ “user” and “account” for a person on the dashboard.
 
 ### Calendar
 
-**Calendar source** — One Google calendar the **Household** chooses to show on the **Dashboard**. One person can contribute several calendars, and several people can each contribute a calendar.
+**Calendar source** — One calendar the **Household** chooses to show on the **Dashboard**, from a Google account or a **Calendar link**. One person can contribute several calendars, and several people can each contribute a calendar.
 _Avoid_ “account” when referring to one calendar.
+
+**Calendar link** — A private iCal address from Google, iCloud or Outlook that shows one calendar without a sign-in. It is always view-only. Anyone who has the address can read the calendar.
+_Avoid_ “subscription” and “feed”.
 
 **Calendar default** — One or more **Family members**, or Everyone, who appear on an **Imported event** when no name in its title matches.
 
@@ -45,7 +51,7 @@ _Avoid_ “account” when referring to one calendar.
 
 **Display label** — The person or people an **Event** is for on this **Dashboard**, independent of the Google organizer and guests. A choice for one **Occurrence** takes priority over a choice for its **Series**, then a **Title match**, then the **Calendar default**.
 
-**Imported event** — An **Event** that belongs to a Google **Calendar source**. Google Calendar confirms any change made on the **Dashboard**.
+**Imported event** — An **Event** that belongs to a **Calendar source**. Google Calendar confirms any change made on the **Dashboard**. Events from a **Calendar link** can’t be changed there.
 
 **Editable calendar** — A **Calendar source** where the person connecting it allows the **Household** to make changes and Google grants that person write access. Other sources stay view-only.
 

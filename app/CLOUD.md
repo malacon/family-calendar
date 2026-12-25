@@ -11,16 +11,28 @@ For shopping with the display asleep, set up **Family lists** once. Keep **Phone
 
 **Start with one harmless purchase.** Keep the display awake during installation. Before a real shopping trip, close the installation window, turn off sharing, reopen the app on each phone and try adding and checking off an item. Try it again with the phone offline, then reconnect and sign in. Check that the display catches up. The account owner should verify this on the actual phones.
 
-## Choose an address for Family lists
+## Install Family lists
+
+1. On the household dashboard, choose **Settings → Phones → Family lists → Install Family lists**.
+2. Scan the code. It opens `lists.craigbaker.dev`, which works from any network.
+3. Add the app to your home screen and open it from that icon. Use the same icon from then on.
+4. Tap **Continue with Google** and sign in with your own account. Google [may warn](GOOGLE.md#who-can-sign-in) that it hasn’t verified the app.
+5. [Create or choose a shopping sheet](#share-one-shopping-sheet). Wait for **Available offline**.
+
+That address only hands out the app. Your lists travel between your phones and your household’s Google Drive. Connect the display’s [Google Drive](GOOGLE.md#sync-groceries-with-google-drive) with the included sign-in too, so it can open the same sheets.
+
+The next three sections are for a household with **its own Google project**. Otherwise, continue with [Share one shopping sheet](#share-one-shopping-sheet).
+
+## Choose your own address for Family lists
 
 **From Windows** is the simplest option if you already use the [paired Companion](COMPANION.md#pair-a-phone-or-another-computer).
 
-1. On the household dashboard choose **Settings → Phones → Family lists → Install Family lists → Show installation code**. This works before connecting the display to Drive. Join the display’s home Wi-Fi. If prompted, [review the home address](COMPANION.md#what-happens-to-the-address) and choose **Create address and install**. This uses a separate website and leaves pairing off. Keep the installation window open. The code lasts for up to ten minutes.
+1. On the household dashboard choose **Settings → Phones → Family lists → Install Family lists**. If you see a code for `lists.craigbaker.dev`, choose **Install from this display with your own Google project**. Then choose **Show installation code**. This works before connecting the display to Drive. Join the display’s home Wi-Fi. If prompted, [review the home address](COMPANION.md#what-happens-to-the-address) and choose **Create address and install**. This uses a separate website and leaves pairing off. Keep the installation window open. The code lasts for up to ten minutes.
 2. Scan this code in the phone’s normal browser. This address ends in `:8749/`. Its only purpose is serving the app. The pairing address ends in `:8748/`. Keep each address dedicated to its own app. If the installation expires, open it again.
 3. Add Family lists to the home screen. Open it **from that icon** while the window is still open. A home screen app can have separate storage from the browser tab. Use this same icon on future trips.
 4. Complete the Google steps below, select a sheet and wait for **Available offline**. Close the installation window. Reopen it for updates or after browser storage loss. The app can work from cached files only as long as this device keeps them.
 
-**With a site you control** you can install Family lists without the display. Serve only the extracted contents of `Family-Calendar-Lists.zip` at a dedicated, trusted HTTPS origin. Use the same folder for the HTML, JavaScript, icons, manifest and worker. Keep their filenames, serve JavaScript with a JavaScript content type and use the URL with a trailing slash. A static host sees visits and can change the delivered code. Never put other apps, household files, the Windows ZIP, credentials, or exports there. No service is created for you. The dashboard and paired setup still use a separate private connection.
+**With a site you control** you can install Family lists without the display. Serve only the extracted contents of `Family-Calendar-Lists.zip` at a dedicated, trusted HTTPS origin. Use the same folder for the HTML, JavaScript, icons, manifest and worker. Keep their filenames, serve JavaScript with a JavaScript content type and use the URL with a trailing slash. A static host sees visits and can change the delivered code. Never put other apps, household files, the Windows ZIP, credentials, or exports there. The dashboard and paired setup still use a separate private connection.
 
 ## One-time Google setup for lists
 
@@ -64,6 +76,8 @@ Leave the sheet tabs and rows alone. Make changes in the app. Damaged, rearrange
 Windows publishes the selected member’s assigned chores for seven days using the display’s time zone. A checkmark can come back to the display. The phone cannot change assignments or edit the meal plan through this file. Bring the display online to roll the week forward. Recheck very late updates or a task that was reassigned or renamed while the phone was away.
 
 ## Authorize the display on a phone
+
+**This needs your own Google project.** Google only accepts a phone sign-in for the display through a Web client registered for your home address. With the included sign-in, sign in on the display itself. A phone with setup access can still [add a calendar by private link](GOOGLE.md#show-a-calendar-without-signing-in).
 
 This path uses the **paired Companion**, with the PC awake. It works independently of Family lists. An administrator still approves pairing and setup access at the display. The person signing in then picks the Google account, grants consent and chooses what to share on their own phone.
 

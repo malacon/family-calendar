@@ -20,11 +20,13 @@ import { DriveSettings } from './DriveSettings.tsx';
 import { FamilyLists } from './FamilyLists.tsx';
 import { Album } from './Photos.tsx';
 import { EventSearch } from './EventSearch.tsx';
-import { GoogleCalendars, needsSync } from './Google.tsx';
+import { Updates } from './Updates.tsx';
+import { CalendarLinks } from './CalendarLinks.tsx';
+import { GoogleCalendars, linksNeedSync, needsSync } from './Google.tsx';
 import { Guide } from './Guide.tsx';
 import { backupLabel, describeCalendar, previewCopy } from './Recovery.tsx';
 
-function Setting({
+export function Setting({
   title,
   detail,
   value,
@@ -83,6 +85,14 @@ function TapChoice<T>({
   );
 }
 
+// A dedicated display starts with these hours. Change them under Awake hours.
+const wallHours = { keepAwake: true, displayHours: { start: '07:00', end: '21:00' } };
+
+export function awakeLabel({ keepAwake, displayHours: hours, use24h }: Preferences) {
+  if (!keepAwake) return 'Off';
+  return hours ? clock(hours.start, use24h) + ' – ' + clock(hours.end, use24h) : 'All day';
+}
+
 function plural(count: number, one: string) {
   return count + ' ' + one + (count === 1 ? '' : 's');
 }
@@ -101,10 +111,12 @@ export function Settings() {
     today,
     change,
     launchFullscreen,
+    dedicated,
     voice,
     phones,
     google,
     drive,
+    updates,
     weather,
     busy,
   } = useApp();
@@ -112,7 +124,7 @@ export function Settings() {
   const [reader, setReader] = useReader();
   const demo = workspace === 'demo';
   const { preferences } = data;
-  const { use24h, displayHours: hours } = preferences;
+  const { use24h } = preferences;
   const useHousehold = () =>
     void task(async () => {
       const existing = await host('exists', { workspace: 'family' });
@@ -120,6 +132,8 @@ export function Settings() {
       else await switchTo('family');
     });
   const calendarsStale = needsSync(google);
+  const linksStale = linksNeedSync(google);
+  const signedIn = google.sources.length - google.links.length;
   const driveStale = !!google.driveKey && (!!drive.problem || !drive.linked);
   const sheetStale = !!google.driveKey && !!google.shoppingSheet && !!drive.shopping.problem;
   const activity = data.groceryJournal?.some((entry) => entry.device !== 'initial');
@@ -149,6 +163,24 @@ export function Settings() {
               onClick={() => open(<WeatherLocation />)}
             />
           )}
+          <Setting
+            title="Dedicated display"
+            detail="Open at sign-in and stay ready"
+            value={dedicated ? 'On' : 'Off'}
+            onClick={() => open(<Dedicated />)}
+          />
+          <Setting
+            title="Updates"
+            detail={
+              updates.ready
+                ? 'Version ' + updates.ready + ' is ready'
+                : updates.supported
+                  ? 'New versions install overnight'
+                  : 'Install new versions yourself'
+            }
+            value={updates.supported ? (updates.automatic ? 'Automatic' : 'Off') : 'Manual'}
+            onClick={() => open(<Updates />)}
+          />
           {!demo && <PinSetting />}
         </>
       ),
@@ -196,13 +228,7 @@ export function Settings() {
           <Setting
             title="Awake hours"
             detail="While plugged in and full screen"
-            value={
-              !preferences.keepAwake
-                ? 'Off'
-                : hours
-                  ? clock(hours.start, use24h) + ' – ' + clock(hours.end, use24h)
-                  : 'All day'
-            }
+            value={awakeLabel(preferences)}
             onClick={() => open(<AwakeHours />)}
           />
           <Setting
@@ -280,15 +306,22 @@ export function Settings() {
     sections.push({
       name: 'Connections',
       icon: 'repeat',
-      attention: calendarsStale || driveStale,
+      attention: calendarsStale || linksStale || driveStale,
       rows: (
         <>
           <Setting
             title="Google calendars"
             detail={calendarsStale ? 'Check sync' : 'Accounts, calendars and editing access'}
             attention={calendarsStale}
-            value={google.sources.length ? google.sources.length + ' shown' : 'Not connected'}
+            value={signedIn ? signedIn + ' shown' : 'Not connected'}
             onClick={() => open(<GoogleCalendars />)}
+          />
+          <Setting
+            title="Calendar links"
+            detail={linksStale ? 'Check links' : 'Show a calendar without signing in'}
+            attention={linksStale}
+            value={google.links.length ? google.links.length + ' shown' : 'None'}
+            onClick={() => open(<CalendarLinks />)}
           />
           <Setting
             title="Google Drive"
@@ -416,8 +449,8 @@ function PinSetting() {
   );
 }
 
-function Setup() {
-  const { task, switchTo, setError, busy, open } = useApp();
+export function Setup() {
+  const { task, switchTo, setError, busy, open, dedicated } = useApp();
   const review = useRestore('family', true);
   const [household, setHousehold] = useState('');
   const [names, setNames] = useState(['']);
@@ -430,7 +463,9 @@ function Setup() {
         return setError('Give each person a different name.');
       if (await host('exists', { workspace: 'family' }))
         throw new Error('A household already exists. Reopen Settings.');
-      await switchTo('family', blankCalendar(household.trim(), members));
+      const next = blankCalendar(household.trim(), members);
+      if (dedicated) Object.assign(next.preferences, wallHours);
+      await switchTo('family', next);
     });
   return (
     <Modal
@@ -607,7 +642,48 @@ function OpeningView() {
   );
 }
 
-function AwakeHours() {
+function Dedicated() {
+  const { dedicated, setDedicated, data, change, task, busy, close, notify, workspace } = useApp();
+  const needsHours = !dedicated && workspace === 'family' && !data.preferences.keepAwake;
+  const toggle = async () => {
+    const saved = await task(async () => setDedicated(await host('dedicate', { value: !dedicated })));
+    if (!saved) return;
+    if (
+      needsHours &&
+      !(await change((d) => {
+        Object.assign(d.preferences, wallHours);
+      }))
+    )
+      return;
+    close();
+    notify(dedicated ? 'Windows settings restored' : 'This PC is now a dedicated display');
+  };
+  return (
+    <Modal
+      title="Dedicated display"
+      subtitle="Use this PC mainly as your family calendar."
+      footer={
+        <Button kind="primary" disabled={busy} onClick={() => void toggle()}>
+          {dedicated ? 'Return this PC to normal' : 'Make this PC a family calendar'}
+        </Button>
+      }
+    >
+      <ul>
+        <li>Opens in full screen when you sign in to Windows</li>
+        <li>Reopens after a crash</li>
+        <li>Stops the PC from sleeping while plugged in</li>
+        {needsHours && <li>Keeps the screen on from 7 AM to 9 PM</li>}
+      </ul>
+      <small>
+        {dedicated
+          ? 'Returning to normal restores the Windows sleep settings from before. Your household stays as it is.'
+          : 'You can undo this here at any time. Windows updates, your password and other apps stay as they are.'}
+      </small>
+    </Modal>
+  );
+}
+
+export function AwakeHours() {
   const { data, change, close, setError } = useApp();
   const [keepAwake, keep] = useState(data.preferences.keepAwake);
   const [hours, setHours] = useState(data.preferences.displayHours);

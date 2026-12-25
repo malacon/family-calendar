@@ -2,17 +2,24 @@ import type { Day } from './dates.ts';
 
 // A series is edited in the zone in which Google expands it. Its individual
 // occurrences still appear on the dashboard in the household's local time.
+const clocks = new Map<string, Intl.DateTimeFormat>();
 function wallClock(value: Date, zone: string) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: zone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(value);
+  let format = clocks.get(zone);
+  if (!format)
+    clocks.set(
+      zone,
+      (format = new Intl.DateTimeFormat('en-US', {
+        timeZone: zone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23',
+      })),
+    );
+  const parts = format.formatToParts(value);
   const fields = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
   return (
     fields.year +

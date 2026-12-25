@@ -25,7 +25,7 @@ export function useClock() {
   return now;
 }
 
-export function useIdle(minutes: number, paused: boolean, show: () => void) {
+export function useIdle(minutes: number, paused: boolean, show: () => void, dialogs = 'dialog[open]') {
   useEffect(() => {
     if (paused || minutes === 0) return;
     const delay = minutes * 60_000;
@@ -59,7 +59,7 @@ export function useIdle(minutes: number, paused: boolean, show: () => void) {
       if (
         document.hidden ||
         pointers.size ||
-        document.querySelector('dialog[open]') ||
+        document.querySelector(dialogs) ||
         choosing ||
         active?.matches('input:not([type="checkbox"],[type="radio"]),textarea,[contenteditable="true"]')
       )
@@ -85,5 +85,5 @@ export function useIdle(minutes: number, paused: boolean, show: () => void) {
       window.removeEventListener('blur', blur);
       document.removeEventListener('visibilitychange', blur);
     };
-  }, [minutes, paused, show]);
+  }, [minutes, paused, show, dialogs]);
 }

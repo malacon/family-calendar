@@ -1,6 +1,6 @@
 import { render } from 'preact';
 import { GoogleAddresses } from './GoogleAddresses.tsx';
-import { browserProject, projectNumber, validPickerKey } from './list-project.ts';
+import { browserProject, projectNumber, sharedLists, validPickerKey } from './list-project.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { Shopping } from './companion/Shopping.tsx';
 import { Icon } from './icons.tsx';
@@ -256,44 +256,50 @@ function Shop({
       }
     });
   const fileError = personal ? calendar.error : list.error;
+  // The shared site brings its own project, so there is nothing to type.
+  const shared = location.origin + '/' === sharedLists && !!browserProject(config);
   const setup = configReady && !auth && (
     <>
-      <details open={setupOpen} onToggle={(e) => setSetupOpen(e.currentTarget.open)}>
-        <summary>Google setup</summary>
-        <p>Use the Web client for this site. Only enter public settings. Never enter a client secret.</p>
-        <label>
-          Web client ID
-          <input
-            disabled={working}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellcheck={false}
-            value={config.clientId}
-            onInput={(e) => setConfig({ ...config, clientId: e.currentTarget.value.trim() })}
-          />
-        </label>
-        <label>
-          Picker browser key
-          <input
-            disabled={working}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellcheck={false}
-            value={config.apiKey}
-            onInput={(e) => setConfig({ ...config, apiKey: e.currentTarget.value.trim() })}
-          />
-        </label>
-        {config.clientId && !validClient(config.clientId) && (
-          <p role="alert">Use a Web client ID ending in .apps.googleusercontent.com.</p>
-        )}
-        {config.apiKey && !validPickerKey(config.apiKey) && (
-          <p role="alert">
-            Use a restricted 39-character browser key beginning with AIza. Remove any private value.
+      {!shared && (
+        <details open={setupOpen} onToggle={(e) => setSetupOpen(e.currentTarget.open)}>
+          <summary>Google setup</summary>
+          <p>
+            Use the Web client for this site. Only enter public settings. Never enter a client secret.
           </p>
-        )}
-        <GoogleAddresses forApp="lists" />
-      </details>
-      {validClient(config.clientId) && (
+          <label>
+            Web client ID
+            <input
+              disabled={working}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellcheck={false}
+              value={config.clientId}
+              onInput={(e) => setConfig({ ...config, clientId: e.currentTarget.value.trim() })}
+            />
+          </label>
+          <label>
+            Picker browser key
+            <input
+              disabled={working}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellcheck={false}
+              value={config.apiKey}
+              onInput={(e) => setConfig({ ...config, apiKey: e.currentTarget.value.trim() })}
+            />
+          </label>
+          {config.clientId && !validClient(config.clientId) && (
+            <p role="alert">Use a Web client ID ending in .apps.googleusercontent.com.</p>
+          )}
+          {config.apiKey && !validPickerKey(config.apiKey) && (
+            <p role="alert">
+              Use a restricted 39-character browser key beginning with AIza. Remove any private value.
+            </p>
+          )}
+          <GoogleAddresses forApp="lists" />
+        </details>
+      )}
+      {!shared && validClient(config.clientId) && (
         <small>Project {projectNumber(config.clientId)} · Check with the owner before signing in.</small>
       )}
       <button disabled={working || !browserProject(config)} onClick={login}>
@@ -304,6 +310,13 @@ function Shop({
           ? 'Choose an account to access files you create or select. Google sessions expire. Your offline data stays in this browser.'
           : 'This browser reports it is offline. Try signing in when your connection returns.'}
       </small>
+      {shared && (
+        <small>
+          <a href="https://craigbaker.dev/familycalendar/privacy" target="_blank" rel="noreferrer">
+            Privacy policy
+          </a>
+        </small>
+      )}
     </>
   );
   return (

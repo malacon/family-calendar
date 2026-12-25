@@ -19,8 +19,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Family Calendar")]
 [assembly: AssemblyProduct("Family Calendar")]
 [assembly: AssemblyDescription("Warm Modern family dashboard")]
-[assembly: AssemblyVersion("0.5.2.0")]
-[assembly: AssemblyInformationalVersion("0.5.2-preview.1")]
+[assembly: AssemblyVersion("0.6.0.0")]
+[assembly: AssemblyInformationalVersion("0.6.0-preview.1")]
 #if TEST_BUILD
 [assembly: AssemblyConfiguration("Test")]
 #else
@@ -32,7 +32,7 @@ namespace WarmModern
     internal static class Program
     {
         [STAThread]
-        static void Main()
+        static int Main(string[] args)
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -45,26 +45,53 @@ namespace WarmModern
                 if (String.IsNullOrWhiteSpace(root)) throw new InvalidOperationException("Test directory required.");
                 name += ".test." + new DirectoryInfo(root).Name;
 #endif
+                string command = args.Length > 0 ? args[0] : "";
+                if (command == "--guard")
+                {
+                    DisplayGuard.Run(root, Int32.Parse(args[1]), Int32.Parse(args[2]));
+                    return 0;
+                }
+                if (command == "--close") return DisplayGuard.Close(args[1]) ? 0 : 1;
+                var dedicated = new DedicatedDisplay(root);
+                if (command == "--dedicated")
+                {
+                    dedicated.Set(args[1] == "on");
+                    return 0;
+                }
                 bool first;
                 using (var wake = new EventWaitHandle(false, EventResetMode.AutoReset, name, out first))
                 {
-                    if (!first) { wake.Set(); return; }
+                    if (!first) { wake.Set(); return 0; }
                     Bundle.Prepare(root);
+                    if (command == "--setup") FirstRun.Request(root);
+                    if (dedicated.On)
+                    {
+                        // Leave a failure to the guard instead of waiting on a dialog nobody
+                        // will see. After its last attempt, stay on screen with the reason.
+                        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+                        dedicated.Refresh();
+                        int recoveries = command == "--recovered" ? Int32.Parse(args[1]) : 0;
+                        DisplayGuard.Start(recoveries);
+                        guarded = recoveries < DisplayGuard.Limit;
+                    }
                     RunWindow(root, wake);
                 }
+                return Environment.ExitCode;
             }
             catch (Exception error)
             {
 #if TEST_BUILD
                 var folder = Environment.GetEnvironmentVariable("FAMILY_CALENDAR_TEST_DATA");
                 if (!String.IsNullOrWhiteSpace(folder)) File.WriteAllText(Path.Combine(folder, "startup-error.txt"), error.ToString());
-                Environment.ExitCode = 1;
 #else
-                MessageBox.Show("Family Calendar could not open.\n\n" + error.Message,
+                if (!guarded) MessageBox.Show("Family Calendar could not open.\n\n" + error.Message,
                     "Family Calendar", MessageBoxButtons.OK, MessageBoxIcon.Error);
 #endif
+                return 1;
             }
         }
+
+        static bool guarded;
 
         // Resolve WebView2 only after the bundled assemblies are available.
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -79,6 +106,20 @@ namespace WarmModern
                 try { Application.Run(window); }
                 finally { registration.Unregister(null); }
             }
+        }
+    }
+
+    // Setup opens the first-run steps. They stay pending across restarts until
+    // the household finishes them. A portable copy starts in Demo as before.
+    internal static class FirstRun
+    {
+        static string Marker(string root) { return Path.Combine(root, "first-run"); }
+        public static bool Pending(string root) { return File.Exists(Marker(root)); }
+        public static void Finish(string root) { File.Delete(Marker(root)); }
+        public static void Request(string root)
+        {
+            using (var store = new LocalStore(root))
+                if (!store.Exists("family")) File.WriteAllText(Marker(root), "");
         }
     }
 
@@ -107,6 +148,8 @@ namespace WarmModern
         const string Page = Origin + "/index.html";
         readonly string root;
         readonly LocalStore store;
+        readonly DedicatedDisplay dedicated;
+        readonly Updates updates;
         readonly GoogleService google;
         CompanionServer companion, installer;
         readonly HomeAddress home;
@@ -137,6 +180,8 @@ namespace WarmModern
             this.store = store;
             home = new HomeAddress(root);
             google = new GoogleService(root);
+            dedicated = new DedicatedDisplay(root);
+            updates = new Updates(root);
             recipes = new RecipeAssistant(root);
             voice = new Voice(root);
             Text = "Family Calendar";
@@ -164,7 +209,7 @@ namespace WarmModern
             Deactivate += (s, e) => VoiceFocus(false);
 #endif
             Resize += (s, e) => UpdateDisplay();
-            FormClosed += (s, e) => { StopCompanion(); recipes.Stop(); voice.Stop(); google.Cancel(); requestDisplay = false; UpdateDisplay(); };
+            FormClosed += (s, e) => { StopCompanion(); recipes.Stop(); voice.Stop(); google.Cancel(); updates.Stop(); requestDisplay = false; UpdateDisplay(); };
         }
 
         // Stop in native code as soon as the window loses focus, even if
@@ -427,6 +472,28 @@ namespace WarmModern
             {
                 switch (request.action)
                 {
+                    case "dedicate":
+                        dedicated.Set(request.value);
+                        if (request.value) { store.LaunchFullscreen = true; DisplayGuard.Start(0); }
+                        result = dedicated.On;
+                        break;
+                    case "updates":
+                        switch (request.key)
+                        {
+                            case "on": updates.SetAutomatic(true); break;
+                            case "off": updates.SetAutomatic(false); break;
+                            case "auto": await updates.Check(true); break;
+                            case "check": await updates.Check(false); break;
+                            case "install":
+                                if (dirty || saving) throw new InvalidOperationException("Finish your edit before updating.");
+                                updates.Install(companion != null && companion.Running);
+                                break;
+                        }
+                        result = updates.Status();
+                        break;
+                    case "finishSetup":
+                        FirstRun.Finish(root);
+                        break;
                     case "networkSettings":
 #if !TEST_BUILD
                         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:network-status") { UseShellExecute = true });
@@ -496,7 +563,7 @@ namespace WarmModern
                         store.SetPin(request.key, request.content);
                         break;
                     case "status":
-                        result = new { workspace = store.Active, fullscreen = fullscreen, launchFullscreen = store.LaunchFullscreen, version = Application.ProductVersion, interrupted = interrupted, adminPin = store.HasPin };
+                        result = new { workspace = store.Active, fullscreen = fullscreen, launchFullscreen = store.LaunchFullscreen, version = Application.ProductVersion, interrupted = interrupted, adminPin = store.HasPin, dedicated = dedicated.On, firstRun = FirstRun.Pending(root), resumeSharing = updates.TakeSharing() };
                         interrupted = false;
                         break;
                     case "open":

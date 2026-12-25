@@ -5,14 +5,15 @@ import { Admin } from './Admin.tsx';
 import type { Account, Source } from '../domain/google-calendar.ts';
 import { Button, Check, Confirm, FormActions, Modal } from '../ui.tsx';
 import { displayLabel } from '../domain/event-people.ts';
+import { CalendarLinks } from './CalendarLinks.tsx';
 import { PeoplePicker } from './PeoplePicker.tsx';
 import type { SetupPage } from '../google.ts';
 
 export function GoogleHelp() {
-  const { open, busy } = useApp();
+  const { open, busy, google } = useApp();
   return (
     <Button kind="text" disabled={busy} onClick={() => open(<SetupGuide />)}>
-      Google setup
+      {google.included ? 'Use your own Google project' : 'Google setup'}
     </Button>
   );
 }
@@ -38,6 +39,34 @@ function SetupGuide() {
       title="Google setup"
       subtitle="One setup per PC. These buttons open Google in your browser."
     >
+      {google.included && (
+        <section class="profile-box google-box">
+          <p>
+            {google.ownClient
+              ? 'This PC signs in with your own Google project.'
+              : 'You don’t need these steps. Family Calendar already includes Google sign-in. They’re here if you’d rather use your own Google project.'}
+          </p>
+          {google.ownClient &&
+            (google.accounts.length || google.driveKey ? (
+              <small>
+                To use the included sign-in, disconnect your calendars and Google Drive first, then
+                connect them again.
+              </small>
+            ) : (
+              <Button
+                kind="quiet"
+                disabled={busy}
+                onClick={() =>
+                  task(async () => {
+                    await google.run({ action: 'useIncluded' });
+                  })
+                }
+              >
+                Use the included sign-in
+              </Button>
+            ))}
+        </section>
+      )}
       <section class="profile-box google-box">
         <h3>1. Choose a Google Cloud project</h3>
         <p>
@@ -133,12 +162,15 @@ export function GoogleSetup() {
   );
 }
 
+export const linksNeedSync = (google: ActiveApp['google']) => google.links.some((c) => c.issue);
 export const needsSync = (google: ActiveApp['google']) =>
-  !!google.problem || google.accounts.some((a) => a.issue) || google.sources.some((c) => c.issue);
+  !!google.problem ||
+  google.accounts.some((a) => a.issue || a.calendars.some((c) => c.selected && c.issue));
 
 export function CalendarStatus() {
   const { google, workspace, open, page } = useApp();
-  const stale = needsSync(google);
+  const accountsStale = needsSync(google);
+  const stale = accountsStale || linksNeedSync(google);
   if (workspace !== 'family' || (page === 'Home' && !stale)) return null;
   const text = stale
     ? 'Check sync'
@@ -146,19 +178,20 @@ export function CalendarStatus() {
       ? 'Refreshing…'
       : !google.sources.length
         ? 'Connect Google Calendar'
-        : 'Google calendars';
+        : google.accounts.length || !google.links.length
+          ? 'Google calendars'
+          : 'Calendar links';
+  const links = !!google.links.length && !accountsStale && (stale || !google.accounts.length);
   return (
     <button
       type="button"
-      aria-label={text === 'Google calendars' ? text : 'Google calendars · ' + text}
-      class={'calendar-status' + (stale ? ' needs-refresh' : '')}
-      onClick={() =>
-        open(
-          <Admin>
-            <GoogleCalendars />
-          </Admin>,
-        )
+      aria-label={
+        text === 'Google calendars' || text === 'Calendar links'
+          ? text
+          : (links ? 'Calendar links · ' : 'Google calendars · ') + text
       }
+      class={'calendar-status' + (stale ? ' needs-refresh' : '')}
+      onClick={() => open(<Admin>{links ? <CalendarLinks /> : <GoogleCalendars />}</Admin>)}
     >
       <i />
       {text}
@@ -166,7 +199,7 @@ export function CalendarStatus() {
   );
 }
 
-function lastSync(source: Source) {
+export function lastSync(source: Source) {
   if (!source.selected) return '';
   const last = source.lastSync && new Date(source.lastSync);
   const label = last
@@ -325,9 +358,15 @@ export function GoogleCalendars() {
                 Connect a Google account
               </Button>
             )}
+            {google.included && !google.ownClient && (
+              <small>Your browser opens for Google sign-in. Allow both permissions when asked.</small>
+            )}
             <GoogleHelp />
           </div>
         )}
+        <p>
+          <small>To show a calendar without signing in, add its private link in Calendar links.</small>
+        </p>
       </>
     </Modal>
   );
