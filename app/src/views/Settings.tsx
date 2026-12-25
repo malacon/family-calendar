@@ -672,13 +672,21 @@ function Dedicated() {
         <li>Opens in full screen when you sign in to Windows</li>
         <li>Reopens after a crash</li>
         <li>Stops the PC from sleeping while plugged in</li>
+        <li>Stops the power button and a closed lid from turning it off while plugged in</li>
         {needsHours && <li>Keeps the screen on from 7 AM to 9 PM</li>}
       </ul>
       <small>
         {dedicated
-          ? 'Returning to normal restores the Windows sleep settings from before. Your household stays as it is.'
+          ? 'Returning to normal restores the Windows power settings from before. Your household stays as it is.'
           : 'You can undo this here at any time. Windows updates, your password and other apps stay as they are.'}
       </small>
+      <small>
+        Windows can restart for updates outside its active hours. Set them to cover the hours you use the
+        calendar.
+      </small>
+      <Button disabled={busy} onClick={() => void task(async () => void (await host('activeHours')))}>
+        Set active hours in Windows
+      </Button>
     </Modal>
   );
 }

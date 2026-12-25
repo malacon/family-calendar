@@ -68,7 +68,7 @@ Google connections, the last complete calendar snapshots, selected Google photos
 
 Released builds identify themselves to Google with Family Calendar’s own project. The project owner can see totals, such as the number of requests and sign-ins. They can’t see your account, calendars or photos through it. You can [use your own Google project](GOOGLE.md#use-your-own-google-project) instead.
 
-If you turn on **Settings → Household → Dedicated display**, the app saves the PC’s earlier sleep settings under `%LOCALAPPDATA%\Family Calendar` so it can restore them. It never asks for or stores your Windows password.
+If you turn on **Settings → Household → Dedicated display**, the app saves the PC’s earlier sleep, power button and lid settings under `%LOCALAPPDATA%\Family Calendar` so it can restore them. It never asks for or stores your Windows password.
 
 Regular household files under `Data` and exported `.familycalendar` backups are unencrypted. They include local photos, cookbook pages, earlier local events and the full recorded grocery history. Each browser’s last acknowledged chore number is kept under a short device identifier so retries cannot repeat old edits. They omit the PIN, pairings and pending phone changes. They exclude Google connections, event copies and selected Google pictures. If you save an export to a cloud-synced folder such as OneDrive, that service may upload it. Restoring a household backup keeps the Google data on this display, revokes pairings and detaches Drive sync.
 

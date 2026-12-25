@@ -31,10 +31,17 @@ Choose **Make this PC a family calendar** in the installer. You can also turn it
 - opens in full screen when you sign in to Windows
 - reopens after a crash
 - keeps the PC from sleeping while plugged in
+- stays on while plugged in if someone presses the power button or closes the lid
 
 New households start with the screen on from 7 AM to 9 PM. Change this under **Settings → Display → Awake hours**. Outside those hours, Windows turns the screen off as usual.
 
-**Undo it.** Choose **Settings → Household → Dedicated display → Return this PC to normal**. Uninstalling the app does this too. Both put back the sleep settings the PC had before. If you’ve changed them in Windows since, your change stays.
+**Turn the PC off.** Use **Start → Power → Shut down**. Holding the power button down still forces the PC off, so save that for emergencies.
+
+**Set active hours.** Windows restarts for updates outside its active hours, and nobody sees the calendar until someone signs in again. In **Settings → Household → Dedicated display**, choose **Set active hours in Windows** and cover the hours you use the calendar. Windows may ask for an administrator.
+
+**Undo it.** Choose **Settings → Household → Dedicated display → Return this PC to normal**. Uninstalling the app does this too. Both put back the sleep, power button and lid settings the PC had before. If you’ve changed them in Windows since, your change stays.
+
+**Already using 0.6.0?** A dedicated display keeps its current power button and lid settings after the update. To change them, choose **Return this PC to normal**, then turn the display on again.
 
 **After a power cut.** Windows still asks for your PIN or password before the calendar opens. Family Calendar never stores or changes your Windows password. If the PC only shows the calendar, you can set up a separate standard Windows account for it, without email or saved passwords.
 

@@ -10,7 +10,7 @@ A family shares one dashboard to see what is happening today, divide chores, pla
 
 **Dashboard** — The shared display for a **Household**. Home brings together today's schedule, the **Next meal** and the chores pinned for today.
 
-**Dedicated display** — A PC the **Household** uses mainly for the **Dashboard**. It opens the calendar at Windows sign-in, stays awake while plugged in and can be returned to normal.
+**Dedicated display** — A PC the **Household** uses mainly for the **Dashboard**. It opens the calendar at Windows sign-in, stays on while plugged in, even if someone presses the power button or closes the lid, and can be returned to normal.
 _Avoid_ “kiosk”, which suggests the PC is locked.
 
 **Companion** — The personal view of the **Household** on a phone or another computer. It shares plans with the **Dashboard** and can remember which **Family member** is using it.

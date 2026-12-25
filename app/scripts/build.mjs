@@ -37,6 +37,19 @@ const config = {
   legalComments: 'eof',
   plugins: [
     {
+      // The library also carries the engine that runs inside its worker. Both
+      // pages only use its client. Mark the engine so esbuild can leave it out.
+      name: 'reader-client',
+      setup(builder) {
+        builder.onLoad({ filter: /tesseract-wasm[\\/]dist[\\/]lib\.js$/ }, async ({ path }) => {
+          const source = await readFile(path, 'utf8');
+          const engine = 'var Module = (() => {';
+          if (!source.includes(engine)) throw Error('Check the tesseract-wasm engine in build.mjs.');
+          return { contents: source.replace(engine, 'var Module = /* @__PURE__ */ (() => {') };
+        });
+      },
+    },
+    {
       name: 'phone-shell',
       setup(builder) {
         builder.onEnd(async (result) => {

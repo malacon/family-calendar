@@ -247,6 +247,25 @@ test('a whole-week chore appears for the assigned person every day of the select
   await expect(task).not.toBeChecked();
 });
 
+test('a menu tap during a save opens that view once the save finishes', async ({ calendar }) => {
+  const p = calendar.page;
+  await nav(p, 'Family');
+  const task = p.getByRole('checkbox', { name: /Unload dishwasher/ });
+  await expect(task).not.toBeChecked();
+  // Tap the menu in the same turn, before Windows can return its save result.
+  const saving = await task.evaluate(async (item) => {
+    (item as HTMLInputElement).click();
+    await Promise.resolve();
+    const home = [...document.querySelectorAll<HTMLButtonElement>('.bottom-nav button')].find(
+      (b) => b.textContent === 'Home',
+    )!;
+    home.click();
+    return item.getAttribute('aria-busy');
+  });
+  expect(saving).toBe('true');
+  await expect(p.locator('.home-chores')).toContainText('2 of 3 done');
+});
+
 test('midnight advances the visible date, recurring chores reset and completed one-offs leave Home', async ({
   calendar,
 }) => {

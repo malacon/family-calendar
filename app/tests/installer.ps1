@@ -32,7 +32,7 @@ try {
     }
     $shell = New-Object -ComObject WScript.Shell
     foreach ($link in $links) { Assert ($shell.CreateShortcut($link).TargetPath -eq $exe) "Unexpected shortcut $link" }
-    Assert ((Get-Simulated).sleep -eq 0 -and (Get-Simulated).launch -eq "`"$exe`"") 'The dedicated display is not set up.'
+    Assert ((Get-Simulated).sleep -eq 0 -and (Get-Simulated).powerButton -eq 0 -and (Get-Simulated).launch -eq "`"$exe`"") 'The dedicated display is not set up.'
     Write-Output 'Installed as a dedicated display.'
 
     # The household turns the choice off. An update over the open app keeps that.
@@ -56,7 +56,7 @@ try {
     while ((Test-Path -LiteralPath $exe) -and $clock.Elapsed.TotalSeconds -lt 20) { Start-Sleep -Milliseconds 200 }
     Assert (-not (Test-Path -LiteralPath $exe)) 'The program was not removed.'
     foreach ($link in $links) { Assert (-not (Test-Path -LiteralPath $link)) "Left $link" }
-    Assert ((Get-Simulated).sleep -eq 1800 -and -not (Get-Simulated).launch) 'Uninstalling did not restore Windows.'
+    Assert ((Get-Simulated).sleep -eq 1800 -and (Get-Simulated).powerButton -eq 1 -and -not (Get-Simulated).launch) 'Uninstalling did not restore Windows.'
     Assert (Test-Path -LiteralPath (Join-Path $scratch 'Data\demo.json')) 'Uninstalling removed the household.'
     Assert ((Get-Startup) -eq $startup) 'The trial changed the real sign-in entry.'
     Write-Output 'Uninstalled, restored Windows and kept the household.'

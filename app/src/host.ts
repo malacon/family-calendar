@@ -54,6 +54,7 @@ type RequestMap = {
   dedicate: [{ value: boolean }, boolean];
   finishSetup: [undefined, null];
   updates: [{ key: 'status' | 'auto' | 'check' | 'on' | 'off' | 'install' }, UpdateStatus];
+  activeHours: [undefined, null];
   networkSettings: [undefined, null];
   removeHome: [{ key: string }, null];
   stopHomeSetup: [undefined, null];

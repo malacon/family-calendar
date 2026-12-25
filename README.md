@@ -8,7 +8,12 @@ A shared Windows dashboard for the kitchen or hallway. See who has practice, wha
 
 [![Home shows today’s appointments, tonight’s dinner and three chores for the sample Rivera family.](app/screenshots/home.png)](app/screenshots/home.png)
 
-## What’s new in 0.6.0-preview.1
+## What’s new in 0.6.1-preview.1
+
+- **[A display that stays on](app/SETUP.md#make-this-pc-a-dedicated-display).** On a dedicated display that’s plugged in, the power button and a closed lid no longer turn the PC off. A new button opens the Windows page that keeps update restarts out of your day.
+- **A smaller download.** The installer shrank from 10.7 MB to 9.1 MB, and the app opens a little faster.
+
+### Added in 0.6.0
 
 - **[One installer](app/SETUP.md#open-the-app).** Run `FamilyCalendarSetup.exe`. It adds the shortcuts and walks you through adding your family and calendars. It needs no administrator password.
 - **[Turn a PC into a calendar](app/SETUP.md#make-this-pc-a-dedicated-display).** Choose this during setup or in Settings. The calendar opens when you sign in to Windows, reopens after a crash and keeps the PC from sleeping while plugged in. You can undo it at any time.

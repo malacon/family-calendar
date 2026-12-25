@@ -31,8 +31,11 @@ $env:GOOS = 'windows'
 $env:GOARCH = 'amd64'
 Push-Location (Join-Path $root 'windows\home')
 try {
-    $options = @('build','-trimpath','-mod=readonly','-buildvcs=false','-ldflags','-s -w')
-    if ($TestBuild) { $options += '-tags=calendarqa' }
+    # Keep the download small. The helper serves only HTTP/1.1, and a few phones
+    # on home Wi-Fi do not need inlined code. The ciphers are assembly either way.
+    $tags = 'nethttpomithttp2'
+    if ($TestBuild) { $tags += ',calendarqa' }
+    $options = @('build','-trimpath','-mod=readonly','-buildvcs=false','-ldflags','-s -w','-gcflags=all=-l',"-tags=$tags")
     $relative = if ($TestBuild) { 'build\HomeLink.Trial.exe' } else { 'build\HomeLink.exe' }
     $output = Join-Path $root $relative
     & $exe @options -o $output .

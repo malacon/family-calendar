@@ -1,5 +1,21 @@
 # Windows verification
 
+## Windows 0.6.1-preview.1
+
+Windows file details show **0.6.1.0**. On December 25, 2026, TypeScript, all 85 unit tests and all 295 Windows and browser cases passed on the Fujitsu, in two groups at once.
+
+- [Dedicated display](tests/windows/dedicated.spec.ts) now also covers the power button and lid. It checks a PC without a lid setting and a display set up by 0.6.0, whose power button and lid stay as they were. These tests use simulated Windows settings.
+- An earlier run failed one chore test. The app ignored a menu tap made while it was still saving a checkmark. It now opens that view once the save finishes, and a [new case](tests/windows/household.spec.ts) covers it.
+- The release program’s own power functions read and changed all four settings on a temporary copy of the Fujitsu’s power plan. The copy was then deleted. The active plan was never changed.
+- The installer is 9.1 MB, down from 10.7 MB. The sharing helper leaves out HTTP/2 and inlined code, the sample photos and guide pictures ship as WebP, and the pages no longer carry an unused copy of the OCR engine. The older OCR file stays, because iPhones before iOS 16.4 and some older PCs need it.
+- Checking the unpacked files at startup takes about 33 ms, down from about 246 ms. An idle test window used under 1% of one processor core.
+- Packaging verified 47 embedded files, 16 entries in the Windows ZIP and 10 in the Family lists ZIP. The [installer](tests/installer.ps1), [shortcut](tests/shortcuts.ps1), [self-update](tests/self-update.ts) and [signing](tests/signing.ps1) checks passed.
+
+These still need a person, along with the list under 0.6.0:
+
+- Turn on a dedicated display, press the power button and close the lid. Check that the PC stays on, that the screen wakes by touch, and that turning the display off restores both.
+- Choose **Set active hours in Windows** and check that the right Windows page opens.
+
 ## Windows 0.6.0-preview.1
 
 Windows file details show **0.6.0.0**. On December 24, 2026, TypeScript, all 85 unit tests and all 293 Windows and browser cases passed on the Fujitsu. The Windows cases ran in two groups at once, and every case that needs a loopback port stayed in one group. The guides were edited during that run, so both programs were rebuilt afterward. The guide, dedicated display, update and Family lists cases passed again on that build.

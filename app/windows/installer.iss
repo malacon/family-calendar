@@ -32,7 +32,8 @@ SetupIconFile=FamilyCalendar.ico
 UninstallDisplayIcon={app}\{#Exe}
 UninstallDisplayName={#AppName}
 WizardStyle=modern
-Compression=lzma2
+Compression=lzma2/ultra64
+LZMANumFastBytes=273
 SolidCompression=yes
 ; Setup closes the display itself, so an open draft still gets its prompt.
 CloseApplications=no
@@ -47,7 +48,7 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 ; An update keeps whatever the household has chosen in Settings since.
-Name: "dedicated"; Description: "Make this PC a family calendar. It opens full screen when you sign in, reopens after a crash and doesn't sleep while plugged in. You can undo this in Settings."; GroupDescription: "How will you use this PC?"; Flags: exclusive; Check: FirstInstall
+Name: "dedicated"; Description: "Make this PC a family calendar. It opens full screen when you sign in, reopens after a crash and stays on while plugged in, even if someone presses the power button or closes the lid. You can undo this in Settings."; GroupDescription: "How will you use this PC?"; Flags: exclusive; Check: FirstInstall
 Name: "regular"; Description: "Just install the app. Leave Windows settings as they are."; GroupDescription: "How will you use this PC?"; Flags: exclusive unchecked; Check: FirstInstall
 
 [Files]

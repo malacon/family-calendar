@@ -89,7 +89,7 @@ try {
     foreach ($name in 'index.html','shop.js','shop.css','worker.js','shop.webmanifest','phone-192.png','phone-512.png','icon.svg','notices.txt') {
         $resources["FamilyCalendar/lists/$name"] = "build\shop\$name"
     }
-    foreach ($name in 'chicken.jpg','farm.svg','forest.jpg','icon.svg','lake.jpg','pasta.jpg','peaks.jpg','pizza.jpg','tacos.jpg') {
+    foreach ($name in 'chicken.webp','farm.svg','forest.webp','icon.svg','lake.webp','pasta.webp','peaks.webp','pizza.webp','tacos.webp') {
         $resources["FamilyCalendar/dashboard/assets/$name"] = "assets\$name"
     }
     foreach ($item in Get-Item -LiteralPath $core,$forms,$loader,'windows\Read me.txt') {

@@ -10,9 +10,9 @@ import { imageTypes, pictureUrl, preparePicture, saveJpeg } from '../pictures.ts
 import { Button, Check, Confirm, FormActions, Modal, TextField } from '../ui.tsx';
 
 const samples = [
-  { src: 'assets/lake.jpg', caption: '', alt: 'A cabin beside a mountain lake' },
-  { src: 'assets/forest.jpg', caption: '', alt: 'A forest landscape' },
-  { src: 'assets/peaks.jpg', caption: '', alt: 'Mountain peaks' },
+  { src: 'assets/lake.webp', caption: '', alt: 'A cabin beside a mountain lake' },
+  { src: 'assets/forest.webp', caption: '', alt: 'A forest landscape' },
+  { src: 'assets/peaks.webp', caption: '', alt: 'Mountain peaks' },
 ];
 
 export function PhotoFrame({ idle, dismiss }: { idle: boolean; dismiss: () => void }) {

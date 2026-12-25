@@ -185,6 +185,7 @@ function DashboardApp({
   );
   const [busy, setBusy] = useState(false);
   const inProgress = useRef(false);
+  const nextView = useRef<() => void>();
   const toastTimer = useRef<number>();
   const previousDate = useRef(today);
   const showIdle = useCallback(() => setFrame('idle'), []);
@@ -240,10 +241,13 @@ function DashboardApp({
   const task = async (operation: () => Promise<void>) => {
     if (inProgress.current) return false;
     inProgress.current = true;
+    nextView.current = undefined;
     setBusy(true);
     setError('');
+    let show: (() => void) | undefined;
     try {
       await operation();
+      show = nextView.current;
       return true;
     } catch (reason) {
       setError(describe(reason));
@@ -251,6 +255,7 @@ function DashboardApp({
     } finally {
       inProgress.current = false;
       setBusy(false);
+      show?.();
     }
   };
 
@@ -340,7 +345,12 @@ function DashboardApp({
       closeAll();
     });
   const go: ActiveApp['go'] = (next, where = {}) => {
-    if (inProgress.current) return;
+    // Someone can check off a chore and tap a menu button before Windows has
+    // saved it. Open that view right after the save. Stay here if it fails.
+    if (inProgress.current) {
+      nextView.current = () => go(next, where);
+      return;
+    }
     closeAll();
     if (next === 'Photos') {
       setFrame('manual');

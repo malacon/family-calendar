@@ -17,12 +17,44 @@ namespace WarmModern
     // Everything here is per user and needs no administrator approval.
     internal sealed class DedicatedDisplay
     {
-        public sealed class Previous
+        // A missing value was never changed, either because this PC does not have
+        // the setting or because an earlier version of the app left it alone.
+        public class Values
         {
             public string scheme { get; set; }
-            public uint sleep { get; set; }
-            public uint hibernate { get; set; }
+            public uint? sleep { get; set; }
+            public uint? hibernate { get; set; }
+            public uint? powerButton { get; set; }
+            public uint? lid { get; set; }
+
+            public uint? this[PowerSetting setting]
+            {
+                get
+                {
+                    switch (setting)
+                    {
+                        case PowerSetting.Sleep: return sleep;
+                        case PowerSetting.Hibernate: return hibernate;
+                        case PowerSetting.PowerButton: return powerButton;
+                        default: return lid;
+                    }
+                }
+                set
+                {
+                    switch (setting)
+                    {
+                        case PowerSetting.Sleep: sleep = value; break;
+                        case PowerSetting.Hibernate: hibernate = value; break;
+                        case PowerSetting.PowerButton: powerButton = value; break;
+                        default: lid = value; break;
+                    }
+                }
+            }
         }
+
+        // Zero means never for the timers and do nothing for the button and lid.
+        const uint Off = 0;
+        static readonly PowerSetting[] all = (PowerSetting[])Enum.GetValues(typeof(PowerSetting));
 
         readonly string file;
         readonly IWindowsSettings windows;
@@ -51,19 +83,17 @@ namespace WarmModern
             if (!On)
             {
                 var scheme = windows.Scheme;
-                var before = new Previous {
-                    scheme = scheme.ToString(), sleep = windows.Read(scheme, IdleTimer.Sleep),
-                    hibernate = windows.Read(scheme, IdleTimer.Hibernate)
-                };
+                var before = new Values { scheme = scheme.ToString() };
+                foreach (var setting in all) before[setting] = windows.Read(scheme, setting);
                 var bytes = Encoding.UTF8.GetBytes(json.Serialize(before));
                 Directory.CreateDirectory(Path.GetDirectoryName(file));
                 LocalStore.Replace(file, null, output => output.Write(bytes, 0, bytes.Length));
             }
             try
             {
-                var active = Guid.Parse(Read().scheme);
-                windows.Write(active, IdleTimer.Sleep, 0);
-                windows.Write(active, IdleTimer.Hibernate, 0);
+                var before = Read();
+                foreach (var setting in all)
+                    if (before[setting] != null) windows.Write(Guid.Parse(before.scheme), setting, Off);
                 windows.Launch = Command;
             }
             catch (Exception)
@@ -82,17 +112,20 @@ namespace WarmModern
             // The owner may have deleted that power plan. Nothing is left to restore.
             if (windows.Exists(scheme))
             {
-                if (windows.Read(scheme, IdleTimer.Sleep) == 0) windows.Write(scheme, IdleTimer.Sleep, before.sleep);
-                if (windows.Read(scheme, IdleTimer.Hibernate) == 0) windows.Write(scheme, IdleTimer.Hibernate, before.hibernate);
+                foreach (var setting in all)
+                {
+                    var value = before[setting];
+                    if (value != null && windows.Read(scheme, setting) == Off) windows.Write(scheme, setting, value.Value);
+                }
             }
             File.Delete(file);
         }
 
-        Previous Read()
+        Values Read()
         {
             try
             {
-                var value = json.Deserialize<Previous>(File.ReadAllText(file));
+                var value = json.Deserialize<Values>(File.ReadAllText(file));
                 Guid.Parse(value.scheme);
                 return value;
             }
@@ -111,14 +144,14 @@ namespace WarmModern
         }
     }
 
-    internal enum IdleTimer { Sleep, Hibernate }
+    internal enum PowerSetting { Sleep, Hibernate, PowerButton, Lid }
 
     internal interface IWindowsSettings
     {
         Guid Scheme { get; }
         bool Exists(Guid scheme);
-        uint Read(Guid scheme, IdleTimer timer);
-        void Write(Guid scheme, IdleTimer timer, uint seconds);
+        uint? Read(Guid scheme, PowerSetting setting);
+        void Write(Guid scheme, PowerSetting setting, uint value);
         string Launch { get; set; }
     }
 
@@ -126,11 +159,8 @@ namespace WarmModern
     // Tests use the same rules on a file. They never touch this PC's settings.
     internal sealed class TrialSettings : IWindowsSettings
     {
-        public sealed class Values
+        public sealed class Values : DedicatedDisplay.Values
         {
-            public string scheme { get; set; }
-            public uint sleep { get; set; }
-            public uint hibernate { get; set; }
             public string launch { get; set; }
         }
         readonly string file;
@@ -139,16 +169,13 @@ namespace WarmModern
         Values Load()
         {
             if (File.Exists(file)) return json.Deserialize<Values>(File.ReadAllText(file));
-            return new Values { scheme = "381b4222-f694-41f0-9685-ff5bb260df2e", sleep = 1800, hibernate = 10800 };
+            return new Values { scheme = "381b4222-f694-41f0-9685-ff5bb260df2e", sleep = 1800, hibernate = 10800, powerButton = 1, lid = 1 };
         }
         void Edit(Action<Values> change) { var v = Load(); change(v); File.WriteAllText(file, json.Serialize(v)); }
         public Guid Scheme { get { return Guid.Parse(Load().scheme); } }
         public bool Exists(Guid scheme) { return scheme == Scheme; }
-        public uint Read(Guid scheme, IdleTimer timer) { return timer == IdleTimer.Sleep ? Load().sleep : Load().hibernate; }
-        public void Write(Guid scheme, IdleTimer timer, uint seconds)
-        {
-            Edit(v => { if (timer == IdleTimer.Sleep) v.sleep = seconds; else v.hibernate = seconds; });
-        }
+        public uint? Read(Guid scheme, PowerSetting setting) { return Load()[setting]; }
+        public void Write(Guid scheme, PowerSetting setting, uint value) { Edit(v => v[setting] = value); }
         public string Launch { get { return Load().launch; } set { Edit(v => v.launch = value); } }
     }
 #else
@@ -158,8 +185,20 @@ namespace WarmModern
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string Name = "Family Calendar";
         static readonly Guid sleepGroup = new Guid("238c9fa8-0aad-41ed-83f4-97be242c8f20");
-        static readonly Guid sleepIdle = new Guid("29f6c1db-86da-48c5-9fdb-f2b67b1f44da");
-        static readonly Guid hibernateIdle = new Guid("9d7815a6-7ee4-497e-8888-515a05f02364");
+        static readonly Guid buttonGroup = new Guid("4f971e89-eebd-4455-a8de-9e59040e7347");
+
+        // Every value is the one for a PC that is plugged in.
+        static void Find(PowerSetting setting, out Guid group, out Guid id)
+        {
+            group = setting == PowerSetting.Sleep || setting == PowerSetting.Hibernate ? sleepGroup : buttonGroup;
+            switch (setting)
+            {
+                case PowerSetting.Sleep: id = new Guid("29f6c1db-86da-48c5-9fdb-f2b67b1f44da"); break;
+                case PowerSetting.Hibernate: id = new Guid("9d7815a6-7ee4-497e-8888-515a05f02364"); break;
+                case PowerSetting.PowerButton: id = new Guid("7648efa3-dd9c-4e3e-b566-50f929386280"); break;
+                default: id = new Guid("5ca83367-6e45-459f-a27b-476b1d01c936"); break;
+            }
+        }
 
         [DllImport("powrprof.dll")] static extern uint PowerGetActiveScheme(IntPtr root, out IntPtr scheme);
         [DllImport("powrprof.dll")] static extern uint PowerSetActiveScheme(IntPtr root, ref Guid scheme);
@@ -183,21 +222,29 @@ namespace WarmModern
             }
         }
 
-        static uint Get(Guid scheme, IdleTimer timer, out uint seconds)
+        static uint Get(Guid scheme, PowerSetting setting, out uint value)
         {
-            var group = sleepGroup;
-            var setting = timer == IdleTimer.Sleep ? sleepIdle : hibernateIdle;
-            return PowerReadACValueIndex(IntPtr.Zero, ref scheme, ref group, ref setting, out seconds);
+            Guid group, id;
+            Find(setting, out group, out id);
+            return PowerReadACValueIndex(IntPtr.Zero, ref scheme, ref group, ref id, out value);
         }
 
-        public bool Exists(Guid scheme) { uint value; return Get(scheme, IdleTimer.Sleep, out value) == 0; }
-        public uint Read(Guid scheme, IdleTimer timer) { uint value; Check(Get(scheme, timer, out value)); return value; }
+        public bool Exists(Guid scheme) { uint value; return Get(scheme, PowerSetting.Sleep, out value) == 0; }
 
-        public void Write(Guid scheme, IdleTimer timer, uint seconds)
+        public uint? Read(Guid scheme, PowerSetting setting)
         {
-            var group = sleepGroup;
-            var setting = timer == IdleTimer.Sleep ? sleepIdle : hibernateIdle;
-            Check(PowerWriteACValueIndex(IntPtr.Zero, ref scheme, ref group, ref setting, seconds));
+            const uint missing = 2;
+            uint value, code = Get(scheme, setting, out value);
+            if (code == missing) return null;
+            Check(code);
+            return value;
+        }
+
+        public void Write(Guid scheme, PowerSetting setting, uint value)
+        {
+            Guid group, id;
+            Find(setting, out group, out id);
+            Check(PowerWriteACValueIndex(IntPtr.Zero, ref scheme, ref group, ref id, value));
             // Windows applies an edited plan when it is selected again. Leave a
             // different plan that the owner has chosen since then in charge.
             if (scheme == Scheme) Check(PowerSetActiveScheme(IntPtr.Zero, ref scheme));

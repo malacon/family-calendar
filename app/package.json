@@ -1,7 +1,7 @@
 {
   "name": "warm-modern-family-calendar",
   "private": true,
-  "version": "0.6.0-preview.1",
+  "version": "0.6.1-preview.1",
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
@@ -29,7 +29,8 @@
     "test:home-browser": "node tests/home-browser.ts",
     "test:independent-trip": "node tests/independent-trip.ts",
     "test:wall": "node tests/wall.ts",
-    "screenshots": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-windows.ps1 -TestBuild && node tests/screenshots.ts",
+    "pictures": "node scripts/pictures.mjs",
+    "screenshots": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-windows.ps1 -TestBuild && node tests/screenshots.ts && node scripts/pictures.mjs",
     "test": "tsc --noEmit && powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-windows.ps1 -TestBuild && node --test tests/unit/*.test.ts && playwright test"
   },
   "dependencies": {

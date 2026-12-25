@@ -8,9 +8,11 @@ Open **Family Calendar** from the desktop or the Start menu. If you have the Win
 
 Family Calendar opens full screen on the landscape Fujitsu. It runs as a standalone Windows app. The wall works on its own. The paired Companion uses home Wi-Fi, the running display and a browser. Its optional [home address](COMPANION.md#what-happens-to-the-address) uses public DNS and a trusted certificate. [Family lists](CLOUD.md) can sync through Google while the display sleeps. [Recipe assistance and voice](OFFLINE.md) run on Windows with optional downloads. Household tools work offline. Sign-in, Google Calendar refresh and edits, and new Google Photos selections require an internet connection. The x64 build uses .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime, both installed on this PC.
 
-**Updating.** A copy installed with the setup program [updates itself overnight](SETUP.md#keep-it-up-to-date). For other copies, finish any edits, close the existing window and reopen Family Calendar from the desktop or Start menu. Opening a shortcut while the original window is running brings that window forward. **Settings** should now show **Family Calendar 0.6.0-preview.1** below the list of sections. Windows file details show **0.6.0.0**.
+**Updating.** A copy installed with the setup program [updates itself overnight](SETUP.md#keep-it-up-to-date). For other copies, finish any edits, close the existing window and reopen Family Calendar from the desktop or Start menu. Opening a shortcut while the original window is running brings that window forward. **Settings** should now show **Family Calendar 0.6.1-preview.1** below the list of sections. Windows file details show **0.6.1.0**.
 
-This update adds an installer, a [dedicated display](SETUP.md#make-this-pc-a-dedicated-display) setting, automatic updates, [calendars by private link](GOOGLE.md#show-a-calendar-without-signing-in), and [Google sign-in](GOOGLE.md#sign-in) and [Family lists](CLOUD.md) without your own Google project.
+This update keeps a [dedicated display](SETUP.md#make-this-pc-a-dedicated-display) on when someone presses the power button or closes the lid. The download is smaller and the app opens a little faster.
+
+Version 0.6.0 added an installer, a [dedicated display](SETUP.md#make-this-pc-a-dedicated-display) setting, automatic updates, [calendars by private link](GOOGLE.md#show-a-calendar-without-signing-in), and [Google sign-in](GOOGLE.md#sign-in) and [Family lists](CLOUD.md) without your own Google project.
 
 ## First run
 
@@ -69,7 +71,7 @@ For a landscape display that stays on the week, choose **Week** under **Settings
 
 Choose **+ Event** or open an event and tap **Edit event**. **Save to Google** sends the change to the chosen Google calendar. A recurring edit or deletion applies to the selected occurrence only. Google confirms the save before the dashboard shows it. The app creates no PC-only events and queues no offline calendar edits. Other household editors save to this PC. **Cancel** leaves the saved version alone. After an edit, the **X** and **Esc** let you keep editing or discard the draft. If you close the whole window and Windows asks whether to discard an unsaved edit, choose **No** to keep working.
 
-The idle slideshow starts after two minutes by default. Use **Settings → Display → Slideshow timing** to change or disable it. Open editors pause the timer. The app can request that Windows keep the display awake while the app is in front, full screen and plugged in during your chosen hours. It cannot wake a sleeping PC. The app changes Windows startup and sleep settings only if you turn on [Dedicated display](SETUP.md#make-this-pc-a-dedicated-display). Windows sign-in and the screen lock stay under your control.
+The idle slideshow starts after two minutes by default. Use **Settings → Display → Slideshow timing** to change or disable it. Open editors pause the timer. The app can request that Windows keep the display awake while the app is in front, full screen and plugged in during your chosen hours. It cannot wake a sleeping PC. The app changes Windows startup, sleep, power button and lid settings only if you turn on [Dedicated display](SETUP.md#make-this-pc-a-dedicated-display). Windows sign-in and the screen lock stay under your control.
 
 ## Saved data and moving to another PC
 
@@ -139,6 +141,7 @@ pnpm install:windows
 
 - `pnpm test` checks TypeScript, compiles a separate Windows test executable, runs the domain tests, then launches the Windows interaction tests. One test waits for the real idle timer. The Playwright tests use the installed WebView2 runtime.
 - `pnpm screenshots` builds the test app and [refreshes the GitHub screenshots](screenshots/README.md) with a temporary sample household. It works without a Google account.
+- `pnpm pictures` remakes the small WebP pictures the app ships from the JPEG samples in `assets` and the guide’s screenshots. Run it after changing either. `pnpm screenshots` includes it.
 - After a test build, `pnpm test:quick` skips the real-time idle test. `pnpm test:soak` exercises the demo over repeated seven-minute cycles. `pnpm test:wall` runs twelve five-minute cycles with a test household in a full-screen weekly calendar and restarts between groups of cycles.
 - After a test build, `node tests/paired-wall.ts 72` leaves two paired test browsers running with the slideshow. One repeatedly opens offline and the other saves new groceries until they reconnect.
 - `pnpm test:capacity` copies a large test household to a new profile and verifies the complete calendar, 100 album photos and 150 cookbook pages. It uses sample fixtures in temporary folders.

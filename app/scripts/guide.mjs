@@ -1,19 +1,28 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { Marked } from 'marked';
 
+const phones = ['companion', 'address', 'household', 'shopping', 'cookbook', 'lists', 'day'].map(
+  (name) => 'phone-' + name,
+);
+// scripts/pictures.mjs makes a small copy of each of these.
+export const guidePictures = [
+  ...phones,
+  'phone-linked',
+  'reader-setup',
+  'reader-confirm',
+  'reader-review',
+];
+
 // Build a single offline file from the same guides used in the repository.
 // Include only named example screenshots. No local profile or network.
 export async function writeGuide() {
-  const png = async (name) =>
-    'data:image/png;base64,' + (await readFile('screenshots/' + name + '.png')).toString('base64');
+  const picture = async (name) =>
+    'data:image/webp;base64,' +
+    (await readFile('screenshots/guide/' + name + '.webp')).toString('base64');
   const icon = 'data:image/svg+xml;base64,' + (await readFile('assets/icon.svg')).toString('base64');
   const css = await readFile('scripts/guide.css', 'utf8');
   const { version } = JSON.parse(await readFile('package.json', 'utf8'));
-  const [connect, address, people, shop, photo, lists, day] = await Promise.all(
-    ['companion', 'address', 'household', 'shopping', 'cookbook', 'lists', 'day'].map((name) =>
-      png('phone-' + name),
-    ),
-  );
+  const [connect, address, people, shop, photo, lists, day] = await Promise.all(phones.map(picture));
   const examples = new Map([
     [
       'finish-setup-in-stages',
@@ -38,7 +47,7 @@ export async function writeGuide() {
   ]);
   // Let readers compare the Windows dialogs without interrupting the numbered steps.
   async function example(name, alt, caption) {
-    return `<figure><img src="${await png(name)}" alt="${alt}"><figcaption>${caption}</figcaption></figure>`;
+    return `<figure><img src="${await picture(name)}" alt="${alt}"><figcaption>${caption}</figcaption></figure>`;
   }
   const walkthroughs = new Map([
     [

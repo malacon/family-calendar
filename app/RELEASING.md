@@ -33,7 +33,7 @@ Move that file into a password manager, then delete it from **Downloads** with *
    pnpm prepare:update
    ```
 
-4. Create a GitHub release tagged `v` plus the version, such as `v0.6.0-preview.1`. Attach `release/FamilyCalendarSetup.exe` and `release/update.json`. Leave **Set as a pre-release** off. Displays only read the latest full release.
+4. Create a GitHub release tagged `v` plus the version, such as `v0.6.1-preview.1`. Attach `release/FamilyCalendarSetup.exe` and `release/update.json`. Leave **Set as a pre-release** off. Displays only read the latest full release.
 5. On one installed display, choose **Settings → Household → Updates → Check for updates**.
 
 **To withdraw a release,** delete it on GitHub before the night. Displays that already installed it need a newer version with the fix, because they never go back.

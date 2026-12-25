@@ -19,8 +19,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Family Calendar")]
 [assembly: AssemblyProduct("Family Calendar")]
 [assembly: AssemblyDescription("Warm Modern family dashboard")]
-[assembly: AssemblyVersion("0.6.0.0")]
-[assembly: AssemblyInformationalVersion("0.6.0-preview.1")]
+[assembly: AssemblyVersion("0.6.1.0")]
+[assembly: AssemblyInformationalVersion("0.6.1-preview.1")]
 #if TEST_BUILD
 [assembly: AssemblyConfiguration("Test")]
 #else
@@ -493,6 +493,12 @@ namespace WarmModern
                         break;
                     case "finishSetup":
                         FirstRun.Finish(root);
+                        break;
+                    // Only an administrator can change these hours, so Windows asks for them itself.
+                    case "activeHours":
+#if !TEST_BUILD
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:windowsupdate-activehours") { UseShellExecute = true });
+#endif
                         break;
                     case "networkSettings":
 #if !TEST_BUILD

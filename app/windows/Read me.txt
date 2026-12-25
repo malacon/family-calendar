@@ -1,8 +1,10 @@
-Family Calendar for Windows                          0.6.0-preview.1
+Family Calendar for Windows                          0.6.1-preview.1
 
-This update adds an installer, a dedicated display setting, automatic
-updates, calendars by private link, and Google sign-in and Family lists
-without your own Google project. See GOOGLE.md and CLOUD.md.
+This update keeps a dedicated display on when someone presses the power
+button or closes the lid. The download is smaller. Version 0.6.0 added
+an installer, automatic updates, calendars by private link, and Google
+sign-in and Family lists without your own Google project. See GOOGLE.md
+and CLOUD.md.
 Settings shows your running version below the list of sections.
 
 Before opening the preview, use the previous version to save a backup
@@ -151,8 +153,9 @@ changes. Cancel leaves the saved version alone. Settings > Display
 controls the starting view, full screen on launch and optional awake hours.
 Keeping the screen awake requires the app to be in front, full screen and
 the PC to be plugged in. The app cannot wake a sleeping PC. Settings >
-Household > Dedicated display opens the calendar at Windows sign-in and
-stops the PC from sleeping while plugged in. Turn it off to restore the
+Household > Dedicated display opens the calendar at Windows sign-in. While
+plugged in, the PC does not sleep, and its power button and lid do
+nothing. Use Start > Power to shut it down. Turn this off to restore the
 earlier settings. Otherwise the app leaves those settings alone.
 
 Privacy and recovery

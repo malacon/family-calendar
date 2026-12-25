@@ -43,11 +43,11 @@ test('a single executable starts in an empty folder and restores its files witho
     await instance.close();
   }
   const dashboard = path.join(folder, 'Runtime', 'dashboard');
-  const image = path.join(dashboard, 'assets', 'lake.jpg');
+  const image = path.join(dashboard, 'assets', 'lake.webp');
   const js = path.join(dashboard, 'build', 'dashboard.js');
   const profile = path.join(folder, 'Data', 'demo.json');
   const before = await Promise.all([image, js, profile].map((file) => readFile(file)));
-  await rename(image, path.join(folder, 'missing.jpg'));
+  await rename(image, path.join(folder, 'missing.webp'));
   // Same length: detecting this requires checking the contents.
   await writeFile(js, Buffer.alloc(before[1].length, 32));
   instance = await launchNative(folder, true, exe);
