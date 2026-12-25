@@ -5,7 +5,7 @@ Until Google reviews the `baker-calendar` project, people see **Google hasn't ve
 ## Before recording
 
 - [ ] Google expects the video to [cover every OAuth client](https://support.google.com/cloud/answer/13804565) in the project. Move the Fujitsu to the included sign-in, then delete the old client **Baker Calendar Fujitsu** in [Clients](https://console.cloud.google.com/auth/clients?project=baker-calendar). Two remain: **Family Calendar for Windows** and **Family lists on phones**.
-- [ ] Deploy [the shared Family lists address](../app/RELEASING.md#family-lists-address), so the second client can be shown working.
+- [x] Deploy [the shared Family lists address](../app/RELEASING.md#family-lists-address), so the second client can be shown working.
 - [ ] Use a test Google account with invented events and photos. Reviewers and anyone with the link can watch the video.
 - [ ] Set the consent screen to English, using the menu at its lower left.
 - [ ] Check that the browser's address bar is visible. It has to show the client ID on the consent page.

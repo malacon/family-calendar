@@ -7,7 +7,7 @@ Windows file details show **0.6.0.0**. On December 24, 2026, TypeScript, all 85 
 - [Dedicated display](tests/windows/dedicated.spec.ts) checks that Windows settings change once and return to their original values. The app reopens after a crash and stays closed after a normal close. It also covers first-run setup, sign-in without a client file and switching to a household’s own Google project. These tests use simulated Windows settings and Google responses.
 - [Calendar links](tests/windows/calendar-links.spec.ts) covers adding a private link on the display and from a phone, refreshing it, removing it and refusing unsafe addresses. The link never reaches the dashboard’s web page. [Unit tests](tests/unit/calendar-feed.test.ts) cover time zones, repeats, exceptions and damaged files. A one-time comparison of 345 random repeat rules with ical.js found no differences.
 - [Updates](tests/windows/updates.spec.ts) checks that the display refuses a wrong signature, an older version or a changed download, waits for a quiet hour and keeps sharing with paired phones afterward. The [self-update check](tests/self-update.ts) downloaded a signed update to a trial installation. Setup closed the display, replaced it and opened it again with its household.
-- [Family lists site](tests/windows/lists-site.spec.ts) checks the shared address’s files and that setup skips the project fields there. The site isn’t deployed.
+- [Family lists site](tests/windows/lists-site.spec.ts) checks the shared address’s files and that setup skips the project fields there. On December 25, 2026, the files served at `lists.craigbaker.dev` matched this build, and its install page opened without asking for a Google project. Nobody has signed in there yet.
 - The [signing check](tests/signing.ps1) signed a trial program and installer with a temporary certificate, then removed the certificate.
 - The [installer check](tests/installer.ps1) installed a trial as a dedicated display, updated it while it was open, then removed it. The update kept its settings. Removing it restored Windows and kept the household.
 - The [shortcut check](tests/shortcuts.ps1) first failed because it didn’t expect the update key inside the program. It now accounts for that key and passes.
@@ -21,7 +21,7 @@ These still need a person:
 - Leave a dedicated display on overnight, then let it install a published update overnight.
 - Install on a PC that has never had the app, and note what Windows shows for the unsigned download.
 - Sign with a real [Azure Artifact Signing](RELEASING.md#sign-for-windows) account.
-- Install Family lists on a phone from the shared address after it’s deployed.
+- Install Family lists on a phone from the shared address and sign in.
 
 ## Windows 0.5.2-preview.1
 
