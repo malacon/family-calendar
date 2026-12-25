@@ -16,10 +16,10 @@ These stay out of the repository. Keep copies in a password manager.
 `update-key.bin` only opens for the Windows account that made it. **Make a copy now**, before anyone installs a version that trusts it:
 
 ```powershell
-pnpm update-key -Backup "$env:USERPROFILE\Desktop\update-key.xml"
+powershell -ExecutionPolicy RemoteSigned -File scripts\update-key.ps1 -Backup "$env:USERPROFILE\Downloads\update-key.xml"
 ```
 
-Move that file into a password manager and delete it from the desktop. On another PC, use `pnpm update-key -Restore <file>`. Whoever holds the key can send programs to every installed display. If it's lost, families have to run a new installer by hand.
+Move that file into a password manager, then delete it from **Downloads** with **Shift+Delete**. Don’t save it to a desktop that OneDrive copies online. On another PC, run the script with `-Restore <file>`. Whoever holds the key can send programs to every installed display. If it's lost, families have to run a new installer by hand.
 
 ## Publish
 
