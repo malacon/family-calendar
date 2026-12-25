@@ -12,6 +12,20 @@ export type HostStatus = {
   version: string;
   interrupted: boolean;
   adminPin: boolean;
+  dedicated: boolean;
+  firstRun: boolean;
+  // Phone sharing was on when an automatic update closed the display.
+  resumeSharing: boolean;
+};
+export type UpdateStatus = {
+  supported: boolean;
+  automatic: boolean;
+  working: boolean;
+  ready: string | null;
+  hold: boolean;
+  overdue: boolean;
+  check: string | null;
+  problem: string | null;
 };
 export type Snapshot = { key: string; updated: string };
 
@@ -37,6 +51,9 @@ type RequestMap = {
   readerSignIn: [{ key: OnlineReader }, null];
   hasHome: [undefined, boolean];
   homeStatus: [undefined, HomeStatus];
+  dedicate: [{ value: boolean }, boolean];
+  finishSetup: [undefined, null];
+  updates: [{ key: 'status' | 'auto' | 'check' | 'on' | 'off' | 'install' }, UpdateStatus];
   networkSettings: [undefined, null];
   removeHome: [{ key: string }, null];
   stopHomeSetup: [undefined, null];

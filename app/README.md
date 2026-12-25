@@ -8,15 +8,15 @@ Open **Family Calendar** from the desktop or the Start menu. If you have the Win
 
 Family Calendar opens full screen on the landscape Fujitsu. It runs as a standalone Windows app. The wall works on its own. The paired Companion uses home Wi-Fi, the running display and a browser. Its optional [home address](COMPANION.md#what-happens-to-the-address) uses public DNS and a trusted certificate. [Family lists](CLOUD.md) can sync through Google while the display sleeps. [Recipe assistance and voice](OFFLINE.md) run on Windows with optional downloads. Household tools work offline. Sign-in, Google Calendar refresh and edits, and new Google Photos selections require an internet connection. The x64 build uses .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime, both installed on this PC.
 
-**Updating an open display.** Finish any edits, close the existing window and reopen Family Calendar from the desktop or Start menu. Opening a shortcut while the original window is running brings that window forward. **Settings** should now show **Family Calendar 0.5.2-preview.1** below the list of sections. Windows file details show **0.5.2.0**.
+**Updating.** A copy installed with the setup program [updates itself overnight](SETUP.md#keep-it-up-to-date). For other copies, finish any edits, close the existing window and reopen Family Calendar from the desktop or Start menu. Opening a shortcut while the original window is running brings that window forward. **Settings** should now show **Family Calendar 0.6.0-preview.1** below the list of sections. Windows file details show **0.6.0.0**.
 
-This update groups **Settings** into five sections and lets [paired phones that can add recipe photos](COMPANION.md) read a page with the ChatGPT or Claude subscription signed in on the display.
+This update adds an installer, a [dedicated display](SETUP.md#make-this-pc-a-dedicated-display) setting, automatic updates, [calendars by private link](GOOGLE.md#show-a-calendar-without-signing-in), and [Google sign-in](GOOGLE.md#sign-in) and [Family lists](CLOUD.md) without your own Google project.
 
 ## First run
 
 1. **Try Demo.** Read-only sample events, example weather, recipes and pictures are labeled. Changes to lists, meals and chores in Demo stay separate.
 2. **Start your household.** On Home, tap **Demo → Use my household**. Enter a household name and at least one person, or choose **Restore a household backup**. You can add people later in Family.
-3. **[Connect Google](GOOGLE.md).** Open **Settings → Connections → Google calendars**. Tap **Google setup** for help creating a Desktop app client, select the downloaded JSON on this PC and let each person sign in. Tap **Add** by a calendar, pick one or more family members or Everyone, then choose whether to allow editing. Google Calendar owns all new events.
+3. **[Connect Google](GOOGLE.md).** Open **Settings → Connections → Google calendars**. Tap **Connect a Google account** and let each person sign in. Tap **Add** by a calendar, pick one or more family members or Everyone, then choose whether to allow editing. Google Calendar owns all new events.
 4. **Check who an event is for.** A name in a Google title takes precedence over the calendar default. “Dentist appointment Claire” on a parent’s calendar appears for Claire alone. Add nicknames in **Family → Family members**. Tap an event and choose **Show for** to [correct the display label](GOOGLE.md#who-an-appointment-is-for) without changing Google.
 5. **Choose photos.** Open **Settings → Display → Photo album → Google Photos**. Choose pictures in the browser. Repeat to add or replace the selection. The app keeps protected copies for offline playback.
 6. **Choose a starting view.** In **Home → Settings → Display → Opening view**, select Home, Month, Week or Agenda. Full screen and hiding the calendar menu are optional. **Awake hours** can keep the display on.
@@ -57,6 +57,8 @@ For a landscape display that stays on the week, choose **Week** under **Settings
 | Settings → Phones → Phone companion | Pair a browser and grant setup, photo or event access |
 | Settings → Phones → Grocery activity | Review recent changes without adding a feed to Home |
 | Settings → Phones → Family lists | Install the phone app, link a shopping sheet or share a personal week |
+| Settings → Connections → Calendar links | Show an iCloud, Outlook or Google calendar without signing in |
+| Settings → Household → Updates | Check for a new version or turn automatic updates off |
 | Settings → Connections → Google Drive | Sync groceries and keep an owner archive |
 | Settings → Display → Voice commands | After installing the Voice pack, turn on tap-to-speak, spoken replies or a temporary wake phrase |
 | Settings → Connections → Cookbook reader | [Set up ChatGPT or Claude](OFFLINE.md#read-a-page-with-chatgpt-or-claude) for one page at a time, here or on a phone that can add recipe photos. Online reading starts off |
@@ -67,7 +69,7 @@ For a landscape display that stays on the week, choose **Week** under **Settings
 
 Choose **+ Event** or open an event and tap **Edit event**. **Save to Google** sends the change to the chosen Google calendar. A recurring edit or deletion applies to the selected occurrence only. Google confirms the save before the dashboard shows it. The app creates no PC-only events and queues no offline calendar edits. Other household editors save to this PC. **Cancel** leaves the saved version alone. After an edit, the **X** and **Esc** let you keep editing or discard the draft. If you close the whole window and Windows asks whether to discard an unsaved edit, choose **No** to keep working.
 
-The idle slideshow starts after two minutes by default. Use **Settings → Display → Slideshow timing** to change or disable it. Open editors pause the timer. The app can request that Windows keep the display awake while the app is in front, full screen and plugged in during your chosen hours. It cannot wake a sleeping PC. Windows startup, sign-in, screen lock and power plan settings stay under your control.
+The idle slideshow starts after two minutes by default. Use **Settings → Display → Slideshow timing** to change or disable it. Open editors pause the timer. The app can request that Windows keep the display awake while the app is in front, full screen and plugged in during your chosen hours. It cannot wake a sleeping PC. The app changes Windows startup and sleep settings only if you turn on [Dedicated display](SETUP.md#make-this-pc-a-dedicated-display). Windows sign-in and the screen lock stay under your control.
 
 ## Saved data and moving to another PC
 
@@ -103,7 +105,9 @@ An interrupted display process can reload the latest saved calendar. An unsaved 
 
 ## Updating or removing the app
 
-Install the new build under the same Windows account. The desktop and Start menu shortcuts point to the installed program under `%LOCALAPPDATA%\Programs\Family Calendar`. If the app is already open during an update, the installer can place the new build in `Versions` and point the shortcuts there. Finish any draft and close the old window normally. Open **Family Calendar** from the updated shortcut to use the new build. If you use the ZIP by itself, extract the new version into a separate folder before opening it. Both entry points use the same saved household.
+**With the installer.** Run the newer `FamilyCalendarSetup.exe` to update. To remove the app, use **Windows Settings → Apps → Installed apps**. Your household stays on the PC.
+
+**With the ZIP or `pnpm install:windows`.** Install the new build under the same Windows account. The desktop and Start menu shortcuts point to the installed program under `%LOCALAPPDATA%\Programs\Family Calendar`. If the app is already open during an update, the installer can place the new build in `Versions` and point the shortcuts there. Finish any draft and close the old window normally. Open **Family Calendar** from the updated shortcut to use the new build. If you use the ZIP by itself, extract the new version into a separate folder before opening it. Both entry points use the same saved household.
 
 When retiring a display, sync outstanding phone changes, stop both websites and use **Settings → Phones → Phone companion → Home address → Remove address** before deleting the Windows profile.
 
@@ -129,6 +133,7 @@ Run commands from this directory on x64 Windows using Node 24, pnpm 11 and Windo
 pnpm install --frozen-lockfile
 pnpm test
 pnpm build:windows
+pnpm build:installer
 pnpm install:windows
 ```
 
@@ -140,6 +145,11 @@ pnpm install:windows
 - `pnpm test:dates` checks the entire date range against independent calendar arithmetic and checks every minute against display hours with quarter-hour endpoints. It requires no app window.
 - `pnpm test:rollover` simulates 400 local days in an isolated copy of the dashboard and checks the active date, meals, daily chores, special repeat dates and idle slideshow. It leaves the Windows clock alone.
 - `pnpm build:windows` verifies each embedded resource and every file in the release ZIP before replacing the old ZIP. Only the test build accepts a temporary profile, a simulated home network with a loopback test authority, simulated AC power, a local substitute for Google HTTP requests and scripted file dialogs. Production uses native Windows file dialogs.
+- `pnpm build:installer` wraps the current release build in `release/FamilyCalendarSetup.exe`. It downloads a pinned copy of [Inno Setup](https://jrsoftware.org/isinfo.php) the first time. The installer adds WebView2 if the PC lacks it.
+- [Release Family Calendar](RELEASING.md) covers the update key, Windows signing, the shared Family lists address and publishing an update.
+- After `pnpm build:test` and the trial installer below, `node tests/self-update.ts` updates a trial installation from a signed test release. `tests\signing.ps1` signs trial builds with a temporary certificate, then removes it.
+- To include Google sign-in in a release, save the project’s Desktop client as `app/google-client.json` before `pnpm build:windows`. Git ignores this file. Without it, the build warns you and each household needs its own project.
+- After `pnpm build:test` and `pnpm build:windows`, run `scripts\build-installer.ps1 -Trial` and then `tests\installer.ps1` with Windows PowerShell. This installs, updates and removes a trial under another name, using simulated Windows settings.
 - `pnpm install:windows` installs under `%LOCALAPPDATA%\Programs\Family Calendar` and creates per-user desktop and Start menu shortcuts. An open display can keep running until the family closes it. Test the installer with `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\install-windows.ps1 -TestInstall`.
 - After building both test and release executables, use `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\shortcuts.ps1` to open trial desktop and Start menu links. This compares the extracted files to the release and tries an update with the original window still open. It uses separate temporary profiles.
 - After opening the installed app once, `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\verify-windows.ps1 -CheckRuntime` compares the installed program, both shortcuts and all extracted resources with the current release. Use `-TestInstall` in place of `-CheckRuntime` to check only the trial installation and its shortcuts. Neither check opens a saved calendar.

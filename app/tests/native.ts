@@ -24,10 +24,16 @@ export async function clearTestFolder(folder: string) {
 
 // Only the TEST_BUILD executable uses this profile and test-only file dialogs.
 // Start WebView2 offscreen and connect to the fresh profile's ephemeral CDP port.
-export async function launchNative(folder: string, touch = true, binary = exe, allowThrottling = false) {
+export async function launchNative(
+  folder: string,
+  touch = true,
+  binary = exe,
+  allowThrottling = false,
+  args: string[] = [],
+) {
   const activePort = path.join(folder, 'WebView', 'EBWebView', 'DevToolsActivePort');
   await rm(activePort, { force: true });
-  const child = spawn(binary, [], {
+  const child = spawn(binary, args, {
     env: {
       ...process.env,
       FAMILY_CALENDAR_TEST_DATA: folder,

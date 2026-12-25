@@ -96,13 +96,30 @@ try {
         $resources["FamilyCalendar/$($item.Name)"] = $item.FullName
     }
     foreach ($name in $notices.Keys) { $resources["FamilyCalendar/Notices/$name"] = $notices[$name] }
+    # Installed displays trust only updates signed with the matching private key.
+    $resources['UpdateKey.xml'] = 'windows\UpdateKey.xml'
+    # The app's own Google desktop client stays out of the public repository.
+    # Without it, each household brings a client from its own Google project.
+    # Keep this name outside FamilyCalendar/ so it is never unpacked to disk.
+    if (-not $TestBuild) {
+        $client = Join-Path $root 'google-client.json'
+        if (Test-Path -LiteralPath $client) {
+            $installed = (Get-Content -Raw -LiteralPath $client | ConvertFrom-Json).installed
+            if ($installed.client_id -notmatch '\.apps\.googleusercontent\.com$' -or -not $installed.client_secret) {
+                throw 'google-client.json must be a Google OAuth client of type Desktop app.'
+            }
+            $resources['GoogleClient.json'] = $client
+        } else {
+            Write-Warning 'No google-client.json. Each household will need its own Google project.'
+        }
+    }
     foreach ($name in $resources.Keys) {
         $item = Get-Item -LiteralPath $resources[$name]
         $options += "/resource:$($item.FullName),$name"
     }
     [void][IO.Directory]::CreateDirectory($staging)
     try {
-        & $compiler @options windows\FamilyCalendar.cs windows\CompanionServer.cs windows\HomeNetwork.cs windows\HomeAddress.cs windows\HomeLink.cs windows\ChildLifetime.cs windows\OfflineTools.cs windows\RecipeAssistant.cs windows\OnlineReader.cs windows\SpeechAudio.cs windows\SpeechDecoder.cs windows\Voice.cs windows\Microphone.cs windows\LocalStore.cs windows\Bundle.cs windows\GoogleStore.cs windows\PhoneConsent.cs windows\GoogleTransport.cs windows\GoogleCalendars.cs windows\GoogleEvents.cs windows\GoogleChanges.cs windows\GooglePhotos.cs windows\GoogleDrive.cs windows\ShoppingSheet.cs windows\PersonalSheet.cs
+        & $compiler @options windows\FamilyCalendar.cs windows\CompanionServer.cs windows\HomeNetwork.cs windows\HomeAddress.cs windows\HomeLink.cs windows\ChildLifetime.cs windows\OfflineTools.cs windows\RecipeAssistant.cs windows\OnlineReader.cs windows\SpeechAudio.cs windows\SpeechDecoder.cs windows\Voice.cs windows\Microphone.cs windows\LocalStore.cs windows\Bundle.cs windows\DedicatedDisplay.cs windows\Updates.cs windows\GoogleStore.cs windows\PhoneConsent.cs windows\GoogleTransport.cs windows\GoogleCalendars.cs windows\GoogleEvents.cs windows\CalendarLinks.cs windows\GoogleChanges.cs windows\GooglePhotos.cs windows\GoogleDrive.cs windows\ShoppingSheet.cs windows\PersonalSheet.cs
         if ($LASTEXITCODE -ne 0) { throw 'Windows build failed.' }
         # Settings shows the executable's product version. Refuse to ship
         # conflicting versions in Windows, the manifest and the npm package.
@@ -112,6 +129,9 @@ try {
         if ($info.ProductVersion -cne $releaseVersion -or $info.FileVersion -ne $identity.version -or
             ([version]$info.FileVersion).ToString(3) -ne ($releaseVersion -split '-')[0]) {
             throw "Check the version in package.json, FamilyCalendar.cs and FamilyCalendar.manifest before packaging."
+        }
+        if (-not $TestBuild -and (Test-Path -LiteralPath (Join-Path $root 'signing.json'))) {
+            & "$PSScriptRoot\sign.ps1" -File $candidate
         }
         if ([IO.File]::Exists($program)) {
             [IO.File]::Replace($candidate, $program, [System.Management.Automation.Language.NullString]::Value)

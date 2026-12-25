@@ -13,5 +13,10 @@ Desktop.ini
 client_secret*.json
 credentials.json
 google-client.json
+lists-project.json
+update-key*.bin
+update-key*.xml
+signing.json
 .env
 .env.*
+app/lists-site/.wrangler/

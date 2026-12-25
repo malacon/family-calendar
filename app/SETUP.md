@@ -10,7 +10,8 @@ Use a landscape Windows PC with x64 Windows, .NET Framework 4.8 and the Microsof
 
 **Already have a household?** Before opening the preview, choose **Settings → Backup & recovery → Save backup** in the existing version and keep the file private. Finish edits and close the old window. Builds under the same Windows account use the same household files. An older app may reject new fields.
 
-- **Already installed?** Open **Family Calendar** from the desktop or Start menu.
+- **Have the installer?** Run `FamilyCalendarSetup.exe`. Choose **Make this PC a family calendar** or **Just install the app**, then follow the steps on screen. The preview may not be signed yet, so Windows may show **Windows protected your PC**. If you got the file from someone you trust, choose **More info → Run anyway**.
+- **Already installed?** Open **Family Calendar** from the desktop or Start menu. It [updates itself](#keep-it-up-to-date) from then on.
 - **Have the Windows app ZIP?** Extract `Family-Calendar-Windows-x64.zip`. Open **Start here.html** for the offline guides for phone setup, Family lists, recipes, voice, Google and privacy. Open **Family Calendar.exe** to start the app.
 - **Starting with the GitHub source?** Install Node.js 24 and pnpm 11, then run these commands in PowerShell from the repository root. The first build needs internet access.
 
@@ -23,7 +24,33 @@ pnpm install:windows
 
 Open the new **Family Calendar** shortcut. You can also copy the portable ZIP from `app/release` to another PC. See the [build instructions](README.md#for-development) for testing and installation details.
 
+## Make this PC a dedicated display
+
+Choose **Make this PC a family calendar** in the installer. You can also turn it on later under **Settings → Household → Dedicated display**. The calendar then:
+
+- opens in full screen when you sign in to Windows
+- reopens after a crash
+- keeps the PC from sleeping while plugged in
+
+New households start with the screen on from 7 AM to 9 PM. Change this under **Settings → Display → Awake hours**. Outside those hours, Windows turns the screen off as usual.
+
+**Undo it.** Choose **Settings → Household → Dedicated display → Return this PC to normal**. Uninstalling the app does this too. Both put back the sleep settings the PC had before. If you’ve changed them in Windows since, your change stays.
+
+**After a power cut.** Windows still asks for your PIN or password before the calendar opens. Family Calendar never stores or changes your Windows password. If the PC only shows the calendar, you can set up a separate standard Windows account for it, without email or saved passwords.
+
+**Uninstall.** Use **Windows Settings → Apps → Installed apps → Family Calendar**. Your household stays on the PC. To erase it, delete `%LOCALAPPDATA%\Family Calendar`.
+
+## Keep it up to date
+
+An installed calendar looks for a new version once a day. It installs between 2 and 5 AM, after ten minutes without use, then opens again. If the PC is off at night, the update waits two days and then uses any quiet moment. It never closes an open form. Phone sharing resumes for paired devices.
+
+To update right away or turn this off, open **Settings → Household → Updates**. You can also run a newer installer yourself. It keeps your household and settings.
+
+If that screen says the copy can’t update itself, it came from the ZIP or a source build. Run `FamilyCalendarSetup.exe` once to get updates.
+
 ## Create your household
+
+After the installer finishes, the app asks for your household name and each person. Next, connect Google calendars, set awake hours and add a weather location, or skip any of these. If you close this window early, it returns the next time you open the app.
 
 Prefer to type on another device? Choose **Demo → Use my household → Set up on a phone** before typing any names. Follow [Use a phone or another computer](#use-a-phone-or-another-computer) below.
 
@@ -85,10 +112,12 @@ Compare the draft against the photo, especially fractions, units, servings and c
 
 ## Choose your calendars
 
+**Only want to view a calendar?** You can [add its private link](GOOGLE.md#show-a-calendar-without-signing-in) instead of signing in. This also works for iCloud and Outlook.
+
 **Signing in and showing a calendar are separate steps.** From Home, open the gear in the upper right and choose **Google calendars**.
 
-1. On a new PC, tap **Google setup**. Follow the [one-time Google instructions](GOOGLE.md#one-time-setup-for-this-pc) to create a Desktop app client. If the project is in Testing, add each account that will sign in to the test users. Keep the downloaded JSON private.
-2. Tap **Choose client file** and select that JSON. If the display already has a client, start with **Connect a Google account**. Clear **Request editing access** first if the account should be view-only.
+1. Tap **Connect a Google account**. Clear **Request editing access** first if the account should be view-only. Google [shows a warning](GOOGLE.md#who-can-sign-in) until it has reviewed the app.
+2. If you see **Choose client file** instead, your copy has no shared sign-in. Follow [Use your own Google project](GOOGLE.md#use-your-own-google-project) first.
 3. Finish signing in through your browser and return to Family Calendar. Tap **Add** beside a calendar you want to see. Leave the others alone.
 
 | First time on this PC | After sign-in |

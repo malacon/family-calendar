@@ -1,12 +1,16 @@
 {
   "name": "warm-modern-family-calendar",
   "private": true,
-  "version": "0.5.2-preview.1",
+  "version": "0.6.0-preview.1",
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:windows": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-windows.ps1",
+    "build:installer": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-installer.ps1",
+    "build:lists-site": "node scripts/lists-site.mjs",
+    "prepare:update": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/prepare-update.ps1",
+    "update-key": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/update-key.ps1",
     "install:windows": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/install-windows.ps1",
     "dev": "node scripts/build.mjs --watch",
     "check": "tsc --noEmit",

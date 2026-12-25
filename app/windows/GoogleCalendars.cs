@@ -11,6 +11,8 @@ namespace WarmModern
         public string name { get; set; }
         public string issue { get; set; }
         public bool editAccess { get; set; }
+        // One entry holds every private calendar link. It has no Google sign-in.
+        public bool link { get; set; }
         public List<CalendarSource> calendars { get; set; }
     }
 
@@ -28,6 +30,9 @@ namespace WarmModern
         public string[] memberIds { get; set; }
         public string lastSync { get; set; }
         public List<GoogleEvent> events { get; set; }
+        // Only for a calendar link. The address is a secret.
+        public string address { get; set; }
+        public string feed { get; set; }
         // Event ID to family member IDs. An empty list explicitly means
         // Everyone. No entry means match the title at display time.
         public Dictionary<string, string[]> labels { get; set; }
@@ -103,7 +108,7 @@ namespace WarmModern
             AccessGrant currentGrant;
             if (access.TryGetValue(account.key, out currentGrant) && currentGrant.Expiry > DateTime.UtcNow)
                 return currentGrant.Token;
-            var tokens = Exchange(account.webClient ?? data.client, new Dictionary<string,string> {
+            var tokens = Exchange(account.webClient ?? Desktop(data), new Dictionary<string,string> {
                 {"grant_type", "refresh_token"}, {"refresh_token", account.refreshToken}
             }, cancel);
             if (!String.IsNullOrEmpty(tokens.refresh_token)) account.refreshToken = tokens.refresh_token;
@@ -132,7 +137,7 @@ namespace WarmModern
                 throw new InvalidDataException("Reconnect this account from the phone.");
             bool editAccess = existing == null ? command.editable : existing.editAccess;
             string eventsScope = editAccess ? EventScope : EventScope + ".readonly";
-            var grant = SignIn(data.client, ListScope + " " + eventsScope, cancel);
+            var grant = SignIn(Desktop(data), ListScope + " " + eventsScope, cancel);
             var scopes = (grant.scope ?? "").Split(' ');
             if (!scopes.Contains(ListScope) || (!scopes.Contains(EventScope) && !scopes.Contains(EventScope + ".readonly")))
                 throw new GoogleFailure(403, "Allow Google to show the calendar list and events, then connect again.");
@@ -165,6 +170,13 @@ namespace WarmModern
         {
             var source = data.accounts.SelectMany(a => a.calendars).FirstOrDefault(c => c.key == key);
             if (source == null) return;
+            var links = data.accounts.FirstOrDefault(a => a.link && a.calendars.Contains(source));
+            if (links != null)
+            {
+                RemoveLink(data, links, source);
+                Save(data);
+                return;
+            }
             ForgetEvents(source);
             source.selected = false;
             source.personId = null;
@@ -183,6 +195,7 @@ namespace WarmModern
         static void ForgetEvents(CalendarSource source)
         {
             source.events = null;
+            source.feed = null;
             source.labels = null;
             source.lastSync = null;
             source.allowEdits = false;
@@ -195,6 +208,7 @@ namespace WarmModern
             foreach (var account in data.accounts)
             {
                 cancel.ThrowIfCancellationRequested();
+                if (account.link) { RefreshLinks(account, cancel); continue; }
                 try
                 {
                     var choices = Authorized(data, account, cancel, token => ListCalendars(token, cancel));
@@ -241,17 +255,17 @@ namespace WarmModern
             var selected = new HashSet<string>(data.accounts.SelectMany(a => a.calendars).Where(c => c.selected).Select(c => c.id));
             return new {
                 changeError, warning, photos = data.photos,
-                configured = data.client != null,
+                configured = Desktop(data) != null, included = included != null, ownClient = data.client != null,
                 driveKey = data.drive == null ? null : data.drive.key,
                 driveFromPhone = data.drive != null && data.drive.webClient != null,
                 shoppingSheet = data.drive == null ? null : data.drive.shoppingSheet,
                 personal = data.drive == null ? null : data.drive.personal.Select(p => new { p.sheet, p.member, p.meals, p.code }).ToArray(),
                 accounts = data.accounts.Select(a => new {
-                    a.key, a.name, a.editAccess, a.issue, fromPhone = a.webClient != null,
+                    a.key, a.name, a.editAccess, a.issue, fromPhone = a.webClient != null, a.link,
                     calendars = a.calendars.Select(c => new {
                         c.key, c.name, c.role, c.primary, c.selected, memberIds = CalendarMembers(c), editPreference = c.allowEdits,
                         allowEdits = c.allowEdits && a.issue == null && c.issue == null,
-                        issue = c.issue ?? a.issue, c.lastSync, c.events, c.labels, elsewhere = !c.selected && selected.Contains(c.id)
+                        issue = c.issue ?? a.issue, c.lastSync, c.events, c.feed, c.labels, elsewhere = !c.selected && selected.Contains(c.id)
                     }).ToArray()
                 }).ToArray()
             };

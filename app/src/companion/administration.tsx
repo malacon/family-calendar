@@ -83,6 +83,13 @@ export function useSetupAccess() {
       allowDrive:
         session.allowDrive && (!app.google.driveKey || (app.google.driveFromPhone && app.drive.linked)),
       album: !!app.album.length,
+      // Google only lets a phone sign the display in through a client from the
+      // household's own project. The included sign-in runs on the display.
+      phoneSignIn:
+        !app.google.included ||
+        !!app.google.ownClient ||
+        !!app.google.driveFromPhone ||
+        app.google.accounts.some((account) => account.fromPhone),
     };
   }
   async function handle(key: string, body: PhoneRequest, app: ActiveApp): Promise<PhoneResponse> {
@@ -139,6 +146,25 @@ export function useSetupAccess() {
         message: session.import.message,
         complete: session.import.complete,
       };
+    }
+    if (body.action === 'addCalendarLink') {
+      if (app.busy || app.google.refreshing || document.querySelector('dialog[open]'))
+        return { status: 'retry' };
+      try {
+        await app.google.run({
+          action: 'addLink',
+          content: body.link,
+          name: body.name,
+          memberIds: [],
+        });
+        return { status: 'saved' };
+      } catch (reason) {
+        // These messages never repeat the link.
+        return {
+          status: 'linkProblem',
+          message: reason instanceof Error ? reason.message : 'Check the link and try again.',
+        };
+      }
     }
     if (body.action === 'cancelGoogle') {
       session.photos = false;

@@ -3,11 +3,58 @@ import { host } from '../host.ts';
 import { useHomeAddress } from './HomeAddress.tsx';
 import { useApp } from '../context.ts';
 import { Button, Modal, Check } from '../ui.tsx';
-import { savedProject, rememberProject, forgetProject, projectNumber } from '../list-project.ts';
+import { usesIncluded } from '../google.ts';
+import {
+  sharedLists,
+  savedProject,
+  rememberProject,
+  forgetProject,
+  projectNumber,
+} from '../list-project.ts';
 import { ListProjectFields } from '../ListProjectFields.tsx';
 import { QrCode } from './QrCode.tsx';
 
 export function InstallLists() {
+  const { google } = useApp();
+  const [own, choose] = useState(!usesIncluded(google));
+  return own ? <HomeInstall /> : <SharedInstall useOwn={() => choose(true)} />;
+}
+
+// The usual path. The phone needs no display, home network or Google project.
+function SharedInstall({ useOwn }: { useOwn: () => void }) {
+  return (
+    <Modal title="Install Family lists" subtitle="Groceries & My day">
+      <p>
+        Save the app on a phone to use shared lists even when this display sleeps. It connects directly
+        to Google.
+      </p>
+      <div class="pair-address">
+        <QrCode value={sharedLists} label="Install Family lists on your phone" />
+        <div>
+          <h3>Scan on your phone</h3>
+          <p>It works from any network.</p>
+          <strong aria-label="Family lists address">{sharedLists}</strong>
+        </div>
+      </div>
+      <ol>
+        <li>Add the app to your home screen, then open it from there.</li>
+        <li>Continue with Google. Each person uses their own account.</li>
+        <li>Create the shopping sheet or choose one shared with you. Wait for “Available offline”.</li>
+      </ol>
+      <p>
+        <small>
+          This address only hands out the app. Your lists stay in your household’s Google Drive and on
+          your phones.
+        </small>
+      </p>
+      <Button kind="text" onClick={useOwn}>
+        Install from this display with your own Google project
+      </Button>
+    </Modal>
+  );
+}
+
+function HomeInstall() {
   const { busy } = useApp();
   const [url, show] = useState('');
   const [project, setProject] = useState(savedProject);

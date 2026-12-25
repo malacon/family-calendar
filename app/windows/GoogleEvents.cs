@@ -85,15 +85,20 @@ namespace WarmModern
                 DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out instant);
         }
 
-        CalendarSource Download(CalendarSource source, string token, CancellationToken cancel)
+        DateTime Today()
         {
-            DateTime today = DateTime.UtcNow.Date;
 #if TEST_BUILD
             // Use the same interval as a test that advances the display clock.
             string dayFile = Path.Combine(root, "google-test.day");
             if (File.Exists(dayFile))
-                today = DateTime.ParseExact(File.ReadAllText(dayFile), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                return DateTime.ParseExact(File.ReadAllText(dayFile), "yyyy-MM-dd", CultureInfo.InvariantCulture);
 #endif
+            return DateTime.UtcNow.Date;
+        }
+
+        CalendarSource Download(CalendarSource source, string token, CancellationToken cancel)
+        {
+            DateTime today = Today();
             string from = today.AddMonths(-12).AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             string until = today.AddMonths(18).AddDays(2).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             string url = EventsEndpoint(source) + "?singleEvents=true&showDeleted=false&orderBy=startTime&timeZone=UTC" +
@@ -165,6 +170,14 @@ namespace WarmModern
         void LabelEvent(GoogleData data, GoogleCommand command)
         {
             var source = data.accounts.SelectMany(a => a.calendars).FirstOrDefault(c => c.key == command.sourceKey && c.selected);
+            if (source != null && source.address != null)
+            {
+                string linked = command.series ? LinkedSeries(command.eventId) : command.eventId;
+                if (!HasLinkedEvent(source, linked)) throw new InvalidDataException("This event is no longer on the display.");
+                SetLabel(source, linked, command.memberIds);
+                Save(data);
+                return;
+            }
             var item = source == null || source.events == null ? null : source.events.FirstOrDefault(e => e.id == command.eventId);
             if (item == null || (command.series && String.IsNullOrEmpty(item.recurringEventId)))
                 throw new InvalidDataException("This event is no longer on the display.");
@@ -196,6 +209,7 @@ namespace WarmModern
                 throw new InvalidDataException("This calendar is already shown.");
             source.allowEdits = command.editable && account.editAccess && CanEdit(source.role);
             SetCalendarMembers(source, command.memberIds);
+            if (account.link && !String.IsNullOrWhiteSpace(command.name) && command.name.Length <= 80) source.name = command.name.Trim();
             if (!source.selected) Authorized(data, account, cancel, token => Download(source, token, cancel));
             source.selected = true;
             Save(data);

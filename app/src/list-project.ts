@@ -1,6 +1,10 @@
 // Browser settings are public at the installation site. Keep a narrow
 // allowlist here, when handling the phone request and in the native server.
 export type ListProject = { clientId: string; apiKey: string };
+
+// Family lists for households using the included Google sign-in. The address
+// belongs to the same Google project, so a display can open the same sheets.
+export const sharedLists = 'https://lists.craigbaker.dev/';
 export const validClient = (id: string) =>
   /^\d{3,30}-[a-zA-Z0-9_-]{1,160}\.apps\.googleusercontent\.com$/.test(id);
 export const validPickerKey = (key: string) => /^AIza[a-zA-Z0-9_-]{35}$/.test(key);

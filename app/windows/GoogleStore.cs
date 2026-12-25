@@ -23,6 +23,7 @@ namespace WarmModern
         public int index { get; set; }
         public int limit { get; set; }
         public string content { get; set; }
+        public string name { get; set; }
         public string key { get; set; }
         public string personId { get; set; }
         public bool meals { get; set; }
@@ -61,10 +62,38 @@ namespace WarmModern
         readonly object gate = new object();
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 24 * 1024 * 1024 };
 
+        // Released builds carry Family Calendar's own desktop client, so a
+        // household only signs in. A client the household chose itself wins,
+        // because its saved sign-ins belong to that client.
+        // https://developers.google.com/identity/protocols/oauth2/native-app
+        const string ClientResource = "GoogleClient.json";
+        readonly GoogleClient included;
+
+        GoogleClient Desktop(GoogleData data) { return data.client ?? included; }
+
+        GoogleClient ReadIncluded()
+        {
+#if TEST_BUILD
+            string path = Path.Combine(root, "google-included.json");
+            return File.Exists(path) ? ReadClient(path) : null;
+#else
+            using (var source = typeof(GoogleService).Assembly.GetManifestResourceStream(ClientResource))
+            {
+                if (source == null) return null;
+                using (var reader = new StreamReader(source))
+                {
+                    var client = json.Deserialize<DesktopFile>(reader.ReadToEnd()).installed;
+                    return ValidClient(client) ? client : null;
+                }
+            }
+#endif
+        }
+
         public GoogleService(string root)
         {
             this.root = root;
             file = Path.Combine(root, "Google", "connections.bin");
+            included = ReadIncluded();
         }
 
         sealed class DesktopFile { public GoogleClient installed { get; set; } }
@@ -102,7 +131,7 @@ namespace WarmModern
             }
             catch (Exception)
             {
-                throw new InvalidDataException("Windows could not unlock the Google connections. Check your Windows account.");
+                throw new InvalidDataException("Windows could not unlock the saved calendars. Check your Windows account.");
             }
         }
 
@@ -142,6 +171,12 @@ namespace WarmModern
                 catch (Exception) { throw new InvalidDataException("Google could not connect. Check your settings and try again."); }
                 finally { Interlocked.Exchange(ref current, null); }
             }
+        }
+
+        static void RequireUnusedClient(GoogleData data)
+        {
+            if (data.drive != null && data.drive.webClient == null) throw new InvalidDataException("Disconnect Google Drive before changing the desktop client.");
+            if (data.accounts.Exists(a => a.webClient == null && !a.link)) throw new InvalidDataException("Disconnect your accounts first.");
         }
 
         object Execute(GoogleCommand command, string clientFile, CancellationToken cancel)
@@ -214,15 +249,21 @@ namespace WarmModern
                     break;
                 case "hide": Hide(data, command.key); break;
                 case "show": Show(data, command, cancel); break;
+                case "addLink": AddLink(data, command, cancel); break;
                 case "connect": Connect(data, command, cancel); break;
                 case "configure":
-                    if (data.drive != null && data.drive.webClient == null) throw new InvalidDataException("Disconnect Google Drive before changing the desktop client.");
-                    if (data.accounts.Exists(a => a.webClient == null)) throw new InvalidDataException("Disconnect your accounts first.");
+                    RequireUnusedClient(data);
                     if (clientFile != null)
                     {
                         data.client = ReadClient(clientFile);
                         Save(data);
                     }
+                    break;
+                case "useIncluded":
+                    if (included == null) throw new InvalidDataException("This build has no Google sign-in of its own.");
+                    RequireUnusedClient(data);
+                    data.client = null;
+                    Save(data);
                     break;
                 default: throw new InvalidDataException("Unknown Google action.");
             }
