@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { GoogleAddresses } from './GoogleAddresses.tsx';
 import { browserProject, projectNumber, sharedLists, validPickerKey } from './list-project.ts';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { Shopping } from './companion/Shopping.tsx';
 import { Icon } from './icons.tsx';
 import { newId, type ListItem } from './domain/model.ts';
@@ -27,7 +27,8 @@ import './styles/shop.css';
 
 const setupKey = 'shopping.google.web';
 const viewKey = 'shopping.view';
-function savedSetup(): Setup {
+const shared = location.origin + '/' === sharedLists;
+function savedSetup(): Setup | undefined {
   const raw = localStorage.getItem(setupKey);
   if (raw !== null) {
     try {
@@ -38,7 +39,6 @@ function savedSetup(): Setup {
     }
     localStorage.removeItem(setupKey);
   }
-  return { clientId: '', apiKey: '' };
 }
 function Shop({
   store,
@@ -50,8 +50,11 @@ function Shop({
   initialWeek?: SavedWeek;
 }) {
   const [personal, select] = useState(localStorage.getItem(viewKey) === 'day');
-  const [config, setConfig] = useState<Setup>(savedSetup);
-  const [configReady, showConfig] = useState(!!config.clientId);
+  const [settings, setSettings] = useState(savedSetup);
+  const config = settings ?? { clientId: '', apiKey: '' };
+  const [configReady, showConfig] = useState(!!settings);
+  const [attempt, setAttempt] = useState(0);
+  const retrySetup = () => setAttempt((n) => n + 1);
   const [setupOpen, setSetupOpen] = useState(!validClient(config.clientId));
   const [auth, connect] = useState<Awaited<ReturnType<typeof signIn>>>();
   const [working, work] = useState(false);
@@ -132,23 +135,39 @@ function Shop({
       work(false);
     }
   };
+  // Cancel the pending response as soon as a manual edit renders, before it
+  // can close the form. The offline shell doesn't include config.json.
+  useLayoutEffect(() => {
+    if (settings) return;
+    let current = true;
+    const load = async () => {
+      if (shared) showConfig(false);
+      try {
+        const response = await fetch('./config.json', {
+          cache: 'no-store',
+          credentials: 'omit',
+          signal: AbortSignal.timeout(6000),
+        });
+        if (!response.ok) return;
+        const project = browserProject(await response.json());
+        if (current && project) {
+          setSettings(project);
+          setSetupOpen(false);
+        }
+      } catch {
+        // A cached copy can open before the phone has a connection.
+      } finally {
+        if (current) showConfig(true);
+      }
+    };
+    void load();
+    window.addEventListener('online', retrySetup);
+    return () => {
+      current = false;
+      window.removeEventListener('online', retrySetup);
+    };
+  }, [settings, attempt]);
   useEffect(() => {
-    if (!configReady)
-      void fetch('./config.json', {
-        cache: 'no-store',
-        credentials: 'omit',
-        signal: AbortSignal.timeout(6000),
-      })
-        .then((r) => r.json())
-        .then((data) => {
-          const project = browserProject(data);
-          if (project) {
-            setConfig(project);
-            setSetupOpen(false);
-          }
-        })
-        .catch(() => {})
-        .finally(() => showConfig(true));
     const active = () => cache(!!navigator.serviceWorker?.controller);
     active();
     navigator.serviceWorker?.addEventListener('controllerchange', active);
@@ -256,8 +275,6 @@ function Shop({
       }
     });
   const fileError = personal ? calendar.error : list.error;
-  // The shared site brings its own project, so there is nothing to type.
-  const shared = location.origin + '/' === sharedLists && !!browserProject(config);
   const setup = configReady && !auth && (
     <>
       {!shared && (
@@ -274,7 +291,7 @@ function Shop({
               autoCapitalize="none"
               spellcheck={false}
               value={config.clientId}
-              onInput={(e) => setConfig({ ...config, clientId: e.currentTarget.value.trim() })}
+              onInput={(e) => setSettings({ ...config, clientId: e.currentTarget.value.trim() })}
             />
           </label>
           <label>
@@ -285,7 +302,7 @@ function Shop({
               autoCapitalize="none"
               spellcheck={false}
               value={config.apiKey}
-              onInput={(e) => setConfig({ ...config, apiKey: e.currentTarget.value.trim() })}
+              onInput={(e) => setSettings({ ...config, apiKey: e.currentTarget.value.trim() })}
             />
           </label>
           {config.clientId && !validClient(config.clientId) && (
@@ -305,11 +322,20 @@ function Shop({
       <button disabled={working || !browserProject(config)} onClick={login}>
         Continue with Google
       </button>
-      <small>
-        {network
-          ? 'Choose an account to access files you create or select. Google sessions expire. Your offline data stays in this browser.'
-          : 'This browser reports it is offline. Try signing in when your connection returns.'}
-      </small>
+      {shared && !settings ? (
+        <>
+          <small>Connect to the internet to finish setting up Google sign-in.</small>
+          <button class="minimal" onClick={retrySetup}>
+            Retry sign-in setup
+          </button>
+        </>
+      ) : (
+        <small>
+          {network
+            ? 'Choose an account to access files you create or select. Google sessions expire. Your offline data stays in this browser.'
+            : 'This browser reports it is offline. Try signing in when your connection returns.'}
+        </small>
+      )}
       {shared && (
         <small>
           <a href="https://craigbaker.dev/familycalendar/privacy" target="_blank" rel="noreferrer">
@@ -334,6 +360,7 @@ function Shop({
           My day
         </button>
       </nav>
+      {!configReady && !trip && !week && <p role="status">Loading sign-in settings…</p>}
       {(error || fileError) && <p role="alert">{error || fileError}</p>}
       <div hidden={personal}>
         {trip ? (

@@ -19,8 +19,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Family Calendar")]
 [assembly: AssemblyProduct("Family Calendar")]
 [assembly: AssemblyDescription("Warm Modern family dashboard")]
-[assembly: AssemblyVersion("0.6.2.0")]
-[assembly: AssemblyInformationalVersion("0.6.2-preview.1")]
+[assembly: AssemblyVersion("0.6.3.0")]
+[assembly: AssemblyInformationalVersion("0.6.3-preview.1")]
 #if TEST_BUILD
 [assembly: AssemblyConfiguration("Test")]
 #else
@@ -656,9 +656,13 @@ namespace WarmModern
                     case "endPhoneConsent":
                         google.StopConsent(request.key);
                         break;
+                    case "phoneColorStatus":
+                        result = google.PhoneColorStatus(request.key);
+                        break;
                     case "cancelGoogle":
                         google.Cancel();
                         break;
+                    case "beginPhoneColors":
                     case "beginGoogle":
                     case "reviewGoogle":
                     case "claimPhonePhotos":
@@ -679,19 +683,20 @@ namespace WarmModern
                         if (store.Active != "family" || request.google == null)
                             throw new InvalidDataException("Open your household to use Google.");
                         if (request.action != "google") request.google.action = request.action;
-                        if (request.google.action == "beginGoogle")
+                        if (request.google.action == "beginGoogle" || request.google.action == "beginPhoneColors")
                         {
                             if (companion == null || !companion.Running) throw new InvalidDataException("Sharing is off.");
                             request.google.file = companion.Origin;
                         }
                         string clientFile = null;
-                        if (request.google.action == "configure")
+                        bool webFile = request.google.action == "beginPhoneColors" && request.google.replace;
+                        if (request.google.action == "configure" || webFile)
                         {
 #if TEST_BUILD
-                            clientFile = Path.Combine(root, "google-client.json");
+                            clientFile = Path.Combine(root, webFile ? "google-web-client.json" : "google-client.json");
 #else
                             using (var dialog = new OpenFileDialog {
-                                Title = "Choose the Google Desktop app client file",
+                                Title = webFile ? "Choose the Google Web application client file" : "Choose the Google Desktop app client file",
                                 Filter = "Google client file (*.json)|*.json",
                                 CheckFileExists = true, RestoreDirectory = true })
                             {

@@ -193,11 +193,21 @@ namespace WarmModern
                     if (request.RawUrl.StartsWith("/google-return?", StringComparison.Ordinal))
                     {
                         response.StatusCode = 400;
-                        if (!google.ReturnConsent(request.QueryString, request.Cookies["family-consent"])) return;
+                        string landing;
+                        if (!google.ReturnConsent(request.QueryString, request.Cookies["family-consent"], out landing)) return;
                         response.AppendHeader("Set-Cookie", "family-consent=; Path=/google-return; Max-Age=0; HttpOnly; SameSite=Lax" +
                             (link == null ? "" : "; Secure"));
                         response.StatusCode = 303;
-                        response.RedirectLocation = origin + "/#google";
+                        response.RedirectLocation = origin + landing;
+                        return;
+                    }
+                    if (request.RawUrl.StartsWith("/google-colors/", StringComparison.Ordinal))
+                    {
+                        var page = google.PhoneColorPage(request.RawUrl, response, link != null);
+                        if (page == null) return;
+                        response.ContentType = "text/html; charset=utf-8";
+                        response.ContentLength64 = page.Length;
+                        await response.OutputStream.WriteAsync(page, 0, page.Length);
                         return;
                     }
                     string file;

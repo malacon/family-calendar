@@ -8,7 +8,12 @@ A shared Windows dashboard for the kitchen or hallway. See who has practice, wha
 
 [![Home shows today’s appointments, tonight’s dinner and three chores for the sample Rivera family.](app/screenshots/home.png)](app/screenshots/home.png)
 
-## What’s new in 0.6.2-preview.1
+## What’s new in 0.6.3-preview.1
+
+- **[Sync calendar colors](app/GOOGLE.md#sync-calendar-colors).** Match Google calendar colors to the display. Approve each account on the PC or scan a one-time code on home Wi-Fi. Syncing replaces custom colors on matching calendars.
+- **[Family lists](app/CLOUD.md#install-family-lists).** If you open the app offline before your first sign-in, reconnect to enable **Continue with Google** without reloading.
+
+### Added in 0.6.2
 
 - **Three meals a day.** See breakfast, lunch and dinner together. Tap **Add** under an empty mealtime to plan it.
 - **[Family calendars](app/GOOGLE.md#family-calendars).** Choose a calendar for each person and one for everyone. Manage viewing and editing access on family phones and [move events between calendars](app/GOOGLE.md#move-to-another-calendar).

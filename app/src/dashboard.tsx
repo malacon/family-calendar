@@ -157,7 +157,7 @@ function DashboardApp({
   committed.current = session;
   const { day: today, time } = useClock();
   const voice = useVoice(workspace);
-  const google = useGoogle(workspace);
+  const google = useGoogle(workspace, data.members);
   const weather = useWeather(workspace === 'family');
   const schedule = useMemo(
     () =>

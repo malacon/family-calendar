@@ -8,9 +8,11 @@ Open **Family Calendar** from the desktop or the Start menu. If you have the Win
 
 Family Calendar opens full screen on the landscape Fujitsu. It runs as a standalone Windows app. The wall works on its own. The paired Companion uses home Wi-Fi, the running display and a browser. Its optional [home address](COMPANION.md#what-happens-to-the-address) uses public DNS and a trusted certificate. [Family lists](CLOUD.md) can sync through Google while the display sleeps. [Recipe assistance and voice](OFFLINE.md) run on Windows with optional downloads. Household tools work offline. Sign-in, Google Calendar refresh and edits, and new Google Photos selections require an internet connection. The x64 build uses .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime, both installed on this PC.
 
-**Updating.** A copy installed with the setup program [updates itself overnight](SETUP.md#keep-it-up-to-date). Use **Settings → Household → Updates → Update automatically** to turn this on or off. For a ZIP or shortcut-only copy, run Setup once. **Settings** should now show **Family Calendar 0.6.2-preview.1** below the list of sections. Windows file details show **0.6.2.0**.
+**Updating.** A copy installed with the setup program [updates itself overnight](SETUP.md#keep-it-up-to-date). Use **Settings → Household → Updates → Update automatically** to turn this on or off. For a ZIP or shortcut-only copy, run Setup once. **Settings** should now show **Family Calendar 0.6.3-preview.1** below the list of sections. Windows file details show **0.6.3.0**.
 
-This update shows all three meals for the selected day. It also adds personal and shared calendar setup, phone sharing, event moves and clearer family colors.
+This update adds optional [Google calendar color syncing](GOOGLE.md#sync-calendar-colors) with approval on the display or a phone. [Family lists](CLOUD.md#install-family-lists) now retries first sign-in setup when the phone reconnects.
+
+Version 0.6.2 added all three meals for the selected day, personal and shared calendar setup, phone sharing, event moves and clearer family colors.
 
 Version 0.6.0 added an installer, a [dedicated display](SETUP.md#make-this-pc-a-dedicated-display) setting, automatic updates, [calendars by private link](GOOGLE.md#show-a-calendar-without-signing-in), and [Google sign-in](GOOGLE.md#sign-in) and [Family lists](CLOUD.md) without your own Google project.
 
@@ -23,6 +25,8 @@ Version 0.6.0 added an installer, a [dedicated display](SETUP.md#make-this-pc-a-
 5. **Choose photos.** Open **Settings → Display → Photo album → Google Photos**. Choose pictures in the browser. Repeat to add or replace the selection. The app keeps protected copies for offline playback.
 6. **Choose a starting view.** In **Home → Settings → Display → Opening view**, select Home, Month, Week or Agenda. Full screen and hiding the calendar menu are optional. **Awake hours** can keep the display on.
 7. **Find help.** Open **Settings → Quick guide** or press **F1** on a dashboard view.
+
+To [match phone colors](GOOGLE.md#sync-calendar-colors), open **Google calendars → Family calendars → Sync calendar colors**. Each person can opt in on the PC or choose **Use phone** and scan a one-time code on home Wi-Fi. Phone sign-in needs a Google Web client. Changing a family member’s color updates their calendar in participating accounts.
 
 To [move an event](GOOGLE.md#move-to-another-calendar), open **Edit event** or **Edit series**, change **Google calendar** and confirm the destination. **Edit series** includes past and future dates. **Edit occurrence** changes one date. **Show for** changes the people shown on this display for a single date or an entire series.
 

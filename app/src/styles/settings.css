@@ -312,6 +312,21 @@
   margin-right: 0.5em;
   border-radius: 50%;
 }
+.color-preview summary {
+  min-height: 44px;
+  padding-block: 0.55em;
+  cursor: pointer;
+  font-weight: 600;
+}
+.color-preview .family-dot {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+}
+.color-account {
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
 .calendar-source {
   position: relative;
   align-items: center;

@@ -1,5 +1,43 @@
 # Windows verification
 
+## Windows 0.6.3-preview.1
+
+Windows file details show **0.6.3.0**. On December 28, 2026, TypeScript, all 85 unit tests and 26 release cases passed. The cases covered calendar colors, QR approval, family calendars, the Family lists site, updates and the offline guide. To repeat after the test build, run `pnpm exec playwright test calendar-colors.spec phone-colors.spec lists-site.spec updates.spec windows/guide.spec family-calendars.spec`.
+
+The isolated installer trial preserved settings when updating an open display and restored the simulated Windows settings on removal. The self-update trial reopened with its household. Packaging verified 47 embedded files and all 16 Windows and 10 Family lists archive entries. The release script signed the update manifest and verified it with the app’s public key. The installer has no Windows publisher certificate.
+
+## Preconfigured Web client · December 28, 2026
+
+TypeScript, 85 unit tests and all five [phone color cases](tests/windows/phone-colors.spec.ts) passed. The new case initially reproduced a missing QR, then verified the first code appears with a Windows-protected Web client before any account grants consent. The simulated workflow also checked the existing manual file picker, cancellation, account mismatch, restart and temporary sharing.
+
+The Windows build verified both archives. All 47 embedded resources matched the prior installation. Setup verified 16 installed files and both shortcuts, reopened the app and refreshed the calendars. The installed code accepted the matching protected client, rejected an unrelated home address and generated a sign-in link that was canceled locally. Live account approval and phone rendering remain untested.
+
+## Family lists first sign-in after reconnecting · December 28, 2026
+
+TypeScript, all 85 unit tests and 19 Windows and browser cases passed. After the Windows test build, repeat the targeted checks with `pnpm exec playwright test lists-site.spec cloud-shop.spec setup-address.spec independent-access.spec install-lists.spec lists-bundle.spec`.
+
+The [Family lists tests](tests/windows/lists-site.spec.ts) reproduced a disabled **Continue with Google** button after an offline start. In Edge on Windows, reconnecting now enables first sign-in without reloading or leaving My day. The shared site keeps project fields hidden and offers **Retry sign-in setup** if the browser misses the reconnect. A delayed response from a household site leaves a manual draft open and unchanged.
+
+With the app cached and no previous sign-in, a phone-sized browser reopened offline, reconnected and opened its first shopping sheet using simulated Google responses. To repeat on a phone, use a fresh browser profile, let the app install online, then reopen it offline before signing in. Reconnect on My day and check that **Continue with Google** becomes available. Keep any browser with pending edits intact.
+
+The shared address received only the updated JavaScript and service worker. All ten public files matched the staged site. The first browser check immediately after deployment still showed the previous setup form. Three fresh Edge profiles then passed the offline restart and reconnect check. One continued to Google’s Family Calendar sign-in page and stopped before entering an account.
+
+## QR approval for calendar colors · December 28, 2026
+
+TypeScript and all 85 unit tests passed. The [phone approval tests](tests/windows/phone-colors.spec.ts) decoded the displayed QR and followed it through a private HTTPS test address using a simulated Google sign-in. They verified calendar-list-only access, a matching account, refresh after restart and the end of temporary sharing. A different redirect URI, the wrong account, reuse and a Google callback after the wall closed the code were rejected.
+
+Across the targeted runs, 26 distinct Windows and browser cases passed, including existing calendar and phone sign-ins, sharing, lists, photos and the offline guide. The local Windows build verified 47 embedded files and both archives. Setup updated the existing installation at the same version. All 16 installed files and both shortcuts matched, and the reopened display refreshed its calendars without errors.
+
+Live phone consent still needs a Web application client registered to the home address. On a physical phone, follow [Sync calendar colors](GOOGLE.md#sync-calendar-colors), confirm the matching account and count on the display, then check the calendar color in the phone app. Repeat for a second participant without selecting the client file again.
+
+## Phone calendar colors · December 28, 2026
+
+TypeScript, 85 unit tests and 10 targeted Windows and browser cases passed. The targeted run covered [color syncing](tests/windows/calendar-colors.spec.ts), [family colors](tests/windows/colors.spec.ts), [family calendars](tests/windows/family-calendars.spec.ts) and the [offline guide](tests/windows/guide.spec.ts).
+
+- Simulated Google accounts verified the separate calendar list permission, correct account checks, two accounts viewing the same calendar, a phone-only sign-in and no event requests for that sign-in. The display skipped an unrelated subscription and unchanged colors, retried a conflict, applied a new color after restart and remembered when syncing was stopped. The preview passed automated accessibility checks at 800 × 450.
+- Windows packaging verified 47 embedded files and both archives. The local Setup update kept the existing version number, verified all 16 installed files and both shortcuts, and reopened the display. Existing calendars refreshed successfully.
+- Live color consent and rendering on a physical phone remain unverified. With a consenting test account, compare a calendar in the preview and on the phone, change its color on the display, then stop syncing. Check that the last color remains and the next change stays local.
+
 ## Windows 0.6.2-preview.1
 
 Windows file details show **0.6.2.0**. On December 28, 2026, TypeScript, all 85 unit tests and 34 targeted Windows and browser cases passed. The cases covered Meals, meal planning, family calendars, event moves, family colors, Settings, the offline guide and updates. Google tests used simulated accounts.

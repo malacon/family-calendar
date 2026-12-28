@@ -8,7 +8,7 @@ Until Google reviews the `baker-calendar` project, people see **Google hasn't ve
 - [x] Deploy [the shared Family lists address](../app/RELEASING.md#family-lists-address), so the second client can be shown working.
 - [ ] Use a test Google account with invented events and photos. Reviewers and anyone with the link can watch the video.
 - [ ] Set the consent screen to English, using the menu at its lower left.
-- [ ] Include `calendar.app.created` and `calendar.acls` in Data access for Family calendars. Check the published privacy notice covers creation, recipient emails and calendar sharing.
+- [ ] Include `calendar.app.created`, `calendar.acls` and `calendar.calendarlist` in Data access for Family calendars. Check the published privacy notice covers creation, recipient emails, sharing and ongoing per-account color syncing.
 - [ ] Check that the browser's address bar is visible. It has to show the client ID on the consent page.
 
 ## What to show
@@ -21,6 +21,7 @@ Record the screen in one take if you can. Speak or add captions. About four minu
 4. **`calendar.events`.** Show its events on the wall. Create an event, open Google Calendar to show it there, then edit and delete it.
    - **`calendar.app.created`.** Open Family calendars, set up Everyone and show the separate sign-in for creating a calendar.
    - **`calendar.acls`.** Open Phone sharing, show consent and check a second test account’s access. Share the new calendar, accept on the test phone, change access and remove it.
+   - **`calendar.calendarlist`.** Open Sync calendar colors, review the preview and authorize a test account. Show both the PC sign-in and Use phone with a registered Web application client on home Wi-Fi. Confirm that the phone needs no pairing and a mismatched account is rejected. Change a family color and show the matching calendar in Google. Show that a separate calendar stays unchanged. Stop syncing and confirm the last color remains.
 5. **`calendar.events.readonly`.** Disconnect. Clear **Request editing access**, connect again, pause on the consent screen and show that the events have no Edit button.
 6. **`photospicker.mediaitems.readonly`.** Choose **Photo album → Google Photos**. Show the consent screen, pick two pictures and play the slideshow.
 7. **`drive.file` on Windows.** Connect Google Drive. Show the consent screen, then the grocery folder it creates.

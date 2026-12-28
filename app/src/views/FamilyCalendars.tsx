@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
 import { host } from '../host.ts';
+import { PhoneColorButton } from './PhoneColors.tsx';
 import type { Connections } from '../google.ts';
 import type { Account, Source } from '../domain/google-calendar.ts';
 import { useApp } from '../context.ts';
-import { palette, type Member } from '../domain/model.ts';
+import { colors, palette, type Member } from '../domain/model.ts';
 import { Button, Check, Choice, Confirm, FormActions, Modal, TextField } from '../ui.tsx';
 
 export function FamilyCalendars() {
@@ -57,6 +58,9 @@ export function FamilyCalendars() {
       </small>
       <section class="profile-box google-box">
         <h3>On family phones</h3>
+        <Button kind="quiet" disabled={busy} onClick={() => open(<CalendarColors />)}>
+          Sync calendar colors
+        </Button>
         <small>
           Choose who can see or edit each calendar in Google Calendar. Only separate calendars you manage
           through a display sign-in are available here.
@@ -75,6 +79,150 @@ export function FamilyCalendars() {
           </small>
         )}
       </section>
+    </Modal>
+  );
+}
+
+export function CalendarColors() {
+  const { google, busy, task, notify } = useApp();
+  const [email, setEmail] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
+  const grants = google.colorAccounts ?? [];
+  const accounts = [...new Set([...google.accounts.map((a) => a.name), ...grants.map((a) => a.name)])];
+  const sources = google.colorSources;
+  const disabled = busy || google.refreshing;
+  const enable = (address: string) =>
+    task(async () => {
+      setSigningIn(true);
+      try {
+        await google.run({ action: 'connectColors', email: address.trim(), colors: google.colors });
+        setEmail('');
+      } finally {
+        setSigningIn(false);
+      }
+    });
+  return (
+    <Modal title="Sync calendar colors" subtitle="Use this display’s colors in Google Calendar.">
+      <p>
+        Choose Use phone to scan a QR code, or sign in here. Google asks to manage the calendar list for
+        each account. This feature only sets colors for matching calendars already on that list.
+      </p>
+      <small>
+        Saved color changes sync automatically. Refresh checks again every 10 minutes and replaces custom
+        calendar colors. Phone apps and individual event colors may look different.
+      </small>
+      {sources.length ? (
+        <details class="profile-box color-preview">
+          <summary>
+            Preview {sources.length} calendar{sources.length === 1 ? '' : 's'}
+          </summary>
+          {sources.map((c) => (
+            <div class="option-row" key={c.key}>
+              <span>
+                <i class="family-dot" style={{ background: google.colors[c.key] }} />
+                {c.name}
+              </span>
+              <small>{colors.find((tone) => palette[tone] === google.colors[c.key])}</small>
+            </div>
+          ))}
+          <small>
+            Includes family calendars and primary calendars assigned to one person. Change colors in
+            Family → Family members.
+          </small>
+        </details>
+      ) : (
+        <p>Choose a family calendar or assign a primary calendar to one person first.</p>
+      )}
+      {accounts.map((name) => {
+        const grant = grants.find((a) => a.name === name);
+        const missing = sources.filter((c) => grant?.matched?.[c.key] !== google.colors[c.key]);
+        return (
+          <section class="profile-box google-box color-account" key={name}>
+            <strong>{name}</strong>
+            {grant ? (
+              <>
+                <small role="status">
+                  {sources.length - missing.length} of {sources.length} synced
+                  {grant.lastSync && ' · Checked ' + new Date(grant.lastSync).toLocaleString()}
+                </small>
+                {grant.issue && <small role="alert">{grant.issue}</small>}
+                {missing.length > 0 && !grant.reconnect && !grant.issue && (
+                  <small>
+                    Unsynced calendars include {missing.map((c) => c.name).join(', ')}. Check for
+                    unaccepted invitations or missing access.
+                  </small>
+                )}
+              </>
+            ) : (
+              <small>Off · Sign in to match colors</small>
+            )}
+            {(!grant || grant.reconnect) && (
+              <PhoneColorButton email={name} disabled={disabled || !sources.length} />
+            )}
+            {(!grant || grant.reconnect) && (
+              <Button
+                kind="primary"
+                label={(grant ? 'Reconnect colors for ' : 'Enable colors for ') + name}
+                disabled={disabled || !sources.length}
+                onClick={() => void enable(name)}
+              >
+                {grant ? 'Reconnect colors' : 'Enable colors'}
+              </Button>
+            )}
+            {grant && (
+              <Button
+                kind="quiet"
+                disabled={disabled}
+                label={'Stop syncing ' + name}
+                onClick={() =>
+                  void task(async () => {
+                    await google.run({ action: 'stopColors', key: grant.key });
+                    notify('Sync stopped. Google keeps the last colors.');
+                  })
+                }
+              >
+                Stop syncing
+              </Button>
+            )}
+          </section>
+        );
+      })}
+      {grants.some((a) => !a.reconnect) && (
+        <Button
+          kind="primary"
+          icon="repeat"
+          disabled={disabled || !sources.length}
+          onClick={() =>
+            void task(async () => {
+              await google.run({ action: 'syncColors', colors: google.colors });
+              notify('Checked calendar colors');
+            })
+          }
+        >
+          Sync now
+        </Button>
+      )}
+      <section class="profile-box google-box">
+        <strong>Another phone account</strong>
+        <small>Sign in here to sync colors without showing this person’s events on the wall.</small>
+        <TextField label="Google email on phone" value={email} onValue={setEmail} maxLength={254} />
+        <PhoneColorButton
+          email={email.trim()}
+          disabled={disabled || !sources.length || !email.includes('@')}
+        />
+        <Button
+          kind="quiet"
+          disabled={disabled || !sources.length || !email.trim().includes('@')}
+          onClick={() => void enable(email)}
+        >
+          Sign in for colors
+        </Button>
+      </section>
+      {signingIn && (
+        <Button kind="quiet" onClick={() => void host('cancelGoogle')}>
+          Cancel sign-in
+        </Button>
+      )}
     </Modal>
   );
 }

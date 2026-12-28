@@ -121,6 +121,8 @@ Compare the draft against the photo, especially fractions, units, servings and c
 
 ## Choose your calendars
 
+For [matching phone colors](GOOGLE.md#sync-calendar-colors), choose **Family calendars → Sync calendar colors** in Google calendar settings. Review the preview, then sign in for each participating Google account. **Use phone** shows the one-time Google Web client setup if needed, then a code to scan on home Wi-Fi. The display shows which calendars synced.
+
 Under **Family → Family members**, choose a color for each person. The circles show the calendar color and the first two letters of the name. To [move an existing event](GOOGLE.md#move-to-another-calendar), enable editing on both calendars and make sure one account can write to both.
 
 **Want a calendar for each person and a shared one?** After connecting Google on Windows, open **Google calendars → Family calendars**. Set up **Everyone** and each person. Choose an existing calendar or create a separate one. Open **Phone sharing** to check each person’s Google email and decide which calendars they can see or edit. Follow the [family calendar steps](GOOGLE.md#family-calendars) for invitations and changes.

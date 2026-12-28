@@ -25,6 +25,21 @@ After signing in, open **Settings → Connections → Google calendars → Famil
 
 **Change** switches the destination. The earlier calendar stays visible until you use **Manage → Stop showing**. Changing the people under **Manage** clears that destination. Neither action changes Google sharing. Remove access first if someone should stop seeing a calendar.
 
+### Sync calendar colors
+
+1. In **Family → Family members**, choose each person’s color. The shared calendar uses Teal.
+2. Open **Settings → Connections → Google calendars → Family calendars → Sync calendar colors**. Expand **Preview** to check the family calendars and any displayed primary calendars assigned to one person.
+3. Choose **Use phone** by the account, or enter a Google email under **Another phone account** and choose **Use phone**. Follow the one-time setup below if prompted. On home Wi-Fi, scan the code, tap **Continue to Google** and choose the matching account. Leave the window open on the display until it shows the result. To sign in on the PC instead, choose **Enable colors** or **Sign in for colors**.
+4. Check the count beside each account. Only calendars already in that account’s list can match. Accept outstanding sharing invitations, turn on the calendars in the phone app, then tap **Sync now**. A missing calendar may be private to someone else.
+
+**One-time phone setup.** If a QR code appears, your Web client is already set up. Otherwise, the display needs its private home address and a Google Web application client. In the same Google Cloud project with the Calendar API enabled, open **Google clients** and create a **Web application**. Paste the exact address from **Copy redirect URI** into **Authorized redirect URIs** and save. Download the JSON privately to this PC and select **Choose Web client file**. A Desktop client cannot receive this phone callback. After a successful sign-in, the display can reuse the Web client for the next person.
+
+Each code works once for ten minutes. Closing the window cancels pending consent. The phone needs no pairing or household setup access. If the display started private sharing just for this step, it stops when the window closes. Google asks for calendar list access without event access.
+
+Colors flow from the display to Google after a saved change and on calendar refresh, normally every ten minutes. While syncing is on, the display replaces custom calendar colors set elsewhere. **Stop syncing** forgets the color sign-in on this PC and leaves the last colors in Google. Disconnecting the same calendar account also stops its color sync.
+
+Google stores a [calendar color for each account](https://developers.google.com/workspace/calendar/api/v3/reference/calendarList). A different phone theme, a custom event color or a local **Show for** label can make an event look different. The display never changes individual event colors. [Apple Calendar](https://support.apple.com/guide/iphone/iph3d1110d4/ios) uses the server’s colors for Google accounts.
+
 ### Phone sharing
 
 1. In **Family calendars**, tap **Phone sharing**. Choose the calendar owner and family member. Enter the Google email they use on their phone and tap **Check access**. Sign in as the calendar owner when prompted. This saves the address on this PC. Checking sends no invitation.
@@ -75,6 +90,7 @@ The person managing the display needs a Google Cloud project. The other people o
 | Feature | Requested scope |
 | --- | --- |
 | Discover personal and shared calendars | `https://www.googleapis.com/auth/calendar.calendarlist.readonly` |
+| [Sync calendar colors](https://developers.google.com/workspace/calendar/api/v3/reference/calendarList/patch) | `https://www.googleapis.com/auth/calendar.calendarlist` |
 | Read-only sign-in | `https://www.googleapis.com/auth/calendar.events.readonly` |
 | Sign-in with editing requested | `https://www.googleapis.com/auth/calendar.events` |
 | [Create a separate calendar](https://developers.google.com/workspace/calendar/api/v3/reference/calendars/insert) | `https://www.googleapis.com/auth/calendar.app.created` |
@@ -82,7 +98,7 @@ The person managing the display needs a Google Cloud project. The other people o
 | Pick photos, requested separately | `https://www.googleapis.com/auth/photospicker.mediaitems.readonly` |
 | Grocery sync, requested separately | `https://www.googleapis.com/auth/drive.file` |
 
-Calendar sign-in requests the list and **one** of the event scopes. The editor permission is account-wide at Google. Family Calendar further restricts the display to calendars selected for editing. The app does not request permission to change sharing, create calendars or administer Google accounts. See Google’s [Calendar permissions](https://developers.google.com/workspace/calendar/api/auth).
+Calendar sign-in requests the list and **one** of the event scopes. The editor permission is account-wide at Google. Family Calendar further restricts the display to calendars selected for editing. Creation, sharing and color syncing request their own permissions separately. See Google’s [Calendar permissions](https://developers.google.com/workspace/calendar/api/auth).
 
 To return to the shared sign-in, disconnect your calendars and Drive, then choose **Use your own Google project → Use the included sign-in** and connect them again.
 

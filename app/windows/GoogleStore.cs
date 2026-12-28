@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -14,6 +15,7 @@ namespace WarmModern
         public GoogleChange change { get; set; }
         public string sourceKey { get; set; }
         public string destinationKey { get; set; }
+        public Dictionary<string, string> colors { get; set; }
         public string file { get; set; }
         public string eventId { get; set; }
         public string[] memberIds { get; set; }
@@ -54,8 +56,9 @@ namespace WarmModern
     internal sealed class GoogleData
     {
         public List<CalendarAccount> accounts { get; set; }
+        public List<ColorAccount> colorAccounts { get; set; }
         public List<AlbumPhoto> photos { get; set; }
-        public GoogleData() { accounts = new List<CalendarAccount>(); photos = new List<AlbumPhoto>(); }
+        public GoogleData() { accounts = new List<CalendarAccount>(); photos = new List<AlbumPhoto>(); colorAccounts = new List<ColorAccount>(); }
         public GoogleClient client { get; set; }
         public DriveGrant drive { get; set; }
     }
@@ -182,6 +185,7 @@ namespace WarmModern
 
         static void RequireUnusedClient(GoogleData data)
         {
+            if (data.colorAccounts.Count > 0) throw new InvalidDataException("Stop calendar color syncing before changing the desktop client.");
             if (data.drive != null && data.drive.webClient == null) throw new InvalidDataException("Disconnect Google Drive before changing the desktop client.");
             if (data.accounts.Exists(a => a.webClient == null && !a.link)) throw new InvalidDataException("Disconnect your accounts first.");
         }
@@ -194,6 +198,8 @@ namespace WarmModern
             switch (command.action)
             {
                 case "beginGoogle": return ReserveConsent(data, command);
+                case "beginPhoneColors": return BeginPhoneColors(data, command, clientFile);
+                case "finishPhoneColors": FinishPhoneColors(data, command, cancel); break;
                 case "reviewGoogle": return ReviewConsent(data, command.key, cancel);
                 case "shareDrive": ShareDrive(data, command, cancel); break;
                 case "shareGoogle": ShareConsent(data, command, cancel); break;
@@ -237,6 +243,12 @@ namespace WarmModern
                     CommitPhotos(data, command); break;
                 case "endGooglePhotos": EndSelection(data); return null;
                 case "refresh": Refresh(data, cancel); break;
+                case "connectColors": ConnectColors(data, command, cancel); break;
+                case "syncColors": SyncColors(data, command, cancel); break;
+                case "stopColors":
+                    if (data.colorAccounts.RemoveAll(a => a.key == command.key) > 0) access.Remove(command.key);
+                    Save(data);
+                    break;
                 case "createCalendar": CreateCalendar(data, command, cancel); break;
                 case "calendarAccess": return CalendarAccess(data, command, cancel);
                 case "forgetRecipient":
@@ -255,6 +267,11 @@ namespace WarmModern
                 case "create": return SubmitChange(data, command, cancel);
                 case "disconnect":
                     if (setupAccount == command.key) setupGrant = null;
+                    var removed = data.accounts.FirstOrDefault(a => a.key == command.key);
+                    if (removed != null) {
+                        foreach (var colors in data.colorAccounts.Where(a => a.name == removed.name)) access.Remove(colors.key);
+                        data.colorAccounts.RemoveAll(a => a.name == removed.name);
+                    }
                     data.accounts.RemoveAll(a => a.key == command.key);
                     Save(data);
                     access.Remove(command.key);

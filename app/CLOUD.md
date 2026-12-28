@@ -19,6 +19,8 @@ For shopping with the display asleep, set up **Family lists** once. Keep **Phone
 4. Tap **Continue with Google** and sign in with your own account. Google [may warn](GOOGLE.md#who-can-sign-in) that it hasn’t verified the app.
 5. [Create or choose a shopping sheet](#share-one-shopping-sheet). Wait for **Available offline**.
 
+Your first Google sign-in needs internet. If you reopen Family lists offline before signing in, leave it open and reconnect. **Continue with Google** becomes available automatically. If it stays dim, tap **Retry sign-in setup**. You can stay on Groceries or My day.
+
 That address only hands out the app. Your lists travel between your phones and your household’s Google Drive. Connect the display’s [Google Drive](GOOGLE.md#sync-groceries-with-google-drive) with the included sign-in too, so it can open the same sheets.
 
 The next three sections are for a household with **its own Google project**. Otherwise, continue with [Share one shopping sheet](#share-one-shopping-sheet).
@@ -79,7 +81,9 @@ Windows publishes the selected member’s assigned chores for seven days using t
 
 **This needs your own Google project.** Google only accepts a phone sign-in for the display through a Web client registered for your home address. With the included sign-in, sign in on the display itself. A phone with setup access can still [add a calendar by private link](GOOGLE.md#show-a-calendar-without-signing-in).
 
-This path uses the **paired Companion**, with the PC awake. It works independently of Family lists. An administrator still approves pairing and setup access at the display. The person signing in then picks the Google account, grants consent and chooses what to share on their own phone.
+For [calendar colors only](GOOGLE.md#sync-calendar-colors), select **Use phone** beside the account on the display. Register the exact redirect URI shown there and choose the downloaded Web client JSON on the PC if prompted. The single-use QR code starts a separate sign-in without pairing or setup access.
+
+For sharing events, photos or lists, use the **paired Companion**, with the PC awake. It works independently of Family lists. An administrator still approves pairing and setup access at the display. The person signing in then picks the Google account, grants consent and chooses what to share on their own phone.
 
 1. In **Settings → Phones → Phone companion**, authorize a trusted phone for ten minutes with **Allow setup**. Enable **Allow connecting the owner’s Drive** only for the household owner. Google Photos requires photo permission. Close Windows dialogs. Keep private sharing on.
 2. On that phone open **Household setup** and choose **Connect calendars on this phone**, **Connect Drive on this phone**, or **Connect Google Photos on this phone**. Enable the relevant Google API in the same project. For photos use the Photos Picker API. See the [Google instructions](GOOGLE.md) for desktop sign-in and API choices.

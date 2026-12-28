@@ -38,6 +38,7 @@ const topics: Topic[] = [
       'Open your household on Home. Tap Settings, then Connections → Google calendars. Tap Connect a Google account. Each person signs in through their browser.',
       'In Family calendars, set up Everyone and each person. Choose an existing calendar or create a new one. Home uses the shared calendar. Select a person on Calendar to add to theirs.',
       'Phone sharing lets you give each person viewing or editing access to separate calendars you manage. Check their Google email before confirming. They can accept the invitation on their phone.',
+      'In Family calendars → Sync calendar colors, choose Enable colors here or Use phone beside each account. For phone sign-in, set up the Google Web client once, then scan the code on home Wi-Fi and choose the matching account. Leave the code open until the display confirms. Stop syncing leaves the last colors in Google.',
       'Tap Add by a calendar. Choose one or more people or Everyone, then decide whether anyone at this display can edit it. Tap Manage to change those choices or stop showing it.',
       'Names in a title take priority over calendar defaults. Show for lets you choose people for one appointment or an entire series on this display. Automatic follows the series, then the title and calendar. These choices send no invitations.',
       'Tap + Event to create an appointment. Choose a calendar, then Save to Google. Check Google calendars to refresh or reconnect. If offline, you can still read the last complete copy. An unsaved draft stays in the open form.',

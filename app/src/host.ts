@@ -75,6 +75,11 @@ type RequestMap = {
   ];
   reviewGoogle: [{ google: { key: string } }, import('./companion/protocol.ts').GoogleOptions];
   endPhoneConsent: [{ key: string }, null];
+  beginPhoneColors: [
+    { google: { key: string; email: string; replace: boolean } },
+    { redirect: string; url?: string },
+  ];
+  phoneColorStatus: [{ key: string }, 'waiting' | 'expired' | 'canceled' | 'ready'];
   personalRead: [{ google: { key: string; file: string } }, import('./domain/day-sheet.ts').DaySheet];
   personalPublish: [{ google: { key: string; file: string; content: string } }, null];
   shoppingRead: [{ google: { key: string; file: string } }, string[][]];

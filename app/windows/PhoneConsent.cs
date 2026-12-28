@@ -11,9 +11,9 @@ using System.Web.Script.Serialization;
 
 namespace WarmModern
 {
-    // A web client is separate from the desktop client. The phone brings its
-    // export directly to this listener once. Nothing from that file, the code
-    // exchange or the saved grant is sent through the dashboard WebView.
+    // A web client is separate from the desktop client. The paired phone
+    // or the native PC file picker supplies the export. The file, code
+    // exchange and saved grant stay outside the dashboard WebView.
     internal sealed partial class GoogleService
     {
         sealed class WebFile
@@ -31,6 +31,7 @@ namespace WarmModern
         sealed class Consent
         {
             public string Session, Ticket, Redirect, State, Cookie, Code, Verifier, Purpose;
+            public string ColorLink, Email;
             public GoogleClient Client;
             public DateTime Until;
             public Tokens Grant;
@@ -46,6 +47,138 @@ namespace WarmModern
 
         readonly object phoneLock = new object();
         Consent consent;
+
+        // A display can be provisioned before any person has authorized Google.
+        // Never use a different Windows user's file or a previous home address.
+        GoogleClient ReadColorClient(string selected, string redirect)
+        {
+            WebClient web = null;
+            try
+            {
+                var source = new FileInfo(selected ?? Path.Combine(root, "Google", "phone-colors.bin"));
+                if (source.Exists && source.Length <= 65536)
+                {
+                    var content = selected != null ? File.ReadAllText(selected) :
+                        Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(source.FullName),
+                            null, DataProtectionScope.CurrentUser));
+                    web = json.Deserialize<WebFile>(content).web;
+                }
+            }
+            catch (Exception) { /* No file names or client secrets in errors. */ }
+            if (web == null || web.redirect_uris == null || !web.redirect_uris.Contains(redirect))
+            {
+                if (selected == null) return null;
+                throw new InvalidDataException("Choose a Web application JSON registered for the exact redirect URI shown here.");
+            }
+            var client = new GoogleClient { client_id = web.client_id, client_secret = web.client_secret };
+            if (ValidClient(client)) return client;
+            if (selected == null) return null;
+            throw new InvalidDataException("Choose the downloaded Google Web application JSON.");
+        }
+
+        // Scanning this link can only start consent for the account chosen at
+        // the wall. It is not a pairing or a grant to administer the household.
+        object BeginPhoneColors(GoogleData data, GoogleCommand command, string clientFile)
+        {
+            var email = ColorEmail(command);
+            if (String.IsNullOrEmpty(command.key) || String.IsNullOrEmpty(command.file))
+                throw new InvalidDataException("Start private phone sharing first.");
+            var redirect = command.file + "/google-return";
+            var client = data.colorAccounts.Select(a => a.webClient).FirstOrDefault(c => c != null) ??
+                data.accounts.Select(a => a.webClient).FirstOrDefault(c => c != null) ??
+                (data.drive == null ? null : data.drive.webClient);
+            if (clientFile != null || client == null) client = ReadColorClient(clientFile, redirect);
+            lock (phoneLock)
+            {
+                if (consent != null && consent.Current && consent.Session != command.key)
+                    throw new InvalidDataException("Finish the other phone sign-in first.");
+                StopConsent();
+                if (client == null) return new { redirect };
+                var flow = new Consent {
+                    Session = command.key, Purpose = "colors", Client = client, Email = email,
+                    Redirect = redirect, Until = DateTime.UtcNow.AddMinutes(10), ColorLink = Nonce()
+                };
+                consent = flow;
+                flow.Expiry = new Timer(_ => {
+                    lock (phoneLock) { if (consent == flow) StopConsent(); }
+                }, null, 600000, Timeout.Infinite);
+                return new { redirect, url = command.file + "/google-colors/" + flow.ColorLink };
+            }
+        }
+
+        public string PhoneColorStatus(string session)
+        {
+            lock (phoneLock)
+            {
+                if (consent == null || !consent.Current || consent.Session != session || consent.Purpose != "colors")
+                    return "expired";
+                if (consent.Canceled) return "canceled";
+                return consent.Code != null ? "ready" : "waiting";
+            }
+        }
+
+        // Separate, script-free landing page. Link previews cannot consume the
+        // sign-in and this browser never opens the companion or sees its data.
+        public byte[] PhoneColorPage(string path, HttpListenerResponse response, bool secure)
+        {
+            string title, detail, action = "";
+            response.StatusCode = 200;
+            if (path == "/google-colors/returned" || path == "/google-colors/canceled")
+            {
+                bool canceled = path == "/google-colors/canceled";
+                title = canceled ? "Sign-in canceled" : "Return to the display";
+                detail = canceled ? "Scan a new code to try again." : "Check the calendar color sync status there. You can close this tab.";
+            }
+            else
+            {
+                lock (phoneLock)
+                {
+                    var flow = consent;
+                    string link = flow == null ? null : flow.ColorLink;
+                    if (String.IsNullOrEmpty(link) || !flow.Current ||
+                        (path != "/google-colors/" + link && path != "/google-colors/" + link + "/start"))
+                    {
+                        response.StatusCode = 410;
+                        title = "Code no longer available";
+                        detail = "Start a new phone sign-in on the display.";
+                    }
+                    else if (path.EndsWith("/start", StringComparison.Ordinal))
+                    {
+                        flow.ColorLink = null;
+                        response.StatusCode = 303;
+                        response.RedirectLocation = ConsentUrl(flow, response, secure);
+                        return null;
+                    }
+                    else
+                    {
+                        title = "Match calendar colors";
+                        detail = "Choose the account shown on your family display. Google asks to manage your calendar list. The display saves this permission and replaces colors on matching calendars. This does not share your events or pair this phone.";
+                        action = "<a class=\"color-continue\" href=\"/google-colors/" + link + "/start\">Continue to Google</a>";
+                    }
+                }
+            }
+            return Encoding.UTF8.GetBytes("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
+                "<title>Family Calendar</title><link rel=\"stylesheet\" href=\"/phone.css\"><main id=\"phone\"><section class=\"checklist\">" +
+                "<div class=\"eyebrow\">Family Calendar</div><h1>" + title + "</h1><p>" + detail + "</p>" + action + "</section></main></html>");
+        }
+
+        void FinishPhoneColors(GoogleData data, GoogleCommand command, CancellationToken cancel)
+        {
+            var flow = PendingConsent(command.key);
+            if (flow.Purpose != "colors") throw new InvalidDataException("Start color setup first.");
+            ExchangeConsent(flow, cancel);
+            var entries = ReadColors(flow.Grant.access_token, flow.Email, cancel);
+            ColorAccount account;
+            lock (phoneLock)
+            {
+                cancel.ThrowIfCancellationRequested();
+                if (flow != PendingConsent(command.key)) throw new InvalidDataException("Color sign-in expired.");
+                account = SaveColorAccount(data, entries.First(e => e.primary).id, flow.Grant, flow.Client);
+                StopConsent();
+            }
+            ApplyColors(data, account, command.colors, entries, cancel);
+            Save(data);
+        }
 
         public void StopConsent(string session = null)
         {
@@ -107,28 +240,33 @@ namespace WarmModern
                 }
                 else if (file.web != null) return null;
                 flow.Ticket = null;
-                flow.Verifier = Nonce();
-                flow.State = Nonce();
-                flow.Cookie = Nonce();
-                response.AppendHeader("Set-Cookie", "family-consent=" + flow.Cookie +
-                    "; Path=/google-return; Max-Age=600; HttpOnly; SameSite=Lax" + (secure ? "; Secure" : ""));
-                string challenge;
-                using (var hash = SHA256.Create())
-                    challenge = Base64Url(hash.ComputeHash(Encoding.ASCII.GetBytes(flow.Verifier)));
-                return parser.Serialize(new {
-                    url = "https://accounts.google.com/o/oauth2/v2/auth?client_id=" + Q(flow.Client.client_id) +
-                    "&response_type=code&redirect_uri=" + Q(flow.Redirect) +
-                    "&scope=" + Q(flow.Purpose == "photos" ? PhotosScope :
-                        flow.Purpose == "drive" ? DriveScope : ListScope + " " + EventScope + ".readonly") +
-                    "&access_type=" + (flow.Purpose == "photos" ? "online" : "offline") +
-                    "&prompt=consent%20select_account&state=" + flow.State +
-                    "&code_challenge_method=S256&code_challenge=" + challenge
-                });
+                return parser.Serialize(new { url = ConsentUrl(flow, response, secure) });
             }
         }
 
-        public bool ReturnConsent(NameValueCollection query, Cookie browser)
+        static string ConsentUrl(Consent flow, HttpListenerResponse response, bool secure)
         {
+            flow.Verifier = Nonce();
+            flow.State = Nonce();
+            flow.Cookie = Nonce();
+            response.AppendHeader("Set-Cookie", "family-consent=" + flow.Cookie +
+                "; Path=/google-return; Max-Age=600; HttpOnly; SameSite=Lax" + (secure ? "; Secure" : ""));
+            string challenge;
+            using (var hash = SHA256.Create())
+                challenge = Base64Url(hash.ComputeHash(Encoding.ASCII.GetBytes(flow.Verifier)));
+            return "https://accounts.google.com/o/oauth2/v2/auth?client_id=" + Q(flow.Client.client_id) +
+                "&response_type=code&redirect_uri=" + Q(flow.Redirect) +
+                "&scope=" + Q(flow.Purpose == "photos" ? PhotosScope :
+                    flow.Purpose == "colors" ? ColorScope :
+                    flow.Purpose == "drive" ? DriveScope : ListScope + " " + EventScope + ".readonly") +
+                "&access_type=" + (flow.Purpose == "photos" ? "online" : "offline") +
+                "&prompt=consent%20select_account&state=" + flow.State +
+                "&code_challenge_method=S256&code_challenge=" + challenge;
+        }
+
+        public bool ReturnConsent(NameValueCollection query, Cookie browser, out string landing)
+        {
+            landing = "/#google";
             lock (phoneLock)
             {
                 var flow = consent;
@@ -137,6 +275,7 @@ namespace WarmModern
                 flow.State = flow.Cookie = null;
                 flow.Code = query["code"];
                 flow.Canceled = query["error"] != null || String.IsNullOrEmpty(flow.Code) || flow.Code.Length > 4096;
+                if (flow.Purpose == "colors") landing = flow.Canceled ? "/google-colors/canceled" : "/google-colors/returned";
                 return true;
             }
         }
@@ -151,9 +290,8 @@ namespace WarmModern
             }
         }
 
-        object ReviewConsent(GoogleData data, string session, CancellationToken cancel)
+        void ExchangeConsent(Consent flow, CancellationToken cancel)
         {
-            var flow = PendingConsent(session);
             if (flow.Grant == null)
             {
                 if (String.IsNullOrEmpty(flow.Code)) throw new InvalidDataException("Complete phone sign-in first.");
@@ -167,10 +305,18 @@ namespace WarmModern
                 var scopes = (grant.scope ?? "").Split(' ');
                 if (flow.Purpose == "photos" ? !scopes.Contains(PhotosScope) :
                     String.IsNullOrWhiteSpace(grant.refresh_token) || (flow.Purpose == "drive" ?
-                    !scopes.Contains(DriveScope) : !scopes.Contains(ListScope) || !scopes.Contains(EventScope + ".readonly")))
+                    !scopes.Contains(DriveScope) : flow.Purpose == "colors" ? !scopes.Contains(ColorScope) :
+                    !scopes.Contains(ListScope) || !scopes.Contains(EventScope + ".readonly")))
                     throw new InvalidDataException("Check the requested permissions and sign in again.");
                 flow.Grant = grant;
             }
+        }
+
+        object ReviewConsent(GoogleData data, string session, CancellationToken cancel)
+        {
+            var flow = PendingConsent(session);
+            if (flow.Purpose == "colors") throw new InvalidDataException("Finish color setup on the display.");
+            ExchangeConsent(flow, cancel);
             if (flow.Purpose == "photos") return ReviewPhotos(flow, cancel);
             if (flow.Purpose == "drive")
                 return new { status = "googleOptions", purpose = "drive", choices = new string[0],

@@ -15,6 +15,8 @@ The quick code contains the unchecked items, quantities and sections. If your ca
 
 ## Pair a phone or another computer
 
+If you only want [matching calendar colors](GOOGLE.md#sync-calendar-colors), skip pairing. On the display, open **Google calendars → Family calendars → Sync calendar colors** and choose **Use phone**. After one-time Web client setup, scan the code on home Wi-Fi. This does not give the phone access to the household.
+
 Family Calendar runs a small HTTPS website on the Windows display. It starts off. Your phone needs a browser and a connection to the same home network. No VPN, extra phone app or router port forwarding is required. **For a strictly local setup**, enter your household on Windows and use the quick shopping code. Leave the optional home address off.
 
 1. Connect the display to your home Wi-Fi or a wired connection on the same network. On Windows, check the connection’s **Properties → Network profile type**. Use **Private** only on a trusted home network. Keep public and guest networks set to Public.

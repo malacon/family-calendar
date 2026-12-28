@@ -366,6 +366,7 @@ export function usePhones() {
     approve,
     stop,
     start: () => start(),
+    startWithoutPairing: () => start(false),
     resume,
     revoke,
     forget,

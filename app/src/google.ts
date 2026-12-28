@@ -1,4 +1,4 @@
-import type { Photo } from './domain/model.ts';
+import { palette, type Member, type Photo } from './domain/model.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { readFeed } from './domain/calendar-feed.ts';
 import type { Account, GoogleChange, Source } from './domain/google-calendar.ts';
@@ -22,6 +22,10 @@ type EventSave = {
   memberIds?: string[] | null;
 };
 export type GoogleCommand =
+  | { action: 'finishPhoneColors'; key: string; colors: Record<string, string> }
+  | { action: 'connectColors'; email: string; colors: Record<string, string> }
+  | { action: 'syncColors'; colors: Record<string, string> }
+  | { action: 'stopColors'; key: string }
   | {
       action: 'calendarAccess';
       key: string;
@@ -89,6 +93,14 @@ export type GoogleCommand =
     }
   | { action: 'addLink'; content: string; name: string; memberIds: string[] };
 export type Connections = {
+  colorAccounts?: {
+    key: string;
+    name: string;
+    matched: Record<string, string> | null;
+    lastSync: string | null;
+    issue: string | null;
+    reconnect: boolean;
+  }[];
   calendarAccess?: { key: string; role: string; version: string | null }[] | null;
   driveKey?: string | null;
   driveFromPhone?: boolean;
@@ -117,22 +129,25 @@ function withEvents(source: Source): Source {
 export const usesIncluded = (google: Pick<Connections, 'included' | 'ownClient'>) =>
   !!google.included && !google.ownClient;
 
-export function useGoogle(workspace: Workspace) {
+export function useGoogle(workspace: Workspace, members: Member[]) {
   const [state, setState] = useState<Connections>({ configured: false, accounts: [], photos: [] });
   const [problem, setProblem] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
   const active = useRef(false);
   const run = useCallback(async (google: GoogleCommand) => {
     active.current = true;
-    if (google.action === 'refresh') setRefreshing(true);
+    const background = google.action === 'refresh' || google.action === 'syncColors';
+    if (background) setRefreshing(true);
     try {
       const next = await host('google', { google });
       setState(next);
+      if (google.action === 'refresh') setRefreshCount((count) => count + 1);
       setProblem(next.warning ?? '');
       if (next.changeError) throw Error(next.changeError);
       return next;
     } finally {
-      if (google.action === 'refresh') setRefreshing(false);
+      if (background) setRefreshing(false);
       active.current = false;
     }
   }, []);
@@ -163,5 +178,44 @@ export function useGoogle(workspace: Workspace) {
     const links = shown(state.accounts.filter((a) => a.link));
     return { accounts, links, sources: [...shown(accounts), ...links] };
   }, [state]);
-  return { ...state, ...calendars, problem, run, refreshing };
+  const colorSources = calendars.accounts
+    .flatMap((a) => a.calendars)
+    .filter(
+      (c) =>
+        c.selected &&
+        (c.familyDefault || (c.primary && c.memberIds.length === 1)) &&
+        (c.memberIds.length === 0 ||
+          (c.memberIds.length === 1 && members.some((m) => m.id === c.memberIds[0]))),
+    );
+  const colors = Object.fromEntries(
+    colorSources.map((c) => [
+      c.key,
+      palette[members.find((m) => m.id === c.memberIds[0])?.color ?? 'Teal'],
+    ]),
+  );
+  // Compare saved values, including edits from a paired phone. Background
+  // retries follow the existing calendar refresh cycle, never a render loop.
+  const signature = JSON.stringify(colors);
+  const previous = useRef({ signature, refreshCount });
+  const enabled = state.colorAccounts?.some((a) => !a.reconnect);
+  useEffect(() => {
+    if (workspace !== 'family' || !enabled || signature === '{}') {
+      previous.current = { signature, refreshCount };
+      return;
+    }
+    if (previous.current.signature === signature && previous.current.refreshCount === refreshCount)
+      return;
+    let timer: number;
+    const sync = () => {
+      if (active.current) {
+        timer = window.setTimeout(sync, 500);
+        return;
+      }
+      previous.current = { signature, refreshCount };
+      void run({ action: 'syncColors', colors }).catch((e) => setProblem(e.message));
+    };
+    timer = window.setTimeout(sync, 350);
+    return () => clearTimeout(timer);
+  }, [workspace, signature, refreshCount, enabled, run]);
+  return { ...state, ...calendars, problem, run, refreshing, colors, colorSources };
 }

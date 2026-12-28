@@ -57,12 +57,15 @@ namespace WarmModern
                 public string summaryOverride { get; set; }
                 public string accessRole { get; set; }
                 public bool primary { get; set; }
+                public string backgroundColor { get; set; }
+                public string etag { get; set; }
             }
         }
 
         static string Key() { return Guid.NewGuid().ToString("N"); }
 
-        List<CalendarSource> ListCalendars(string token, CancellationToken cancel)
+        List<CalendarSource> ListCalendars(string token, CancellationToken cancel,
+            List<CalendarListPage.Entry> colors = null)
         {
             string next = null;
             var seen = new HashSet<string>();
@@ -70,7 +73,8 @@ namespace WarmModern
             do
             {
                 string url = CalendarApi + "users/me/calendarList?maxResults=250&minAccessRole=reader&showHidden=true" +
-                    "&fields=" + Q("nextPageToken,items(id,primary,summary,summaryOverride,accessRole)") +
+                    "&fields=" + Q(colors == null ? "nextPageToken,items(id,primary,summary,summaryOverride,accessRole)" :
+                        "nextPageToken,items(id,primary,accessRole,backgroundColor,etag)") +
                     (next == null ? "" : "&pageToken=" + Q(next));
                 var page = Decode<CalendarListPage>(Send("GET", url, token, null, cancel));
                 if (page.items == null || !seen.Add(next) || seen.Count > 20)
@@ -80,6 +84,7 @@ namespace WarmModern
                     if (item == null || String.IsNullOrWhiteSpace(item.id) || String.IsNullOrWhiteSpace(item.accessRole))
                         throw new GoogleFailure(0, "Google returned an incomplete calendar list. Try again.");
                     if (!CanEdit(item.accessRole) && item.accessRole != "reader") continue;
+                    if (colors != null) { colors.Add(item); continue; }
                     calendars.Add(new CalendarSource {
                         key = Key(), id = item.id, role = item.accessRole, primary = item.primary,
                         name = item.summaryOverride ?? item.summary ?? item.id
@@ -258,6 +263,9 @@ namespace WarmModern
             var selected = new HashSet<string>(data.accounts.SelectMany(a => a.calendars).Where(c => c.selected).Select(c => c.id));
             return new {
                 changeError, warning, calendarAccess, photos = data.photos,
+                colorAccounts = data.colorAccounts.Select(a => new {
+                    a.key, a.name, a.lastSync, a.matched, a.issue, a.reconnect
+                }).ToArray(),
                 configured = Desktop(data) != null, included = included != null, ownClient = data.client != null,
                 driveKey = data.drive == null ? null : data.drive.key,
                 driveFromPhone = data.drive != null && data.drive.webClient != null,

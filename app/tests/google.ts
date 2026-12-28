@@ -34,6 +34,8 @@ const scope = 'https://www.googleapis.com/auth/';
 // server. Native browser redirects, PKCE, consent and API requests otherwise
 // follow the same code paths. All accounts and answers here are fictional.
 export class GoogleExample {
+  calendarColors = new Map<string, string>();
+  failColor = '';
   familyCalendars: { id: string; summary: string; accessRole: string }[] = [];
   calendarRules = new Map<
     string,
@@ -156,7 +158,10 @@ export class GoogleExample {
       // WebKit's Playwright adapter cannot synthesize an HTTP redirect.
       // Keep the test on the intercepted account page and navigate through
       // the same top-level callback, with the real return cookie and state.
-      if (context.browser()?.browserType().name() === 'webkit') {
+      if (
+        context.browser()?.browserType().name() === 'webkit' ||
+        query.get('scope')?.endsWith('/calendar.calendarlist')
+      ) {
         const target = redirect.href.replaceAll('&', '&amp;');
         return route.fulfill({
           status: 200,
@@ -378,6 +383,20 @@ export class GoogleExample {
       if (this.loseCreationReply) return { status: 503 };
       return { data: { id: entry.id, summary, timeZone } };
     }
+    const colorPath = route.match(
+      /^www\.googleapis\.com\/calendar\/v3\/users\/me\/calendarList\/([^/]+)$/,
+    );
+    if (colorPath) {
+      expect(method).toBe('PATCH');
+      expect(url.searchParams.get('colorRgbFormat')).toBe('true');
+      expect(headers['if-match']).toBe('"color-1"');
+      const id = decodeURIComponent(colorPath[1]);
+      if (id === this.failColor) return { status: 412 };
+      const { backgroundColor } = JSON.parse(body);
+      expect(JSON.parse(body)).toEqual({ backgroundColor });
+      this.calendarColors.set(identity + '/' + id, backgroundColor);
+      return { data: { id, backgroundColor } };
+    }
     if (route === 'www.googleapis.com/calendar/v3/users/me/calendarList') {
       expect(method).toBe('GET');
       expect(identity).toMatch(/@example\.test$/);
@@ -388,7 +407,11 @@ export class GoogleExample {
           url.searchParams.get('pageToken') === 'second/page'
             ? {
                 items: [
-                  ...this.familyCalendars,
+                  ...this.familyCalendars.map((c) => ({
+                    ...c,
+                    etag: '"color-1"',
+                    backgroundColor: this.calendarColors.get(identity + '/' + c.id),
+                  })),
                   {
                     id: 'school@group.calendar.google.com',
                     summary: 'School calendar',
@@ -405,6 +428,8 @@ export class GoogleExample {
                       identity === 'alex@example.test' ? 'Alex’s calendar' : 'Devon’s calendar',
                     primary: true,
                     accessRole: this.personalRole,
+                    etag: '"color-1"',
+                    backgroundColor: this.calendarColors.get(identity + '/' + identity),
                   },
                 ],
                 nextPageToken: 'second/page',

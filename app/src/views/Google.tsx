@@ -7,7 +7,7 @@ import { Button, Check, Confirm, FormActions, Modal } from '../ui.tsx';
 import { displayLabel } from '../domain/event-people.ts';
 import { CalendarLinks } from './CalendarLinks.tsx';
 import { PeoplePicker } from './PeoplePicker.tsx';
-import { FamilyCalendars } from './FamilyCalendars.tsx';
+import { CalendarColors, FamilyCalendars } from './FamilyCalendars.tsx';
 import type { SetupPage } from '../google.ts';
 
 export function GoogleHelp() {
@@ -48,10 +48,10 @@ function SetupGuide() {
               : 'You don’t need these steps. Family Calendar already includes Google sign-in. They’re here if you’d rather use your own Google project.'}
           </p>
           {google.ownClient &&
-            (google.accounts.length || google.driveKey ? (
+            (google.accounts.length || google.driveKey || google.colorAccounts?.length ? (
               <small>
-                To use the included sign-in, disconnect your calendars and Google Drive first, then
-                connect them again.
+                To use the included sign-in, stop color syncing and disconnect calendars and Google Drive
+                first.
               </small>
             ) : (
               <Button
@@ -95,6 +95,7 @@ function SetupGuide() {
           <li>View-only sign-in · calendar.events.readonly</li>
           <li>Create a family calendar · calendar.app.created</li>
           <li>Phone sharing · calendar.acls</li>
+          <li>Phone colors · calendar.calendarlist</li>
           <li>Photo selection · photospicker.mediaitems.readonly</li>
         </ul>
         {link('scopes', 'Data access')}
@@ -107,7 +108,7 @@ function SetupGuide() {
         </p>
         <div>
           {link('clients', 'Clients')}{' '}
-          {google.configured && !google.accounts.length && (
+          {google.configured && !google.accounts.length && !google.colorAccounts?.length && (
             <Button
               disabled={busy}
               kind="quiet"
@@ -121,10 +122,10 @@ function SetupGuide() {
             </Button>
           )}
         </div>
-        {!!google.accounts.length && (
+        {(!!google.accounts.length || !!google.colorAccounts?.length) && (
           <small>
-            Disconnect calendars before changing the client file. Review permissions at Google to revoke
-            this app’s access.
+            Stop color syncing and disconnect calendars before changing the client file. Review
+            permissions at Google to revoke this app’s access.
           </small>
         )}
         {link('connections', 'Review Google access')}
@@ -235,6 +236,9 @@ export function GoogleCalendars() {
           Remove {account.name}, its saved sign-in and all its calendar copies from this display. Events
           in Google and photos already in the album will stay where they are.
         </p>
+        {google.colorAccounts?.some((a) => a.name === account.name) && (
+          <p>Color syncing will stop for this account. Google keeps the last colors.</p>
+        )}
         <p>
           To revoke the app’s permission at Google too, open your Google Account’s third-party
           connections.
@@ -256,12 +260,17 @@ export function GoogleCalendars() {
     <Modal title="Google calendars" subtitle="Choose which calendars your household can see.">
       {google.problem && <p role="alert">{google.problem}</p>}
       {!google.configured && <GoogleSetup />}
+      {!google.accounts.length && !!google.colorAccounts?.length && (
+        <Button kind="quiet" onClick={() => open(<CalendarColors />)}>
+          Sync calendar colors
+        </Button>
+      )}
       {google.accounts.length > 0 && (
         <div class="profile-box google-box">
           <Button kind="primary" onClick={() => open(<FamilyCalendars />)} disabled={busy}>
             Family calendars
           </Button>
-          <small>Create or choose calendars for everyone and manage phone sharing.</small>
+          <small>Create or choose calendars, share them and sync colors on phones.</small>
         </div>
       )}
       <>
