@@ -1,8 +1,6 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Reflection;
-using System.Security.Cryptography;
 
 namespace WarmModern
 {
@@ -56,9 +54,25 @@ namespace WarmModern
         static bool Matches(string path, Stream source)
         {
             if (!File.Exists(path) || new FileInfo(path).Length != source.Length) return false;
-            using (var file = File.OpenRead(path))
-            using (var sha = SHA256.Create())
-                return sha.ComputeHash(file).SequenceEqual(sha.ComputeHash(source));
+            // This runs at every start. Comparing the bytes is several times
+            // faster than hashing both copies.
+            var left = new byte[1 << 16];
+            var right = new byte[left.Length];
+            using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1))
+                while (true)
+                {
+                    int count = Fill(file, left);
+                    if (count != Fill(source, right)) return false;
+                    for (int i = 0; i < count; i++) if (left[i] != right[i]) return false;
+                    if (count < left.Length) return true;
+                }
+        }
+
+        static int Fill(Stream source, byte[] buffer)
+        {
+            int total = 0, read;
+            while (total < buffer.Length && (read = source.Read(buffer, total, buffer.Length - total)) > 0) total += read;
+            return total;
         }
     }
 }

@@ -115,7 +115,7 @@ namespace WarmModern
         {
             if (limit < 1 || limit > MaxPhotos) throw new InvalidDataException("Make room in the photo album first.");
             if (selection != null) EndSelection(data);
-            var grant = SignIn(data.client, PhotosScope, cancel, false);
+            var grant = SignIn(Desktop(data), PhotosScope, cancel, false);
             if (!(grant.scope ?? "").Split(' ').Contains(PhotosScope))
                 throw new GoogleFailure(403, "Allow access to the photos you select, then try again.");
             Session session;

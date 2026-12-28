@@ -2,6 +2,7 @@
 family-wall.html -text
 *.jpg binary
 *.png binary
+*.webp binary
 *.wav binary
 
 # Both service workers derive their cache names from the exact bytes of these files.

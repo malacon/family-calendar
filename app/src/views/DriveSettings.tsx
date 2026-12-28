@@ -108,17 +108,19 @@ export function DriveSettings() {
             shopping sheet under Phones → Family lists. Paired browsers can still use private sharing.
           </small>
           <div class="google-box">
-            <Button
-              kind="text"
-              disabled={busy}
-              onClick={() =>
-                void task(async () => {
-                  await google.run({ action: 'setupPage', key: 'drive' });
-                })
-              }
-            >
-              Enable Drive API in your Google project
-            </Button>
+            {(!google.included || google.ownClient) && (
+              <Button
+                kind="text"
+                disabled={busy}
+                onClick={() =>
+                  void task(async () => {
+                    await google.run({ action: 'setupPage', key: 'drive' });
+                  })
+                }
+              >
+                Enable Drive API in your Google project
+              </Button>
+            )}
             {!google.configured && (
               <>
                 <p>

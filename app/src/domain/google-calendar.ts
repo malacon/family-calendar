@@ -32,10 +32,14 @@ export type Source = {
   allowEdits: boolean;
   lastSync: string | null;
   events: GoogleEvent[] | null;
+  // A calendar link sends its iCalendar text instead of events.
+  feed?: string | null;
   elsewhere: boolean;
 };
 export type Account = {
   fromPhone?: boolean;
+  // Holds the calendars added by private link. There is no Google account.
+  link?: boolean;
   key: string;
   issue: string | null;
   name: string;
@@ -51,6 +55,7 @@ export type GoogleOrigin = {
   reason: 'title' | 'similar' | 'default' | 'chosen' | 'series';
   source: string;
   label: string;
+  link: boolean;
   id: string;
   etag: string | null;
   seriesId: string | null;
@@ -117,6 +122,7 @@ export function googleEvents(sources: Source[], members: Member[], zone?: string
           endInstant: raw.end.dateTime,
           source: source.key,
           label: source.name,
+          link: source.feed != null,
           id: raw.id,
           etag: raw.etag,
           seriesId: raw.recurringEventId,

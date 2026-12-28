@@ -7,7 +7,7 @@ export function pictureUrl(id: string, google = false) {
 }
 
 export function foodUrl(name: string) {
-  return 'assets/' + name + '.jpg';
+  return 'assets/' + name + '.webp';
 }
 
 export const imageTypes = 'image/jpeg,image/png,image/webp';

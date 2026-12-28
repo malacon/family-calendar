@@ -1,6 +1,7 @@
 import type { Photo } from './domain/model.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { Account, GoogleChange } from './domain/google-calendar.ts';
+import { readFeed } from './domain/calendar-feed.ts';
+import type { Account, GoogleChange, Source } from './domain/google-calendar.ts';
 import { host, type Workspace } from './host.ts';
 
 export type SetupPage =
@@ -45,20 +46,37 @@ export type GoogleCommand =
   | { action: 'delete'; key: string; change: Pick<GoogleChange, 'id' | 'etag'> }
   | ({ action: 'create' | 'update' } & EventSave)
   | ({ action: 'updateSeries'; eventId: string } & EventSave)
-  | { action: 'status' | 'configure' | 'refresh' }
+  | { action: 'status' | 'configure' | 'useIncluded' | 'refresh' }
   | { action: 'connect'; editable: boolean; key?: string }
-  | { action: 'show'; key: string; editable: boolean; memberIds: string[] };
+  | { action: 'show'; key: string; editable: boolean; memberIds: string[]; name?: string }
+  | { action: 'addLink'; content: string; name: string; memberIds: string[] };
 export type Connections = {
   driveKey?: string | null;
   driveFromPhone?: boolean;
   shoppingSheet?: string | null;
   personal?: (import('./domain/day-sheet.ts').DailyLink & { code: string })[] | null;
   configured: boolean;
+  // Released builds include Family Calendar's own Google sign-in. A household
+  // can still bring a client from its own Google project.
+  included?: boolean;
+  ownClient?: boolean;
   accounts: Account[];
   photos: Photo[];
   changeError?: string | null;
   warning?: string | null;
 };
+
+// Repeating events in a calendar link are worked out here. Google does it for
+// a signed-in calendar.
+function withEvents(source: Source): Source {
+  if (!source.feed) return source;
+  const { events, complete } = readFeed(source.key, source.feed);
+  const issue = complete ? source.issue : 'This calendar has too many events to show them all.';
+  return { ...source, events, issue };
+}
+
+export const usesIncluded = (google: Pick<Connections, 'included' | 'ownClient'>) =>
+  !!google.included && !google.ownClient;
 
 export function useGoogle(workspace: Workspace) {
   const [state, setState] = useState<Connections>({ configured: false, accounts: [], photos: [] });
@@ -99,9 +117,12 @@ export function useGoogle(workspace: Workspace) {
       window.removeEventListener('online', refresh);
     };
   }, [workspace, run]);
-  const sources = useMemo(
-    () => state.accounts.flatMap((a) => a.calendars.filter((c) => c.selected)),
-    [state],
-  );
-  return { ...state, sources, problem, run, refreshing };
+  const calendars = useMemo(() => {
+    const shown = (accounts: Account[]) =>
+      accounts.flatMap((a) => a.calendars.filter((c) => c.selected).map(withEvents));
+    const accounts = state.accounts.filter((a) => !a.link);
+    const links = shown(state.accounts.filter((a) => a.link));
+    return { accounts, links, sources: [...shown(accounts), ...links] };
+  }, [state]);
+  return { ...state, ...calendars, problem, run, refreshing };
 }

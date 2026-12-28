@@ -4,12 +4,12 @@ Open **Family Calendar** from the Windows desktop or Start menu. For installatio
 
 ## Target
 
-The Fujitsu LIFEBOOK T937 is the landscape countertop display and development PC. Open full screen by default, allow the family to opt out, and leave the ordinary Windows desktop available with F11 or Esc. Windows sign-in, startup and power settings remain separate decisions.
+The Fujitsu LIFEBOOK T937 is the landscape countertop display and development PC. Open full screen by default, allow the family to opt out, and leave the ordinary Windows desktop available with F11 or Esc. The family can make the PC a [dedicated display](docs/adr/0017-turn-a-pc-into-a-dedicated-display-reversibly.md), which changes its startup and sleep settings until they turn it off. Windows sign-in stays with the owner.
 
 ## What the household can do
 
 - Use Home, Calendar, Lists, Meals, Family and Photos. Keep the cream and terracotta palette, illustrated next-meal card, month grid, timed weekly columns, split agenda and expandable wall view. The 13.3-inch screen needs generous touch targets.
-- Sign in with several Google accounts and choose personal or shared calendars. New appointments and edits go directly to Google Calendar. Each calendar can be view-only. A complete offline copy remains readable through a temporary outage. Earlier PC-only events and the separate Demo calendar are view-only.
+- Sign in with several Google accounts and choose personal or shared calendars. New appointments and edits go directly to Google Calendar. Each calendar can be view-only. A [private calendar link](app/GOOGLE.md#show-a-calendar-without-signing-in) shows an iCloud, Outlook or Google calendar without a sign-in. A complete offline copy remains readable through a temporary outage. Earlier PC-only events and the separate Demo calendar are view-only.
 - Identify who an event is for independently of the calendar that holds it. A clear name in the title takes priority over the calendar default. Correct a display label without sending invitations or moving a Google appointment.
 - Keep household chores, lists, meal plans, recipes and cookbook pages on this PC. Read pages locally or [confirm a single page for ChatGPT or Claude](app/OFFLINE.md#read-a-page-with-chatgpt-or-claude). Send reviewed ingredients to groceries. Back up the household separately from connected accounts.
 - Choose pictures from Google Photos or local files for offline slideshows. Select again for new Google pictures. The frame opens after two idle minutes by default, waits for editors to close and consumes the first tap when returning to the dashboard.
@@ -30,7 +30,7 @@ Use the [Windows checks](app/TESTING.md) for sample accounts, offline recovery a
 - [Choose and schedule photo galleries](https://github.com/malacon/family-calendar/issues/10) from the Photo album. Play any gallery on demand or set an everyday default, switch to Nighttime across midnight and show Christmas on a single date or throughout a chosen date range. Let the family choose which gallery takes priority when schedules overlap.
 - Evaluate automatic photo updates if Google grants access for ambient displays. Keep the current selection process available for households that prefer it.
 - Verify the companion with physical phones, live Google consent and separately owned Drive accounts before relying on sync while the display sleeps.
-- After on-device checks, decide whether to launch at Windows sign-in and recover automatically from crashes.
+- Finish [Google’s review of the shared sign-in](docs/google-verification.md) and get a [Windows signing certificate](app/RELEASING.md#sign-for-windows), so anyone can set up a display without warnings.
 
 ## What the reference does
 

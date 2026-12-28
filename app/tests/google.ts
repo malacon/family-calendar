@@ -27,7 +27,7 @@ export type GoogleRequest = {
   headers: IncomingMessage['headers'];
   body: string;
 };
-export type GoogleResponse = { status?: number; data?: unknown };
+export type GoogleResponse = { status?: number; data?: unknown; text?: string; location?: string };
 const scope = 'https://www.googleapis.com/auth/';
 
 // The isolated TEST_BUILD translates Google HTTPS requests to this loopback
@@ -35,6 +35,8 @@ const scope = 'https://www.googleapis.com/auth/';
 // follow the same code paths. All accounts and answers here are fictional.
 export class GoogleExample {
   events: Record<string, SampleEvent[]> = {};
+  // Private calendar links, by host and path.
+  links: Record<string, GoogleResponse> = {};
   series: Record<string, SampleEvent> = {};
   failPage: Record<string, number> = {};
   expandedSeries: SampleEvent[] = [];
@@ -81,6 +83,14 @@ export class GoogleExample {
       if (Buffer.isBuffer(result.data)) {
         res.writeHead(200, { 'Content-Type': 'image/jpeg' });
         res.end(result.data);
+        return;
+      }
+      if (result.text !== undefined || result.location) {
+        res.writeHead(result.status ?? (result.location ? 302 : 200), {
+          'Content-Type': 'text/calendar; charset=utf-8',
+          ...(result.location && { Location: result.location }),
+        });
+        res.end(result.text);
         return;
       }
       res.writeHead(result.status ?? 200, { 'Content-Type': 'application/json' });
@@ -169,6 +179,12 @@ export class GoogleExample {
 
   async answer({ url, headers, method, body }: GoogleRequest): Promise<GoogleResponse | undefined> {
     const route = url.host + url.pathname;
+    if (this.links[route]) {
+      expect(method).toBe('GET');
+      expect(headers.authorization).toBeUndefined();
+      expect(headers.cookie).toBeUndefined();
+      return this.links[route];
+    }
     if (url.host === 'console.cloud.google.com' || url.host === 'myaccount.google.com') {
       expect(headers.authorization).toBeUndefined();
       expect(method).toBe('GET');

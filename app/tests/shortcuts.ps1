@@ -18,6 +18,7 @@ if ((Get-CalendarBuildKind $testAssembly) -ne 'Test' -or (Get-CalendarBuildKind 
 
 $files = @{}
 foreach ($name in $shipAssembly.GetManifestResourceNames()) {
+    if ($name -in 'GoogleClient.json','UpdateKey.xml') { continue } # Read from memory, never unpacked.
     if (-not $name.StartsWith('FamilyCalendar/')) { throw "Unexpected resource $name" }
     $one = $testAssembly.GetManifestResourceStream($name)
     $two = $shipAssembly.GetManifestResourceStream($name)
@@ -36,7 +37,7 @@ foreach ($name in $shipAssembly.GetManifestResourceNames()) {
         $files[$name.Substring('FamilyCalendar/'.Length)] = $testHash
     } finally { $one.Dispose(); $two.Dispose() }
 }
-if (-not $files.ContainsKey('Family Calendar Sharing.exe') -or $files.Count -ne $testAssembly.GetManifestResourceNames().Count) {
+if (-not $files.ContainsKey('Family Calendar Sharing.exe') -or $files.Count -ne @($testAssembly.GetManifestResourceNames() -ne 'UpdateKey.xml').Count) {
     throw 'Different resource inventories.'
 }
 

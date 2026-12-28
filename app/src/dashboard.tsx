@@ -18,6 +18,7 @@ import {
 } from './context.ts';
 import { googleEvents } from './domain/google-calendar.ts';
 import { useGoogle } from './google.ts';
+import { useUpdates } from './updates.ts';
 import { forgetDriveFolder, useDrive } from './drive.ts';
 import { useWeather } from './weather.ts';
 import { usePhoneRequests, usePhones } from './companion/access.ts';
@@ -39,6 +40,9 @@ import { Meals } from './views/Meals.tsx';
 import { PhotoFrame } from './views/Photos.tsx';
 import { Recovery } from './views/Recovery.tsx';
 import { Guide } from './views/Guide.tsx';
+import { Setup } from './views/Settings.tsx';
+import { FinishSetup } from './views/FirstRun.tsx';
+import { Admin } from './views/Admin.tsx';
 import './styles/base.css';
 import './styles/home.css';
 import './styles/calendar.css';
@@ -81,6 +85,7 @@ function Root() {
       if (status.workspace !== workspace) await host('activate', { workspace });
       setSession({ ...status, workspace, data });
       setFailure(undefined);
+      if (status.resumeSharing) void phones.resume();
     } catch (reason) {
       setFailure({ message: describe(reason), workspace });
     }
@@ -180,12 +185,14 @@ function DashboardApp({
   );
   const [busy, setBusy] = useState(false);
   const inProgress = useRef(false);
+  const nextView = useRef<() => void>();
   const toastTimer = useRef<number>();
   const previousDate = useRef(today);
   const showIdle = useCallback(() => setFrame('idle'), []);
 
   useIdle(data.preferences.idleMinutes, !!frame || !!dialogs.length || busy || !!error, showIdle);
 
+  const updates = useUpdates(time, !!dialogs.length || busy || google.refreshing);
   const requestDisplay = session.fullscreen && keepAwake && duringHours(time, displayHours);
   useEffect(() => {
     void host('awake', { value: requestDisplay }).catch((reason) => setError(describe(reason)));
@@ -234,10 +241,13 @@ function DashboardApp({
   const task = async (operation: () => Promise<void>) => {
     if (inProgress.current) return false;
     inProgress.current = true;
+    nextView.current = undefined;
     setBusy(true);
     setError('');
+    let show: (() => void) | undefined;
     try {
       await operation();
+      show = nextView.current;
       return true;
     } catch (reason) {
       setError(describe(reason));
@@ -245,6 +255,7 @@ function DashboardApp({
     } finally {
       inProgress.current = false;
       setBusy(false);
+      show?.();
     }
   };
 
@@ -322,8 +333,24 @@ function DashboardApp({
     setError('');
     setDialogs([]);
   };
+  // Creating the household switches out of Demo and starts this component
+  // again, which moves first-run setup on to its second step.
+  useEffect(() => {
+    if (session.firstRun) open(<Admin>{workspace === 'family' ? <FinishSetup /> : <Setup />}</Admin>);
+  }, []);
+  const finishSetup = () =>
+    void task(async () => {
+      await host('finishSetup');
+      setSession({ ...committed.current, firstRun: false });
+      closeAll();
+    });
   const go: ActiveApp['go'] = (next, where = {}) => {
-    if (inProgress.current) return;
+    // Someone can check off a chore and tap a menu button before Windows has
+    // saved it. Open that view right after the save. Stay here if it fails.
+    if (inProgress.current) {
+      nextView.current = () => go(next, where);
+      return;
+    }
     closeAll();
     if (next === 'Photos') {
       setFrame('manual');
@@ -383,9 +410,17 @@ function DashboardApp({
     voice,
     phones,
     setAdminPin: (adminPin) => setSession({ ...session, adminPin }),
+    setDedicated: (dedicated) =>
+      setSession({
+        ...committed.current,
+        dedicated,
+        launchFullscreen: dedicated || committed.current.launchFullscreen,
+      }),
+    finishSetup,
     weather,
     google,
     drive,
+    updates,
     album: [
       ...data.photos,
       ...google.photos

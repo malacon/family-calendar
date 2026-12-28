@@ -85,6 +85,80 @@ function WeatherStep({ token, city }: { token: string; city?: string }) {
   );
 }
 
+function LinkStep({ token }: { token: string }) {
+  const [link, setLink] = useState('');
+  const [name, setName] = useState('');
+  const [busy, wait] = useState(false);
+  const [message, report] = useState('');
+  async function add() {
+    wait(true);
+    report('');
+    try {
+      const reply = await exchange({ action: 'addCalendarLink', token, link, name });
+      if (reply.status === 'saved') {
+        setLink('');
+        setName('');
+        report('Calendar added to the display');
+      } else if (reply.status === 'linkProblem') report(reply.message);
+      else
+        report(
+          reply.status === 'retry'
+            ? 'Close any settings on the display and try again.'
+            : 'Check setup access and the link, then try again.',
+        );
+    } catch {
+      report('Couldn’t reach the display. Look for the calendar there before trying again.');
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <details>
+      <summary>Calendar link</summary>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void add();
+        }}
+      >
+        <p>
+          Paste a private iCal link from Google, iCloud or Outlook. Nobody has to sign in, and the
+          display can only read that calendar.
+        </p>
+        <label>
+          Private iCal link
+          <input
+            inputMode="url"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellcheck={false}
+            maxLength={2000}
+            required
+            value={link}
+            disabled={busy}
+            onInput={(e) => setLink(e.currentTarget.value)}
+          />
+        </label>
+        <label>
+          Calendar name (optional)
+          <input
+            maxLength={80}
+            value={name}
+            disabled={busy}
+            onInput={(e) => setName(e.currentTarget.value)}
+          />
+        </label>
+        <small>
+          Anyone with this link can read the calendar. The display keeps it protected and doesn’t save it
+          on this phone.
+        </small>
+        <button disabled={busy || !link.trim()}>{busy ? 'Checking…' : 'Add calendar'}</button>
+      </form>
+      {message && <p role="status">{message}</p>}
+    </details>
+  );
+}
+
 export function Checklist({
   photos,
   progress,
@@ -187,7 +261,12 @@ export function Checklist({
           : Math.ceil(progress.remainingMs / 60000) + ' minutes left'}
       </div>
       <h1>Household setup</h1>
-      <p>Skip any step. Choose where to sign in to Google.</p>
+      <p>
+        Skip any step.{' '}
+        {progress.phoneSignIn
+          ? 'Choose where to sign in to Google.'
+          : 'Sign in to Google on the display.'}
+      </p>
       <button disabled={busy} onClick={() => void settings()}>
         People and display
       </button>
@@ -196,20 +275,24 @@ export function Checklist({
       <details open>
         <summary>{progress.calendars ? 'Calendar connected' : 'Google calendars'}</summary>
         <p>
-          Sign in here to share specific calendars in view-only mode, or use the display for editing
-          access.
+          {progress.phoneSignIn
+            ? 'Sign in here to share specific calendars in view-only mode, or use the display for editing access.'
+            : 'Google asks you to sign in on the display itself.'}
         </p>
-        <button disabled={busy} onClick={() => connect('calendars')}>
-          Connect calendars on this phone
-        </button>
+        {progress.phoneSignIn && (
+          <button disabled={busy} onClick={() => connect('calendars')}>
+            Connect calendars on this phone
+          </button>
+        )}
         <button disabled={busy} onClick={() => void request('calendars')}>
           Open calendars on display
         </button>
       </details>
+      <LinkStep token={token} />
       <details>
         <summary>{progress.album ? 'Album ready' : 'Slideshow photos'}</summary>
         <p>Choose photos on the display or use the Photos tab if this device can send pictures.</p>
-        {photos && (
+        {photos && progress.phoneSignIn && (
           <button disabled={busy} onClick={() => connect('photos')}>
             Connect Google Photos on this phone
           </button>
@@ -221,7 +304,7 @@ export function Checklist({
       <details>
         <summary>{progress.drive ? 'Drive connected' : 'Google Drive'}</summary>
         <p>Optional. The household owner can save grocery changes in their own Drive folder.</p>
-        {progress.allowDrive && (
+        {progress.allowDrive && progress.phoneSignIn && (
           <button disabled={busy} onClick={() => connect('drive')}>
             {progress.drive ? 'Reconnect Drive on this phone' : 'Connect Drive on this phone'}
           </button>
@@ -230,7 +313,7 @@ export function Checklist({
           Open Drive on display
         </button>
       </details>
-      {progress.allowDrive && (
+      {progress.allowDrive && progress.phoneSignIn && (
         <ListProjectFields
           key={progress.session}
           save={async (project) => {

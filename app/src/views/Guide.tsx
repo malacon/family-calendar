@@ -35,10 +35,11 @@ const topics: Topic[] = [
     title: 'Google',
     heading: 'Connect Google calendars',
     tips: [
-      'Open your household on Home. Tap Settings, then Connections → Google calendars. Set up the Google client once on this PC. Each person signs in through their browser.',
+      'Open your household on Home. Tap Settings, then Connections → Google calendars. Tap Connect a Google account. Each person signs in through their browser.',
       'Tap Add by a calendar. Choose one or more people or Everyone, then decide whether anyone at this display can edit it. Tap Manage to change those choices or stop showing it.',
       'Names in a title take priority over calendar defaults. Show for lets you choose people for one appointment or an entire series on this display. Automatic follows the series, then the title and calendar. These choices send no invitations.',
       'Tap + Event to create an appointment. Choose a calendar, then Save to Google. Check Google calendars to refresh or reconnect. If offline, you can still read the last complete copy. An unsaved draft stays in the open form.',
+      'To show an iCloud, Outlook or Google calendar without signing in, copy its private iCal link into Settings → Connections → Calendar links. It’s easier to paste on a paired phone with setup access. These calendars are view-only.',
       'Google checks for updates every ten minutes. The schedule covers the last twelve months and the next eighteen. Earlier appointments saved only on this PC are available under Settings → Backup & demo → Earlier on this PC.',
     ],
   },
@@ -97,6 +98,7 @@ const topics: Topic[] = [
     tips: [
       'The display opens full screen by default. Tap the full-screen icon on Home or press F11. Expand on Calendar hides the bottom menu. Tap Show menu or press Esc to bring it back.',
       'Settings → Display has an Opening view for the first screen and full-screen launch, plus Awake hours. Full-screen launch covers Demo and your household. The app can keep a plugged-in screen awake while it is in front and full screen.',
+      'Settings → Household → Updates shows when the calendar last looked for a new version. Updates install overnight on an unused display. Turn them off there if you’d rather choose when.',
       'Windows still controls sign-in and sleep. The app cannot wake a sleeping computer. Press F1 from a dashboard view to return to this guide.',
     ],
   },

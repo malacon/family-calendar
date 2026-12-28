@@ -108,6 +108,12 @@ export const phoneRequest = v.variant('action', [
     clientId: v.pipe(v.string(), v.check(validClient)),
     apiKey: v.pipe(v.string(), v.check(validPickerKey)),
   }),
+  v.strictObject({
+    action: v.literal('addCalendarLink'),
+    token,
+    link: label(2000),
+    name: text(80),
+  }),
   v.strictObject({ action: v.literal('reviewGoogle'), token }),
   v.strictObject({ action: v.literal('shareGooglePhotos'), token }),
   v.strictObject({ action: v.literal('cancelGoogle'), token }),
@@ -157,6 +163,7 @@ export type SetupProgress = {
   calendars: boolean;
   drive: boolean;
   allowDrive?: boolean;
+  phoneSignIn?: boolean;
   album: boolean;
 };
 // Validate the durable subset separately. Setup privileges and calendar rows
@@ -227,6 +234,7 @@ export type PhoneResponse =
   | GoogleOptions
   | { status: 'googleReserved'; ticket: string; needsClient: boolean }
   | { status: 'googleProblem' }
+  | { status: 'linkProblem'; message: string }
   | { status: 'photoProgress'; message: string; complete: boolean }
   | SharedView
   | { status: 'cities'; places: { id: string; name: string }[] }

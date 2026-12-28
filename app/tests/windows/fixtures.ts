@@ -59,10 +59,17 @@ export const top = (p: Page) => p.locator('dialog[open]').last();
 export const action = (p: Page, name: string) => top(p).getByRole('button', { name, exact: true });
 export const field = (p: Page, label: string) => top(p).getByLabel(label, { exact: true });
 const settings = {
-  Household: ['Family members', 'Name & servings', 'Weather location', 'Administrator PIN'],
+  Household: [
+    'Family members',
+    'Name & servings',
+    'Weather location',
+    'Dedicated display',
+    'Updates',
+    'Administrator PIN',
+  ],
   Display: ['Opening view', 'Awake hours', 'Slideshow timing', 'Photo album', 'Voice commands'],
   Phones: ['Phone companion', 'Paired devices', 'Family lists', 'Grocery activity'],
-  Connections: ['Google calendars', 'Google Drive', 'Cookbook reader'],
+  Connections: ['Google calendars', 'Calendar links', 'Google Drive', 'Cookbook reader'],
   'Backup & demo': ['Backup & recovery', 'Earlier on this PC', 'Switch to demo', 'Reset demo'],
 };
 export const section = (p: Page, name: keyof typeof settings) =>
