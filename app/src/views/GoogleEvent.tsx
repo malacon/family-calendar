@@ -90,23 +90,33 @@ export function GoogleEventEditor({
     setError,
   } = useApp();
   const sources = google.sources.filter((c) => c.allowEdits);
+  const original = google.sources.find((c) => c.key === event?.google?.source);
+  const canChoose = !event || ((!event.google?.seriesId || series) && !!original?.moveTargets?.length);
   const choices = google.accounts.flatMap((a) =>
     a.calendars
       .filter((c) => c.selected && c.allowEdits)
+      .filter((c) => !event || c.key === original?.key || original?.moveTargets?.includes(c.key))
       .map((c) => ({
         value: c.key,
         name: c.name + (google.accounts.length > 1 ? ' · ' + a.name : ''),
       })),
   );
-  const [sourceKey, setSourceKey] = useState(
-    () =>
-      event?.google?.source ??
+  const [sourceKey, setSourceKey] = useState(() => {
+    if (event?.google) return event.google.source;
+    // Once the household assigns destinations, never silently save to
+    // another person's calendar if a destination is missing or read-only.
+    if (google.sources.some((s) => s.familyDefault)) {
+      const person = page === 'Calendar' ? (calendar.person ?? undefined) : undefined;
+      return sources.find((s) => s.familyDefault && s.memberIds[0] === person)?.key ?? '';
+    }
+    return (
       sources.find((s) =>
         calendar.person === null ? !s.memberIds.length : s.memberIds.includes(calendar.person ?? ''),
       )?.key ??
       sources[0]?.key ??
-      '',
-  );
+      ''
+    );
+  });
   const [draft, set] = useState(() =>
     event
       ? { ...event, lastDay: event.google?.endDay !== event.day ? (event.google?.endDay ?? null) : null }
@@ -133,8 +143,13 @@ export function GoogleEventEditor({
   const outside =
     !!draft.day && (draft.day > through || (!series && (draft.lastDay || draft.day) < before));
   const visible = google.sources.find((c) => c.key === sourceKey);
-  const source = visible?.allowEdits ? visible : undefined;
-  const lostAccess = !!event && (!visible?.lastSync || !visible.editPreference);
+  const moving = !!event?.google && sourceKey !== event.google.source;
+  const source =
+    visible?.allowEdits &&
+    (!moving || (original?.allowEdits && original.moveTargets?.includes(sourceKey)))
+      ? visible
+      : undefined;
+  const lostAccess = !!event && (!original?.lastSync || !original.editPreference);
   useLayoutEffect(() => {
     if (!lostAccess || busy) return;
     // Drop all child pickers and confirmation dialogs, which can still
@@ -143,12 +158,12 @@ export function GoogleEventEditor({
     notify('This calendar no longer allows editing here.');
   }, [lostAccess, busy]);
   const chosen =
-    choice === undefined ? (event?.google ? visible?.labels?.[event.google.id] : undefined) : choice;
+    choice === undefined ? (event?.google ? original?.labels?.[event.google.id] : undefined) : choice;
   const { people, reason, automatic } = titleMatcher(data.members)(
     draft.title,
     visible?.memberIds,
     chosen ?? undefined,
-    event?.google?.seriesId ? visible?.labels?.[event.google.seriesId] : undefined,
+    event?.google?.seriesId ? original?.labels?.[event.google.seriesId] : undefined,
   );
   const shownFor = displayLabel(data.members, people);
   const save = (change: GoogleChange, local: boolean) =>
@@ -156,17 +171,28 @@ export function GoogleEventEditor({
       if (!source) throw Error('Choose an editable Google calendar.');
       const payload = { key: source.key, change, changeLabel: choice !== undefined, memberIds: choice };
       const saved = await google.run(
-        local && event?.google
+        moving && event?.google
           ? {
-              action: 'labelEvent',
-              sourceKey: source.key,
+              action: 'move',
+              key: event.google.source,
+              destinationKey: source.key,
               eventId: series?.occurrenceId ?? event.google.id,
               series: !!series,
-              memberIds: choice ?? null,
+              change: { id: change.id, etag: change.etag },
+              changeLabel: choice !== undefined,
+              memberIds: choice,
             }
-          : series
-            ? { action: 'updateSeries', eventId: series.occurrenceId, ...payload }
-            : { action: event ? 'update' : 'create', ...payload },
+          : local && event?.google
+            ? {
+                action: 'labelEvent',
+                sourceKey: source.key,
+                eventId: series?.occurrenceId ?? event.google.id,
+                series: !!series,
+                memberIds: choice ?? null,
+              }
+            : series
+              ? { action: 'updateSeries', eventId: series.occurrenceId, ...payload }
+              : { action: event ? 'update' : 'create', ...payload },
       );
       if (page === 'Calendar' && !outside) {
         const person =
@@ -179,13 +205,15 @@ export function GoogleEventEditor({
       }
       close();
       notify(
-        local
-          ? 'Updated on this display'
-          : saved.warning
-            ? 'Saved to Google · Check offline copy'
-            : outside
-              ? 'Saved to Google · Outside the display range'
-              : 'Saved to Google Calendar',
+        moving
+          ? saved.warning || 'Moved to ' + source.name
+          : local
+            ? 'Updated on this display'
+            : saved.warning
+              ? 'Saved to Google · Check offline copy'
+              : outside
+                ? 'Saved to Google · Outside the display range'
+                : 'Saved to Google Calendar',
       );
     });
   const submit = () => {
@@ -206,6 +234,34 @@ export function GoogleEventEditor({
       change.title === event.title &&
       change.notes === event.notes &&
       change.location === event.location;
+    if (moving) {
+      if (!unchanged)
+        return setError(
+          'Move and edit separately. Choose the original calendar to save your other changes first.',
+        );
+      return open(
+        <Confirm
+          title={series ? 'Move the whole series?' : 'Move this event?'}
+          action="Confirm move"
+          destructive={false}
+          onConfirm={() => {
+            close();
+            void save(change, false);
+          }}
+        >
+          <p>
+            Move “{draft.title}” from {original?.name} to{' '}
+            {choices.find((c) => c.value === sourceKey)?.name}?
+          </p>
+          {series && <p>This includes past and future dates, including individual changes.</p>}
+          <p>
+            The destination calendar becomes the organizer. People with access to it may see the event
+            details.
+          </p>
+          {event?.google?.guests && <p>Google will notify the guests.</p>}
+        </Confirm>,
+      );
+    }
     if (unchanged && choice === undefined) return close();
     if (unchanged || !series) return void save(change, !!unchanged);
     open(
@@ -281,8 +337,18 @@ export function GoogleEventEditor({
       footer={
         <FormActions
           disabled={!source}
-          onDelete={!series && event && source ? remove : undefined}
-          save={busy ? 'Saving…' : series ? 'Save series' : 'Save to Google'}
+          onDelete={!moving && !series && event && source ? remove : undefined}
+          save={
+            busy
+              ? 'Saving…'
+              : moving
+                ? series
+                  ? 'Move series'
+                  : 'Move event'
+                : series
+                  ? 'Save series'
+                  : 'Save to Google'
+          }
         />
       }
     >
@@ -342,21 +408,26 @@ export function GoogleEventEditor({
         )}
         <div class="field-row">
           <DayField label={series ? 'First date' : 'Date'} value={draft.day} onValue={moveFirst} />
-          {event ? (
+          {!canChoose && !moving ? (
             <div class="field">
               <span>Google calendar</span>
-              <strong>{event.google?.label}</strong>
+              <strong>{event?.google?.label}</strong>
+              {event?.google?.seriesId && <small>Use Edit series to move all dates.</small>}
+              {!event?.google?.seriesId && original?.allowEdits && (
+                <small>To move, enable another calendar this account can edit.</small>
+              )}
             </div>
           ) : (
             <Choice
               label="Google calendar"
               value={sourceKey}
-              choices={choices}
+              choices={source ? choices : [{ value: '', name: 'Choose a calendar' }, ...choices]}
               onValue={setSourceKey}
               required
             />
           )}
         </div>
+        {moving && <small>Move first, then reopen to change event details.</small>}
         {outside && (
           <p class="sync-message" role="status">
             <strong>Outside the display range.</strong> Google Calendar will save this appointment. This

@@ -106,7 +106,11 @@ function CalendarHeading() {
 }
 
 function Legend() {
-  const { schedule: data, calendar, setCalendar } = useApp();
+  const { schedule: data, calendar, setCalendar, google, workspace } = useApp();
+  const shared =
+    (workspace === 'family' &&
+      google.sources.find((s) => s.familyDefault && !s.memberIds.length)?.name) ||
+    'Everyone';
   const selected = calendar.person;
   const focus = (id?: string | null) =>
     setCalendar({ ...calendar, person: selected === id ? undefined : id });
@@ -137,11 +141,11 @@ function Legend() {
         type="button"
         aria-pressed={selected === null}
         title="Shared events only"
-        aria-label="Everyone · shared events only"
+        aria-label={shared + ' · shared events only'}
         onClick={() => focus(null)}
       >
         <i style={{ background: palette.Teal }} />
-        Everyone
+        {shared}
       </button>
     </aside>
   );

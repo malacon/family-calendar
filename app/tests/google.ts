@@ -34,6 +34,11 @@ const scope = 'https://www.googleapis.com/auth/';
 // server. Native browser redirects, PKCE, consent and API requests otherwise
 // follow the same code paths. All accounts and answers here are fictional.
 export class GoogleExample {
+  familyCalendars: { id: string; summary: string; accessRole: string }[] = [];
+  calendarRules = new Map<
+    string,
+    { id: string; etag: string; role: string; scope: { type: string; value: string } }
+  >();
   events: Record<string, SampleEvent[]> = {};
   // Private calendar links, by host and path.
   links: Record<string, GoogleResponse> = {};
@@ -41,6 +46,7 @@ export class GoogleExample {
   failPage: Record<string, number> = {};
   expandedSeries: SampleEvent[] = [];
   failWrite = 0;
+  loseCreationReply = false;
   holdRefresh?: Promise<void>;
   holdSeries?: Promise<void>;
   holdWrite?: Promise<void>;
@@ -198,7 +204,9 @@ export class GoogleExample {
       expect(query.get('code_challenge_method')).toBe('S256');
       expect(query.get('state')!.length).toBeGreaterThan(30);
       expect(query.get('redirect_uri')).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
-      expect(query.get('access_type')).toBe(query.get('scope') === photosScope ? 'online' : 'offline');
+      expect(query.get('access_type')).toBe(
+        [photosScope, createScope, sharingScope].includes(query.get('scope')!) ? 'online' : 'offline',
+      );
       this.grant = query;
       this.scopes = query.get('scope')!;
       const redirect = new URL(query.get('redirect_uri')!);
@@ -242,12 +250,13 @@ export class GoogleExample {
       expect(createHash('sha256').update(form.get('code_verifier')!).digest('base64url')).toBe(
         this.grant!.get('code_challenge'),
       );
-      if (this.scopes !== photosScope) this.accountScopes.set(this.account, this.scopes);
+      const online = this.grant!.get('access_type') === 'online';
+      if (!online) this.accountScopes.set(this.account, this.scopes);
       return {
         data: {
           access_token: 'fake-access-' + this.account,
           expires_in: 3599,
-          refresh_token: this.scopes === photosScope ? undefined : 'fake-refresh-' + this.account,
+          refresh_token: online ? undefined : 'fake-refresh-' + this.account,
           token_type: 'Bearer',
           scope: this.scopes,
         },
@@ -318,6 +327,57 @@ export class GoogleExample {
       };
     }
     const identity = headers.authorization?.replace(/^Bearer fake-access-/, '');
+    const acl = route.match(
+      /^www\.googleapis\.com\/calendar\/v3\/calendars\/([^/]+)\/acl(?:\/([^/]+))?$/,
+    );
+    if (acl) {
+      const id = decodeURIComponent(acl[1]);
+      expect(this.familyCalendars.some((c) => c.id === id)).toBeTruthy();
+      if (method === 'GET') {
+        const items = [...this.calendarRules]
+          .filter(([key]) => key.startsWith(id + '/'))
+          .map(([, r]) => r);
+        return url.searchParams.has('pageToken')
+          ? { data: { items } }
+          : {
+              data: {
+                items: [
+                  { id: 'owner', etag: '"1"', role: 'owner', scope: { type: 'user', value: identity } },
+                ],
+                nextPageToken: 'more',
+              },
+            };
+      }
+      const entry = body && JSON.parse(body);
+      const ruleId = acl[2] ? decodeURIComponent(acl[2]) : 'user:' + entry.scope.value;
+      const key = id + '/' + ruleId;
+      const previous = this.calendarRules.get(key);
+      if (method !== 'POST' && (!previous || headers['if-match'] !== previous.etag))
+        return { status: 412 };
+      if (method === 'DELETE') {
+        this.calendarRules.delete(key);
+        return { status: 204 };
+      }
+      expect(url.searchParams.get('sendNotifications')).toBe('true');
+      expect(method).toBe(previous ? 'PUT' : 'POST');
+      expect(entry.scope.type).toBe('user');
+      const rule = { ...entry, id: ruleId, etag: previous ? '"updated"' : '"first"' };
+      this.calendarRules.set(key, rule);
+      return { data: rule };
+    }
+    if (route === 'www.googleapis.com/calendar/v3/calendars') {
+      expect(method).toBe('POST');
+      const { summary, timeZone } = JSON.parse(body);
+      expect(timeZone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+      const entry = {
+        id: 'family' + this.familyCalendars.length + '@group.calendar.google.com',
+        summary,
+        accessRole: 'owner',
+      };
+      this.familyCalendars.push(entry);
+      if (this.loseCreationReply) return { status: 503 };
+      return { data: { id: entry.id, summary, timeZone } };
+    }
     if (route === 'www.googleapis.com/calendar/v3/users/me/calendarList') {
       expect(method).toBe('GET');
       expect(identity).toMatch(/@example\.test$/);
@@ -328,6 +388,7 @@ export class GoogleExample {
           url.searchParams.get('pageToken') === 'second/page'
             ? {
                 items: [
+                  ...this.familyCalendars,
                   {
                     id: 'school@group.calendar.google.com',
                     summary: 'School calendar',
@@ -349,6 +410,27 @@ export class GoogleExample {
                 nextPageToken: 'second/page',
               },
       };
+    }
+    const move = route.match(
+      /^www\.googleapis\.com\/calendar\/v3\/calendars\/([^/]+)\/events\/([^/]+)\/move$/,
+    );
+    if (move) {
+      const id = decodeURIComponent(move[1]);
+      const eventId = decodeURIComponent(move[2]);
+      const target = url.searchParams.get('destination')!;
+      expect(method).toBe('POST');
+      expect(identity).toBe(id);
+      expect(body).toBe('');
+      expect(url.searchParams.get('sendUpdates')).toBe('all');
+      if (this.failWrite) return { status: this.failWrite };
+      const entries = this.events[id];
+      const event = this.series[eventId] ?? entries.find((e) => e.id === eventId);
+      if (!event) return { status: 404 };
+      if (headers['if-match'] !== event.etag) return { status: 412 };
+      const moving = entries.filter((e) => e.id === eventId || e.recurringEventId === eventId);
+      this.events[id] = entries.filter((e) => !moving.includes(e));
+      (this.events[target] ??= []).push(...moving);
+      return { data: { id: eventId, status: 'cancelled' } };
     }
     const instance = route.match(
       /^www\.googleapis\.com\/calendar\/v3\/calendars\/([^/]+)\/events\/([^/]+)$/,
@@ -394,7 +476,7 @@ export class GoogleExample {
     if (eventPath) {
       const id = decodeURIComponent(eventPath[1]);
       const school = id === 'school@group.calendar.google.com';
-      if (!school) expect(identity).toBe(id);
+      if (!school && !this.familyCalendars.some((c) => c.id === id)) expect(identity).toBe(id);
       if (method === 'POST') {
         if (school) return { status: 403 };
         await this.holdWrite;
@@ -519,6 +601,8 @@ export async function configure(p: Page) {
 
 export const photosScope = scope + 'photospicker.mediaitems.readonly';
 export const calendarScopes = [scope + 'calendar.calendarlist.readonly', scope + 'calendar.events'];
+export const createScope = calendarScopes[0] + ' ' + scope + 'calendar.app.created';
+export const sharingScope = calendarScopes[0] + ' ' + scope + 'calendar.acls';
 
 export async function showCalendar(p: Page, name: string, person = 'Everyone') {
   await action(p, 'Add ' + name).click();

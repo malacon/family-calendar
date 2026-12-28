@@ -7,6 +7,7 @@ import { Button, Check, Confirm, FormActions, Modal } from '../ui.tsx';
 import { displayLabel } from '../domain/event-people.ts';
 import { CalendarLinks } from './CalendarLinks.tsx';
 import { PeoplePicker } from './PeoplePicker.tsx';
+import { FamilyCalendars } from './FamilyCalendars.tsx';
 import type { SetupPage } from '../google.ts';
 
 export function GoogleHelp() {
@@ -92,6 +93,8 @@ function SetupGuide() {
           <li>Calendar list · calendar.calendarlist.readonly</li>
           <li>Editing · calendar.events</li>
           <li>View-only sign-in · calendar.events.readonly</li>
+          <li>Create a family calendar · calendar.app.created</li>
+          <li>Phone sharing · calendar.acls</li>
           <li>Photo selection · photospicker.mediaitems.readonly</li>
         </ul>
         {link('scopes', 'Data access')}
@@ -253,6 +256,14 @@ export function GoogleCalendars() {
     <Modal title="Google calendars" subtitle="Choose which calendars your household can see.">
       {google.problem && <p role="alert">{google.problem}</p>}
       {!google.configured && <GoogleSetup />}
+      {google.accounts.length > 0 && (
+        <div class="profile-box google-box">
+          <Button kind="primary" onClick={() => open(<FamilyCalendars />)} disabled={busy}>
+            Family calendars
+          </Button>
+          <small>Create or choose calendars for everyone and manage phone sharing.</small>
+        </div>
+      )}
       <>
         {google.accounts.length > 0 && (
           <div class="google-refresh">
@@ -387,7 +398,7 @@ function CalendarOptions({ account, source }: { account: Account; source: Source
         }
       >
         This removes the offline copy of {source.name} from this PC. Google keeps your original calendar
-        and all its events.
+        and all its events. Anyone you shared it with still has access through Google.
       </Confirm>,
     );
   const [memberIds, setMemberIds] = useState(() =>
@@ -414,6 +425,12 @@ function CalendarOptions({ account, source }: { account: Account; source: Source
         value={memberIds}
         onChange={(ids) => setMemberIds(ids ?? [])}
       />
+      {source.familyDefault && (
+        <small>
+          Changing the people here clears this calendar’s place in Family calendars. Google sharing stays
+          unchanged.
+        </small>
+      )}
       <small>
         Choose one or more people. Names in the event title take priority. To change a match, open the
         event and choose Show for.

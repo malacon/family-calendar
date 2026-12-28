@@ -194,10 +194,26 @@ namespace WarmModern
 
         static void Reassign(CalendarSource source, string from, string to)
         {
+            if (CalendarMembers(source).Contains(from)) source.familyDefault = false;
             SetCalendarMembers(source, CalendarMembers(source).Select(id => id == from ? to : id).ToArray());
             if (source.labels != null)
                 foreach (var id in source.labels.Keys.ToArray())
                     source.labels[id] = source.labels[id].Select(person => person == from ? to : person).Distinct().ToArray();
+        }
+
+        // A family default also supplies the destination for new appointments.
+        // Other sources may still label events for the same people.
+        static void SetFamilyDefault(GoogleData data, CalendarSource source, bool enabled)
+        {
+            if (enabled)
+            {
+                var ids = CalendarMembers(source);
+                if (ids.Length > 1 || source.address != null)
+                    throw new InvalidDataException("Choose one person or Everyone for this Google calendar.");
+                foreach (var other in data.accounts.SelectMany(a => a.calendars))
+                    if (other.familyDefault && CalendarMembers(other).SequenceEqual(ids)) other.familyDefault = false;
+            }
+            source.familyDefault = enabled;
         }
 
         void Show(GoogleData data, GoogleCommand command, CancellationToken cancel)
@@ -208,7 +224,10 @@ namespace WarmModern
             if (data.accounts.SelectMany(a => a.calendars).Any(c => c.id == source.id && c.key != source.key && c.selected))
                 throw new InvalidDataException("This calendar is already shown.");
             source.allowEdits = command.editable && account.editAccess && CanEdit(source.role);
+            var previous = CalendarMembers(source);
             SetCalendarMembers(source, command.memberIds);
+            if (!previous.SequenceEqual(CalendarMembers(source))) source.familyDefault = false;
+            if (command.familyDefault.HasValue) SetFamilyDefault(data, source, command.familyDefault.Value);
             if (account.link && !String.IsNullOrWhiteSpace(command.name) && command.name.Length <= 80) source.name = command.name.Trim();
             if (!source.selected) Authorized(data, account, cancel, token => Download(source, token, cancel));
             source.selected = true;

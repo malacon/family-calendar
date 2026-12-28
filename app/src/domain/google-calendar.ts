@@ -28,6 +28,8 @@ export type Source = {
   issue: string | null;
   editPreference: boolean;
   selected: boolean;
+  familyDefault?: boolean;
+  moveTargets?: string[];
   memberIds: string[];
   allowEdits: boolean;
   lastSync: string | null;
@@ -37,6 +39,7 @@ export type Source = {
   elsewhere: boolean;
 };
 export type Account = {
+  recipients?: Record<string, string> | null;
   fromPhone?: boolean;
   // Holds the calendars added by private link. There is no Google account.
   link?: boolean;

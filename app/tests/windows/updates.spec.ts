@@ -71,6 +71,28 @@ test('a copy without the setup program never contacts GitHub', async ({ calendar
   expect(google.requests).toEqual([]);
 });
 
+test('automatic updates default on and can be turned off and back on in Settings', async ({
+  calendar,
+  folder,
+}) => {
+  await installed(folder);
+  let p = await calendar.restart();
+  await openUpdates(p);
+  const automatic = () => top(p).getByRole('checkbox', { name: 'Update automatically' });
+  await expect(automatic()).toBeChecked();
+  await automatic().uncheck();
+  await expect(top(p)).toContainText('Automatic updates are off');
+  await action(p, 'Close').click();
+  await expect(top(p)).not.toContainText('New versions install overnight');
+  await setting(p, 'Updates');
+  await automatic().check();
+  await expect(automatic()).toBeEnabled();
+  p = await calendar.restart();
+  await openUpdates(p);
+  await expect(automatic()).toBeChecked();
+  await expect(top(p)).toContainText('once a day');
+});
+
 test('a signed update downloads, waits for night and an unused display, and survives a restart', async ({
   calendar,
   folder,

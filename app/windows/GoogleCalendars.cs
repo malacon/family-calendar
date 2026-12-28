@@ -11,6 +11,7 @@ namespace WarmModern
         public string name { get; set; }
         public string issue { get; set; }
         public bool editAccess { get; set; }
+        public Dictionary<string, string> recipients { get; set; }
         // One entry holds every private calendar link. It has no Google sign-in.
         public bool link { get; set; }
         public List<CalendarSource> calendars { get; set; }
@@ -25,6 +26,7 @@ namespace WarmModern
         public bool primary { get; set; }
         public string issue { get; set; }
         public bool selected { get; set; }
+        public bool familyDefault { get; set; }
         public bool allowEdits { get; set; }
         public string personId { get; set; }
         public string[] memberIds { get; set; }
@@ -179,6 +181,7 @@ namespace WarmModern
             }
             ForgetEvents(source);
             source.selected = false;
+            source.familyDefault = false;
             source.personId = null;
             source.memberIds = null;
             source.issue = null;
@@ -250,20 +253,21 @@ namespace WarmModern
             if (data.accounts.Count > 0) Save(data);
         }
 
-        object Connections(GoogleData data, string changeError = null, string warning = null)
+        object Connections(GoogleData data, string changeError = null, string warning = null, object calendarAccess = null)
         {
             var selected = new HashSet<string>(data.accounts.SelectMany(a => a.calendars).Where(c => c.selected).Select(c => c.id));
             return new {
-                changeError, warning, photos = data.photos,
+                changeError, warning, calendarAccess, photos = data.photos,
                 configured = Desktop(data) != null, included = included != null, ownClient = data.client != null,
                 driveKey = data.drive == null ? null : data.drive.key,
                 driveFromPhone = data.drive != null && data.drive.webClient != null,
                 shoppingSheet = data.drive == null ? null : data.drive.shoppingSheet,
                 personal = data.drive == null ? null : data.drive.personal.Select(p => new { p.sheet, p.member, p.meals, p.code }).ToArray(),
                 accounts = data.accounts.Select(a => new {
-                    a.key, a.name, a.editAccess, a.issue, fromPhone = a.webClient != null, a.link,
+                    a.key, a.name, a.editAccess, a.issue, a.recipients, fromPhone = a.webClient != null, a.link,
                     calendars = a.calendars.Select(c => new {
-                        c.key, c.name, c.role, c.primary, c.selected, memberIds = CalendarMembers(c), editPreference = c.allowEdits,
+                        c.key, c.name, c.role, c.primary, c.selected, c.familyDefault, memberIds = CalendarMembers(c), editPreference = c.allowEdits,
+                        moveTargets = MoveTargets(data, a, c),
                         allowEdits = c.allowEdits && a.issue == null && c.issue == null,
                         issue = c.issue ?? a.issue, c.lastSync, c.events, c.feed, c.labels, elsewhere = !c.selected && selected.Contains(c.id)
                     }).ToArray()

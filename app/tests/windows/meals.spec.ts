@@ -3,6 +3,38 @@ import { readdir } from 'node:fs/promises';
 import { test, expect, button, action, field, freeze, household, nav, top } from './fixtures.ts';
 import { addDays, dateKey } from '../../src/domain/dates.ts';
 
+test('one day keeps breakfast, lunch and dinner independently after a restart', async ({ calendar }) => {
+  let p = calendar.page;
+  await household(p);
+  await nav(p, 'Meals');
+  for (const [slot, name, time] of [
+    ['Dinner', 'Tacos', '18:30'],
+    ['Breakfast', 'Oatmeal', '08:00'],
+    ['Lunch', 'Tomato soup', '12:00'],
+  ]) {
+    const add = button(p, slot + ' Add');
+    await expect(add).toBeVisible();
+    await add.click();
+    await expect(field(p, 'Date')).toHaveValue(dateKey());
+    await expect(field(p, 'Time')).toHaveValue(time);
+    await field(p, 'Meal name').fill(name);
+    await action(p, 'Plan meal').click();
+  }
+
+  p = await calendar.restart();
+  await nav(p, 'Meals');
+  await expect(button(p, 'Breakfast Oatmeal')).toBeVisible();
+  await expect(button(p, 'Dinner Tacos')).toBeVisible();
+  await button(p, 'Lunch Tomato soup').click();
+  await button(p, 'Change meal').click();
+  await expect(field(p, 'Meal name')).toHaveValue('Tomato soup');
+  await action(p, 'Delete').click();
+  await action(p, 'Remove meal').click();
+  await expect(button(p, 'Lunch Add')).toBeVisible();
+  await expect(button(p, 'Breakfast Oatmeal')).toBeVisible();
+  await expect(button(p, 'Dinner Tacos')).toBeVisible();
+});
+
 test('weekly groceries uses every mealtime and adds only selected ingredients without duplicate rows', async ({
   calendar,
 }) => {

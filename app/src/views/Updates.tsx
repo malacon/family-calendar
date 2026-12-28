@@ -64,8 +64,9 @@ export function Updates() {
         Update automatically
       </Check>
       <p>
-        The calendar looks for a new version once a day. It installs overnight, when nobody is using the
-        display, then opens again.
+        {updates.automatic
+          ? 'The calendar checks once a day and installs updates overnight when the display is idle. If it misses two nights, it uses the next quiet moment.'
+          : 'Automatic updates are off. You can still check for updates and install them here.'}
       </p>
       {updates.ready && (
         <p role="status">

@@ -231,6 +231,21 @@ function AllChores() {
   );
 }
 
+function shortName(name: string) {
+  return Array.from(name.trim()).slice(0, 2).join('').toUpperCase();
+}
+
+// Use whichever of black and white has greater contrast against the actual swatch.
+function badgeStyle(color: Member['color']) {
+  const background = palette[color];
+  const [r, g, b] = [1, 3, 5].map((offset) => {
+    const value = parseInt(background.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return { background, color: (luminance + 0.05) ** 2 > 0.0525 ? '#000' : '#fff' };
+}
+
 export function MemberEditor({ person }: { person?: Member }) {
   const { data, open, close, change, setError, workspace } = useApp();
   const [name, setName] = useState(person?.name ?? '');
@@ -318,18 +333,18 @@ export function MemberEditor({ person }: { person?: Member }) {
                 type="button"
                 key={tone}
                 title={description ? tone + ' · ' + description : tone}
-                aria-label={tone}
+                aria-label={names.length && tone !== color ? tone + ' · ' + shortName(names[0]) : tone}
                 aria-description={description}
                 aria-pressed={tone === color}
                 onClick={() => setColor(tone)}
               >
-                <span style={{ background: palette[tone] }}>
+                <span style={badgeStyle(tone)} aria-hidden="true">
                   {tone === color ? (
                     <b>
                       <Icon name="check" />
                     </b>
                   ) : (
-                    names.length > 0 && <b>{Array.from(names[0])[0].toUpperCase()}</b>
+                    names.length > 0 && <b>{shortName(names[0])}</b>
                   )}
                 </span>
               </button>
@@ -341,7 +356,7 @@ export function MemberEditor({ person }: { person?: Member }) {
             ? 'Also used by ' + others.join(', ')
             : color === 'Teal'
               ? 'Teal is also used for shared events.'
-              : 'Initials mark colors already in use.'}
+              : 'The first two letters of a name mark a color in use.'}
         </small>
       </div>
     </Modal>
@@ -350,11 +365,14 @@ export function MemberEditor({ person }: { person?: Member }) {
 
 function Reassign({ person }: { person: Member }) {
   const { data, close, change, google, task, notify, setError, phones } = useApp();
-  const connected = google.sources.some(
-    (s) =>
-      s.memberIds.includes(person.id) ||
-      Object.values(s.labels ?? {}).some((ids) => ids.includes(person.id)),
-  );
+  const hasAddress = google.accounts.some((a) => a.recipients?.[person.id]);
+  const connected =
+    hasAddress ||
+    google.sources.some(
+      (s) =>
+        s.memberIds.includes(person.id) ||
+        Object.values(s.labels ?? {}).some((ids) => ids.includes(person.id)),
+    );
   const choices = data.members
     .filter((p) => p.id !== person.id)
     .map((p) => ({ value: p.id, name: p.name }));
@@ -380,6 +398,12 @@ function Reassign({ person }: { person: Member }) {
     >
       {phones.devices.some((device) => device.member === person.id) && (
         <p>Their paired devices will lose access and discard unsent changes on reconnect.</p>
+      )}
+      {hasAddress && (
+        <p>
+          Removing this person forgets their email here. To remove their Google calendar access, use
+          Phone sharing first.
+        </p>
       )}
       <Choice
         label="Show their events and chores under"
@@ -421,8 +445,8 @@ export function People() {
             key={p.id}
             onClick={() => open(<MemberEditor person={p} />)}
           >
-            <span class="avatar" style={{ '--member': palette[p.color] }}>
-              {Array.from(p.name)[0]}
+            <span class="avatar" aria-hidden="true" style={badgeStyle(p.color)}>
+              {shortName(p.name)}
             </span>
             <span>{p.name}</span>
             <Icon name="edit" />
@@ -455,7 +479,9 @@ function FamilyCard({ person }: { person: Member }) {
         title={'Edit member ' + person.name}
         aria-description="Edit family member"
       >
-        <span class="avatar">{Array.from(person.name)[0]}</span>
+        <span class="avatar" aria-hidden="true" style={badgeStyle(person.color)}>
+          {shortName(person.name)}
+        </span>
         <span>
           <h2 class="cut">{person.name}</h2>
           <small>{chores.length ? done + ' of ' + chores.length + ' done' : 'No chores due'}</small>

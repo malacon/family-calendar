@@ -36,9 +36,12 @@ const topics: Topic[] = [
     heading: 'Connect Google calendars',
     tips: [
       'Open your household on Home. Tap Settings, then Connections → Google calendars. Tap Connect a Google account. Each person signs in through their browser.',
+      'In Family calendars, set up Everyone and each person. Choose an existing calendar or create a new one. Home uses the shared calendar. Select a person on Calendar to add to theirs.',
+      'Phone sharing lets you give each person viewing or editing access to separate calendars you manage. Check their Google email before confirming. They can accept the invitation on their phone.',
       'Tap Add by a calendar. Choose one or more people or Everyone, then decide whether anyone at this display can edit it. Tap Manage to change those choices or stop showing it.',
       'Names in a title take priority over calendar defaults. Show for lets you choose people for one appointment or an entire series on this display. Automatic follows the series, then the title and calendar. These choices send no invitations.',
       'Tap + Event to create an appointment. Choose a calendar, then Save to Google. Check Google calendars to refresh or reconnect. If offline, you can still read the last complete copy. An unsaved draft stays in the open form.',
+      'To move an event, tap Edit event or Edit series and change Google calendar. Check the destination, then confirm. A series moves all past and future dates. Both calendars must allow edits from the same account.',
       'To show an iCloud, Outlook or Google calendar without signing in, copy its private iCal link into Settings → Connections → Calendar links. It’s easier to paste on a paired phone with setup access. These calendars are view-only.',
       'Google checks for updates every ten minutes. The schedule covers the last twelve months and the next eighteen. Earlier appointments saved only on this PC are available under Settings → Backup & demo → Earlier on this PC.',
     ],
@@ -49,7 +52,7 @@ const topics: Topic[] = [
     page: 'Family',
     heading: 'Share chores',
     tips: [
-      'Tap Family members to add a person, set a calendar color or enter nicknames. Initials show which colors are in use. With more than three people, use the arrows or scroll sideways.',
+      'Tap Family members to add a person, set a calendar color or enter nicknames. Each circle uses the full calendar color and the first two letters of the name. Tap a used color to see who has it. With more than three people, use the arrows or scroll sideways.',
       'Tap Chore and choose a person. For seven daily checkoffs, set Repeat to Whole week. Choose This week, Next week or a date in another week. Pin the chore to show it on Home when due.',
       'The checkmark is shared between Home and Family. Recurring chores start fresh each day they’re due. Use All chores to find upcoming and completed chores.',
     ],
@@ -72,7 +75,7 @@ const topics: Topic[] = [
     page: 'Meals',
     heading: 'Plan and shop for the week',
     tips: [
-      'Tap the heading to switch between breakfast, lunch and dinner. Select a day to plan a quick meal or choose a recipe. Use Change meal to move or swap meals.',
+      'For the selected day, tap Add under Breakfast, Lunch or Dinner. Save a quick meal or recipe, then add the next meal. Tap a saved meal and choose Change meal to edit, move or swap it.',
       'In Cookbooks, add pages, read printed text and check quantities against the original. Save ingredients one per line. Use food types, notes and stars to find favorites.',
       'For online reading in your household, choose Settings → Connections → Cookbook reader and sign in to ChatGPT or Claude on this PC. Paired phones that can add recipe photos can use it too. Confirm each page and review the draft before saving.',
       'Add sides and extra portions to any meal. Plan those extras as Leftovers on a later day. Weekly groceries counts a dish when you cook it.',

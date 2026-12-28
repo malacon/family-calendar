@@ -228,6 +228,10 @@ export function Meals() {
   const { data, today, planner, open, setPlanner } = useApp();
   const { day, slot } = planner;
   const week = weekDays(day, data.preferences.weekStart);
+  const selectMeal = (date: Day, mealtime: Slot) => {
+    setPlanner({ day: date, slot: mealtime });
+    if (!mealAt(data, date, mealtime)) open(<MealEditor day={date} slot={mealtime} />);
+  };
   const step = (n: -1 | 1) => {
     const next = addDays(day, n * 7);
     if (isDay(next)) setPlanner({ ...planner, day: next });
@@ -279,7 +283,35 @@ export function Meals() {
         </Button>
       </Header>
       <main class="meals-grid">
-        <MealHero day={day} slot={slot} />
+        <div class="meal-day">
+          <section class="panel day-meals" aria-label={'Meals for ' + fmt(day)}>
+            <time dateTime={day}>
+              {fmt(day, 'dow')}
+              <strong>{dayNumber(day)}</strong>
+            </time>
+            {slots.map((mealtime) => {
+              const meal = mealAt(data, day, mealtime);
+              return (
+                <button
+                  type="button"
+                  key={mealtime}
+                  aria-pressed={slot === mealtime}
+                  onClick={() => selectMeal(day, mealtime)}
+                >
+                  <strong>{mealtime}</strong>
+                  {meal ? (
+                    <span class="cut">{mealName(data, meal)}</span>
+                  ) : (
+                    <span class="add-meal">
+                      <Icon name="plus" /> Add
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </section>
+          <MealHero day={day} slot={slot} />
+        </div>
         <section class="panel meal-week swipe" aria-label={slot + ' plan'} {...swipe}>
           {week.map((date) => {
             const meal = mealAt(data, date, slot);
@@ -291,10 +323,7 @@ export function Meals() {
                 class="meal-row"
                 disabled={!isDay(date)}
                 aria-pressed={day === date}
-                onClick={() => {
-                  setPlanner({ day: date, slot });
-                  if (!meal) open(<MealEditor day={date} slot={slot} />);
-                }}
+                onClick={() => selectMeal(date, slot)}
               >
                 <time>
                   {fmt(date, 'dow')} {dayNumber(date)}
@@ -306,7 +335,11 @@ export function Meals() {
                     <Icon name={meal ? 'bowl' : 'plus'} />
                   </span>
                 )}
-                {meal ? <span class="cut">{mealName(data, meal)}</span> : <small>Plan a meal</small>}
+                {meal ? (
+                  <span class="cut">{mealName(data, meal)}</span>
+                ) : (
+                  <small>Plan {slot.toLowerCase()}</small>
+                )}
               </button>
             );
           })}

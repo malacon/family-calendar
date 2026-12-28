@@ -47,6 +47,12 @@ _Avoid_ “subscription” and “feed”.
 
 **Calendar default** — One or more **Family members**, or Everyone, who appear on an **Imported event** when no name in its title matches.
 
+**Personal calendar** — The **Calendar source** chosen for new appointments for one **Family member**. Everyone at the **Dashboard** can see it.
+
+**Shared calendar** — The **Calendar source** chosen for new appointments for Everyone. Its name appears on the filter for **Shared events**.
+
+**Phone sharing** — A choice of who can see or edit a whole calendar through Google Calendar. Each person can have different access to each calendar, independent of **Pairing** and **Display labels**.
+
 **Title match** — A **Family member** recognized by name, nickname or close spelling in the title of an **Imported event**. An unambiguous match takes precedence over the **Calendar default**.
 
 **Display label** — The person or people an **Event** is for on this **Dashboard**, independent of the Google organizer and guests. A choice for one **Occurrence** takes priority over a choice for its **Series**, then a **Title match**, then the **Calendar default**.

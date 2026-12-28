@@ -122,14 +122,108 @@ namespace WarmModern
             return Connections(data, warning: warning);
         }
 
+        static bool Editable(CalendarAccount account, CalendarSource source)
+        {
+            return account.editAccess && source.selected && source.allowEdits && source.issue == null &&
+                account.issue == null && CanEdit(source.role);
+        }
+
         static CalendarSource EditableSource(GoogleData data, string key, out CalendarAccount account)
         {
             account = data.accounts.FirstOrDefault(a => a.calendars.Any(c => c.key == key));
             if (account == null) throw new InvalidDataException("Choose a Google calendar.");
             var source = account.calendars.First(c => c.key == key);
-            if (!account.editAccess || !source.selected || !source.allowEdits || source.issue != null || account.issue != null || !CanEdit(source.role))
+            if (!Editable(account, source))
                 throw new InvalidDataException("This calendar is view only.");
             return source;
+        }
+
+        // Google's move is one request. One of the two connected accounts must
+        // be able to write both calendars, even when displayed under different logins.
+        static CalendarAccount MoveAccount(CalendarAccount from, CalendarSource source,
+            CalendarAccount to, CalendarSource destination)
+        {
+            if (source.id == destination.id || !Editable(from, source) || !Editable(to, destination)) return null;
+            if (from == to || from.calendars.Any(c => c.id == destination.id && CanEdit(c.role))) return from;
+            return to.calendars.Any(c => c.id == source.id && CanEdit(c.role)) ? to : null;
+        }
+
+        static string[] MoveTargets(GoogleData data, CalendarAccount from, CalendarSource source)
+        {
+            if (!Editable(from, source)) return null;
+            return data.accounts.SelectMany(to => to.calendars
+                .Where(c => MoveAccount(from, source, to, c) != null).Select(c => c.key)).ToArray();
+        }
+
+        object MoveEvent(GoogleData data, GoogleCommand command, CancellationToken cancel)
+        {
+            CalendarAccount from, to;
+            var source = EditableSource(data, command.key, out from);
+            var destination = EditableSource(data, command.destinationKey, out to);
+            var actor = MoveAccount(from, source, to, destination);
+            if (actor == null) throw new InvalidDataException("Choose two different calendars that one account can edit.");
+            if (command.changeLabel && command.memberIds != null) CheckedMembers(command.memberIds);
+            var change = command.change;
+            var current = source.events.FirstOrDefault(e => e.id == command.eventId);
+            RequireEditable(current);
+            if (change == null || command.series != !String.IsNullOrEmpty(current.recurringEventId) ||
+                change.id != (command.series ? current.recurringEventId : current.id))
+                throw new InvalidDataException("Use Edit series to move a repeating event.");
+            try
+            {
+                var original = command.series ? FetchSeries(data, from, source, current.id, cancel) : current;
+                if (original.id != change.id || original.etag != change.etag)
+                    throw new GoogleFailure(412, "The event changed.");
+                string url = EventsEndpoint(source) + "/" + Q(original.id) + "/move?destination=" +
+                    Q(destination.id) + "&sendUpdates=all&fields=id";
+                // A successful move can return the cancelled source record.
+                var reply = Decode<GoogleEvent>(Authorized(data, actor, cancel, token =>
+                    Send("POST", url, token, null, cancel, original.etag)));
+                if (reply.id != original.id) throw new GoogleFailure(0, "Unconfirmed move.");
+            }
+            catch (GoogleFailure ex)
+            {
+                if (ex.Status == 400)
+                    throw new InvalidDataException(command.series
+                        ? "Google declined this series move. A series split into separate schedules may need to be moved in Google Calendar."
+                        : "Google declined this move. Check the organizer and event type in Google Calendar.");
+                Refresh(data, cancel);
+                return Connections(data, ex.Status == 403 || ex.Status == 401
+                    ? "Google denied the move. Check editing access to both calendars."
+                    : ex.Status == 412 || ex.Status == 404 || ex.Status == 410
+                        ? "The event changed or was removed. Reopen it to check the latest version."
+                        : "Google did not confirm the move. Check both calendars before trying again.");
+            }
+
+            // Keep explicit wall assignments (including individual exceptions).
+            // Automatic assignments use the destination's defaults.
+            var ids = new HashSet<string>(source.events.Where(e => e.recurringEventId == change.id).Select(e => e.id));
+            ids.Add(change.id);
+            source.events.RemoveAll(e => ids.Contains(e.id));
+            if (source.labels != null)
+                foreach (string id in ids.Where(source.labels.ContainsKey))
+                {
+                    SetLabel(destination, id, source.labels[id]);
+                    source.labels.Remove(id);
+                }
+            if (command.changeLabel) SetLabel(destination, change.id, command.memberIds);
+            string warning = null;
+            try
+            {
+                Authorized(data, to, cancel, token => Download(destination, token, cancel));
+                if (!destination.events.Any(e => e.id == change.id || e.recurringEventId == change.id))
+                    warning = "Google accepted the move. Refresh to check the destination calendar.";
+            }
+            catch (GoogleFailure ex)
+            {
+                if (ex.Status == 401) ForgetGrant(to, ex.Message);
+                else if (ex.Status == 403 || ex.Status == 404 || ex.Status == 410) ForgetEvents(destination);
+                destination.issue = ex.Message;
+                warning = "Google accepted the move. Refresh the destination when the connection is back.";
+            }
+            try { Save(data); }
+            catch (InvalidDataException) { warning = "Google accepted the move. Refresh the offline copy before editing again."; }
+            return Connections(data, warning: warning);
         }
 
         static void RequireEditable(GoogleEvent original)

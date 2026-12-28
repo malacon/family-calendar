@@ -13,6 +13,7 @@ namespace WarmModern
     {
         public GoogleChange change { get; set; }
         public string sourceKey { get; set; }
+        public string destinationKey { get; set; }
         public string file { get; set; }
         public string eventId { get; set; }
         public string[] memberIds { get; set; }
@@ -28,6 +29,12 @@ namespace WarmModern
         public string personId { get; set; }
         public bool meals { get; set; }
         public bool editable { get; set; }
+        public bool? familyDefault { get; set; }
+        public string session { get; set; }
+        public string email { get; set; }
+        public string role { get; set; }
+        public string version { get; set; }
+        public string timeZone { get; set; }
         public string action { get; set; }
     }
 
@@ -230,12 +237,24 @@ namespace WarmModern
                     CommitPhotos(data, command); break;
                 case "endGooglePhotos": EndSelection(data); return null;
                 case "refresh": Refresh(data, cancel); break;
+                case "createCalendar": CreateCalendar(data, command, cancel); break;
+                case "calendarAccess": return CalendarAccess(data, command, cancel);
+                case "forgetRecipient":
+                    var owner = SetupAccount(data, command);
+                    if (owner.recipients != null) owner.recipients.Remove(command.personId);
+                    Save(data);
+                    break;
+                case "endCalendarSetup":
+                    if (setupSession == command.session) setupGrant = null;
+                    break;
                 case "readSeries": return ReadSeries(data, command, cancel);
+                case "move": return MoveEvent(data, command, cancel);
                 case "updateSeries":
                 case "delete":
                 case "update":
                 case "create": return SubmitChange(data, command, cancel);
                 case "disconnect":
+                    if (setupAccount == command.key) setupGrant = null;
                     data.accounts.RemoveAll(a => a.key == command.key);
                     Save(data);
                     access.Remove(command.key);
@@ -243,8 +262,11 @@ namespace WarmModern
                 case "labelEvent": LabelEvent(data, command); break;
                 case "reassign":
                     foreach (var account in data.accounts)
+                    {
+                        if (account.recipients != null) account.recipients.Remove(command.key);
                         foreach (var source in account.calendars)
                             if (source.selected) Reassign(source, command.key, command.personId);
+                    }
                     Save(data);
                     break;
                 case "hide": Hide(data, command.key); break;

@@ -8,9 +8,9 @@ Open **Family Calendar** from the desktop or the Start menu. If you have the Win
 
 Family Calendar opens full screen on the landscape Fujitsu. It runs as a standalone Windows app. The wall works on its own. The paired Companion uses home Wi-Fi, the running display and a browser. Its optional [home address](COMPANION.md#what-happens-to-the-address) uses public DNS and a trusted certificate. [Family lists](CLOUD.md) can sync through Google while the display sleeps. [Recipe assistance and voice](OFFLINE.md) run on Windows with optional downloads. Household tools work offline. Sign-in, Google Calendar refresh and edits, and new Google Photos selections require an internet connection. The x64 build uses .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime, both installed on this PC.
 
-**Updating.** A copy installed with the setup program [updates itself overnight](SETUP.md#keep-it-up-to-date). For other copies, finish any edits, close the existing window and reopen Family Calendar from the desktop or Start menu. Opening a shortcut while the original window is running brings that window forward. **Settings** should now show **Family Calendar 0.6.1-preview.1** below the list of sections. Windows file details show **0.6.1.0**.
+**Updating.** A copy installed with the setup program [updates itself overnight](SETUP.md#keep-it-up-to-date). Use **Settings → Household → Updates → Update automatically** to turn this on or off. For a ZIP or shortcut-only copy, run Setup once. **Settings** should now show **Family Calendar 0.6.2-preview.1** below the list of sections. Windows file details show **0.6.2.0**.
 
-This update keeps a [dedicated display](SETUP.md#make-this-pc-a-dedicated-display) on when someone presses the power button or closes the lid. The download is smaller and the app opens a little faster.
+This update shows all three meals for the selected day. It also adds personal and shared calendar setup, phone sharing, event moves and clearer family colors.
 
 Version 0.6.0 added an installer, a [dedicated display](SETUP.md#make-this-pc-a-dedicated-display) setting, automatic updates, [calendars by private link](GOOGLE.md#show-a-calendar-without-signing-in), and [Google sign-in](GOOGLE.md#sign-in) and [Family lists](CLOUD.md) without your own Google project.
 
@@ -18,15 +18,15 @@ Version 0.6.0 added an installer, a [dedicated display](SETUP.md#make-this-pc-a-
 
 1. **Try Demo.** Read-only sample events, example weather, recipes and pictures are labeled. Changes to lists, meals and chores in Demo stay separate.
 2. **Start your household.** On Home, tap **Demo → Use my household**. Enter a household name and at least one person, or choose **Restore a household backup**. You can add people later in Family.
-3. **[Connect Google](GOOGLE.md).** Open **Settings → Connections → Google calendars**. Tap **Connect a Google account** and let each person sign in. Tap **Add** by a calendar, pick one or more family members or Everyone, then choose whether to allow editing. Google Calendar owns all new events.
+3. **[Connect Google](GOOGLE.md).** Open **Settings → Connections → Google calendars**. Tap **Connect a Google account**, then [Family calendars](GOOGLE.md#family-calendars) to create or choose a shared calendar and a personal calendar for each person. Use **Phone sharing** to set viewing or editing access per person and calendar. **Add** still shows an additional calendar without changing where you save new events.
 4. **Check who an event is for.** A name in a Google title takes precedence over the calendar default. “Dentist appointment Claire” on a parent’s calendar appears for Claire alone. Add nicknames in **Family → Family members**. Tap an event and choose **Show for** to [correct the display label](GOOGLE.md#who-an-appointment-is-for) without changing Google.
 5. **Choose photos.** Open **Settings → Display → Photo album → Google Photos**. Choose pictures in the browser. Repeat to add or replace the selection. The app keeps protected copies for offline playback.
 6. **Choose a starting view.** In **Home → Settings → Display → Opening view**, select Home, Month, Week or Agenda. Full screen and hiding the calendar menu are optional. **Awake hours** can keep the display on.
 7. **Find help.** Open **Settings → Quick guide** or press **F1** on a dashboard view.
 
-On a repeating Google event, **Edit occurrence** changes one date. **Edit series** opens the original schedule, including the first date, repeat pattern and ending. **Show for** changes the people shown on this display for a single date or an entire series.
+To [move an event](GOOGLE.md#move-to-another-calendar), open **Edit event** or **Edit series**, change **Google calendar** and confirm the destination. **Edit series** includes past and future dates. **Edit occurrence** changes one date. **Show for** changes the people shown on this display for a single date or an entire series.
 
-In **Family → Family members**, choose from 32 calendar colors. Initials mark colors already used by other people. In **Family → Chore**, set **Repeat → Whole week** to assign seven days to one person. Check the date range before saving. Each morning starts with a fresh checkmark to fill in, and the chore stops after the seventh day.
+In **Family → Family members**, choose from 32 calendar colors. The colored circles show the first two letters of each name. Tap a color in use to see the full names. In **Family → Chore**, set **Repeat → Whole week** to assign seven days to one person. Check the date range before saving. Each morning starts with a fresh checkmark to fill in, and the chore stops after the seventh day.
 
 ## Weather
 
@@ -54,7 +54,8 @@ For a landscape display that stays on the week, choose **Week** under **Settings
 | Magnifying glass, Ctrl+F or F3 in Calendar | Searches names, places and notes across all people |
 | Tap a name below the calendar | Filters to that person and shared events. Everyone shows only shared events |
 | Lists → Item → Add several | Type or paste one item per line. Matching entries keep their quantities and sections. Checked entries are unchecked |
-| Tap the Meals heading | Switches breakfast, lunch and dinner |
+| Meals → Add under Breakfast, Lunch or Dinner | Plans a separate meal for the selected day. Tap a saved meal to see its details or choose Change meal |
+| Tap the Meals heading | Switches the weekly list between breakfast, lunch and dinner |
 | Lists → Groceries → Phone icon | Take a QR copy of unchecked items, even without pairing |
 | Settings → Phones → Phone companion | Pair a browser and grant setup, photo or event access |
 | Settings → Phones → Grocery activity | Review recent changes without adding a feed to Home |
@@ -69,7 +70,7 @@ For a landscape display that stays on the week, choose **Week** under **Settings
 | Swipe in manual Photos | Steps through the album |
 | Tap the idle slideshow | Returns to the same view and consumes the tap |
 
-Choose **+ Event** or open an event and tap **Edit event**. **Save to Google** sends the change to the chosen Google calendar. A recurring edit or deletion applies to the selected occurrence only. Google confirms the save before the dashboard shows it. The app creates no PC-only events and queues no offline calendar edits. Other household editors save to this PC. **Cancel** leaves the saved version alone. After an edit, the **X** and **Esc** let you keep editing or discard the draft. If you close the whole window and Windows asks whether to discard an unsaved edit, choose **No** to keep working.
+Choose **+ Event** or open an event and tap **Edit event**. **Save to Google** sends the change to the chosen Google calendar. Deleting a repeat date removes that occurrence only. Google confirms the save before the dashboard shows it. The app creates no PC-only events and queues no offline calendar edits. Other household editors save to this PC. **Cancel** leaves the saved version alone. After an edit, the **X** and **Esc** let you keep editing or discard the draft. If you close the whole window and Windows asks whether to discard an unsaved edit, choose **No** to keep working.
 
 The idle slideshow starts after two minutes by default. Use **Settings → Display → Slideshow timing** to change or disable it. Open editors pause the timer. The app can request that Windows keep the display awake while the app is in front, full screen and plugged in during your chosen hours. It cannot wake a sleeping PC. The app changes Windows startup, sleep, power button and lid settings only if you turn on [Dedicated display](SETUP.md#make-this-pc-a-dedicated-display). Windows sign-in and the screen lock stay under your control.
 

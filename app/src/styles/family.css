@@ -27,9 +27,7 @@
   width: 2.42em;
   height: 2.42em;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--member) 15%, white);
-  color: color-mix(in srgb, var(--member) 58%, black);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 1.54rem;
   text-transform: uppercase;
 }
@@ -156,12 +154,7 @@
 .swatches b {
   display: grid;
   place-items: center;
-  background: var(--paper);
-  color: var(--ink);
-  width: 1.48em;
-  height: 1.48em;
-  font-size: 0.76em;
-  border-radius: 50%;
+  font-size: 0.84em;
 }
 .swatches button[aria-pressed='true'] b {
   font-size: 0.9em;

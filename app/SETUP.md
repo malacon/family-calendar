@@ -51,9 +51,9 @@ New households start with the screen on from 7 AM to 9 PM. Change this under **S
 
 An installed calendar looks for a new version once a day. It installs between 2 and 5 AM, after ten minutes without use, then opens again. If the PC is off at night, the update waits two days and then uses any quiet moment. It never closes an open form. Phone sharing resumes for paired devices.
 
-To update right away or turn this off, open **Settings → Household → Updates**. You can also run a newer installer yourself. It keeps your household and settings.
+In **Settings → Household → Updates**, **Update automatically** starts on. Turn it off to choose when to update. For an immediate update, choose **Check for updates**, then **Update now** when a new version is ready.
 
-If that screen says the copy can’t update itself, it came from the ZIP or a source build. Run `FamilyCalendarSetup.exe` once to get updates.
+If that screen says the copy can’t update itself, it came from the ZIP or a shortcut-only installation. Run [FamilyCalendarSetup.exe](https://github.com/malacon/family-calendar/releases/latest/download/FamilyCalendarSetup.exe) once and open the new shortcut. Setup keeps your household and settings.
 
 ## Create your household
 
@@ -66,6 +66,8 @@ On **Home**, tap **Demo** beside the clock, then **Use my household**. Enter a h
 ![The household form filled in for Alex, Sam and Maya, with Add person and Create household controls.](screenshots/household.png)
 
 To change a name or color later, go to **Family → Family members**. Initials on the color swatches show which colors are in use.
+
+In **Meals**, check the date beside **Breakfast**, **Lunch** and **Dinner**. Tap **Add** under an empty mealtime, choose a recipe or name a quick meal, then tap **Plan meal**. Repeat for the other meals that day. To edit a saved meal, tap its name and choose **Change meal**. Use **Add dish** for a side served with that meal.
 
 New households start with one serving per person. To change the default, or to set one after upgrading, open **Settings → Household → Name & servings**. Leave it blank to start from the recipe’s yield. You can change servings for a single dish when planning a meal.
 
@@ -118,6 +120,10 @@ Compare the draft against the photo, especially fractions, units, servings and c
 [![An editable Summer Soup draft beside its original page. Use corrected text stays disabled until the review box is checked.](screenshots/reader-review.png)](screenshots/reader-review.png)
 
 ## Choose your calendars
+
+Under **Family → Family members**, choose a color for each person. The circles show the calendar color and the first two letters of the name. To [move an existing event](GOOGLE.md#move-to-another-calendar), enable editing on both calendars and make sure one account can write to both.
+
+**Want a calendar for each person and a shared one?** After connecting Google on Windows, open **Google calendars → Family calendars**. Set up **Everyone** and each person. Choose an existing calendar or create a separate one. Open **Phone sharing** to check each person’s Google email and decide which calendars they can see or edit. Follow the [family calendar steps](GOOGLE.md#family-calendars) for invitations and changes.
 
 **Only want to view a calendar?** You can [add its private link](GOOGLE.md#show-a-calendar-without-signing-in) instead of signing in. This also works for iCloud and Outlook.
 

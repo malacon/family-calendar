@@ -174,7 +174,7 @@ export function Settings() {
             detail={
               updates.ready
                 ? 'Version ' + updates.ready + ' is ready'
-                : updates.supported
+                : updates.supported && updates.automatic
                   ? 'New versions install overnight'
                   : 'Install new versions yourself'
             }
@@ -311,7 +311,7 @@ export function Settings() {
         <>
           <Setting
             title="Google calendars"
-            detail={calendarsStale ? 'Check sync' : 'Accounts, calendars and editing access'}
+            detail={calendarsStale ? 'Check sync' : 'Accounts, family calendars and phone sharing'}
             attention={calendarsStale}
             value={signedIn ? signedIn + ' shown' : 'Not connected'}
             onClick={() => open(<GoogleCalendars />)}

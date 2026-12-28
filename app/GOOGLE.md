@@ -14,7 +14,28 @@ You can connect several Google accounts or sign in once to an account that other
 
 Google Photos and Google Drive work the same way and ask for their own permission. The sign-in goes straight from this PC to Google. Your calendars and saved sign-ins stay on this PC.
 
-### Who can sign in
+## Family calendars
+
+After signing in, open **Settings → Connections → Google calendars → Family calendars**. Use separate calendars for plans you want on the wall. Leave work and private calendars off the display.
+
+1. Tap **Set up** beside **Everyone**. Choose the account that should own the shared calendar. Pick an existing calendar or choose **Create a new calendar**. The suggested name is your household name. You can edit it before creation.
+2. Choose **Allow edits on this display** only if everyone at the wall may change events. Tap **Create calendar** or **Use calendar**. For creation, sign in again with the same account on this PC if prompted. If the connection drops during creation, refresh the calendar list before trying again.
+3. Repeat for each person. One adult can own several calendars, including a child’s. Set colors under **Family → Family members**. Each person’s filter includes shared plans. The shared calendar’s name replaces **Everyone** on the shared events filter. The filters still follow [display labels](#who-an-appointment-is-for).
+4. **+ Event** on Home or an unfiltered calendar starts with the shared calendar. Select a person on Calendar to start with theirs. If the destination is missing or view-only, choose an editable one. Check **Google calendar** before saving. **Show for** changes only the display label.
+
+**Change** switches the destination. The earlier calendar stays visible until you use **Manage → Stop showing**. Changing the people under **Manage** clears that destination. Neither action changes Google sharing. Remove access first if someone should stop seeing a calendar.
+
+### Phone sharing
+
+1. In **Family calendars**, tap **Phone sharing**. Choose the calendar owner and family member. Enter the Google email they use on their phone and tap **Check access**. Sign in as the calendar owner when prompted. This saves the address on this PC. Checking sends no invitation.
+2. Choose **View only**, **Can edit** or **No direct access** separately for each calendar. Check the address and calendar before confirming each change. Editors can see private event details and change or delete events. For example, give a child viewing access to the shared calendar and editing access to their own. Leave other personal calendars unshared.
+3. Have the recipient [accept Google’s invitation](https://support.google.com/calendar/answer/37082) in their email, then enable the calendar in Google Calendar on their phone. This works away from home while Windows sleeps. No Companion pairing is needed. Use **Refresh now** on the dashboard to check a change made from the phone.
+
+This screen manages direct invitations for separate calendars you manage through a sign-in on the display. Manage primary calendars, groups, public access and other special permissions in Google Calendar itself. If you connected from a phone, use Google Calendar to manage sharing there. A calendar owner already has access. Removing direct access leaves other routes such as groups alone. Changing or forgetting an address, removing a family member or disconnecting a calendar leaves existing Google permissions intact.
+
+Creation and sharing each use a separate Google sign-in when needed. The display can reuse that setup permission for up to ten minutes while **Family calendars** stays open. Closing it ends this setup session. Ordinary calendar sync keeps its original access.
+
+## Who can sign in
 
 Anyone with a Google account can sign in. A work or school administrator might need to allow the app first.
 
@@ -56,6 +77,8 @@ The person managing the display needs a Google Cloud project. The other people o
 | Discover personal and shared calendars | `https://www.googleapis.com/auth/calendar.calendarlist.readonly` |
 | Read-only sign-in | `https://www.googleapis.com/auth/calendar.events.readonly` |
 | Sign-in with editing requested | `https://www.googleapis.com/auth/calendar.events` |
+| [Create a separate calendar](https://developers.google.com/workspace/calendar/api/v3/reference/calendars/insert) | `https://www.googleapis.com/auth/calendar.app.created` |
+| [Manage direct calendar sharing](https://developers.google.com/workspace/calendar/api/v3/reference/acl/insert) | `https://www.googleapis.com/auth/calendar.acls` |
 | Pick photos, requested separately | `https://www.googleapis.com/auth/photospicker.mediaitems.readonly` |
 | Grocery sync, requested separately | `https://www.googleapis.com/auth/drive.file` |
 
@@ -75,6 +98,15 @@ If you imported the wrong Desktop app client, go to **Google setup → Change cl
 4. To create an appointment use **+ Event** on Home, Calendar or a day’s agenda. Pick the destination and choose **Save to Google**. A start without an end gives a one-hour appointment. Choose an end date for an overnight event. For an all-day trip, enter the last day you want included.
 5. Tap an event for details, then **Edit event** to change it. For a repeating event, choose **Edit occurrence** for one date or **Edit series** for the whole schedule. Use the trash button and confirm **Delete from Google** to delete an event or one occurrence across devices. When there are guests, Google can send them updates. Invitations organized elsewhere, locked and special Google events, Demo and earlier PC-only entries stay view-only.
 6. Verify the event in [Google Calendar](https://calendar.google.com/) on another device using the same calendar. Changes made elsewhere arrive on a refresh. To check immediately tap **Google calendars → Refresh now**.
+
+### Move to another calendar
+
+1. Open the event and choose **Edit event**, or **Edit series** for all past and future dates. **Edit occurrence** only changes details for one date.
+2. Change **Google calendar**. The display offers other selected calendars with editing enabled when one connected account can write to both. If a calendar is missing, check its sharing permissions and **Allow edits on this display**, then refresh.
+3. Check **Shown for**. Automatic labels follow the event title and the new calendar’s defaults. Explicit choices move with the event, including labels for individual dates.
+4. Choose **Move event** or **Move series**, check who can see the destination, then **Confirm move**. The destination becomes the organizer and Google may notify guests. Save edits to the title, schedule, location or notes separately.
+
+The app uses [Google’s move operation](https://developers.google.com/workspace/calendar/api/v3/reference/events/move). Google may reject a series previously split into separate schedules. The display never copies and deletes the original to work around a refusal. If the connection drops during a move, refresh and check both calendars before trying again.
 
 ### Change a repeating event
 

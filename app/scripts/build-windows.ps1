@@ -119,7 +119,7 @@ try {
     }
     [void][IO.Directory]::CreateDirectory($staging)
     try {
-        & $compiler @options windows\FamilyCalendar.cs windows\CompanionServer.cs windows\HomeNetwork.cs windows\HomeAddress.cs windows\HomeLink.cs windows\ChildLifetime.cs windows\OfflineTools.cs windows\RecipeAssistant.cs windows\OnlineReader.cs windows\SpeechAudio.cs windows\SpeechDecoder.cs windows\Voice.cs windows\Microphone.cs windows\LocalStore.cs windows\Bundle.cs windows\DedicatedDisplay.cs windows\Updates.cs windows\GoogleStore.cs windows\PhoneConsent.cs windows\GoogleTransport.cs windows\GoogleCalendars.cs windows\GoogleEvents.cs windows\CalendarLinks.cs windows\GoogleChanges.cs windows\GooglePhotos.cs windows\GoogleDrive.cs windows\ShoppingSheet.cs windows\PersonalSheet.cs
+        & $compiler @options windows\FamilyCalendar.cs windows\CompanionServer.cs windows\HomeNetwork.cs windows\HomeAddress.cs windows\HomeLink.cs windows\ChildLifetime.cs windows\OfflineTools.cs windows\RecipeAssistant.cs windows\OnlineReader.cs windows\SpeechAudio.cs windows\SpeechDecoder.cs windows\Voice.cs windows\Microphone.cs windows\LocalStore.cs windows\Bundle.cs windows\DedicatedDisplay.cs windows\Updates.cs windows\GoogleStore.cs windows\PhoneConsent.cs windows\GoogleTransport.cs windows\GoogleCalendars.cs windows\FamilyCalendars.cs windows\GoogleEvents.cs windows\CalendarLinks.cs windows\GoogleChanges.cs windows\GooglePhotos.cs windows\GoogleDrive.cs windows\ShoppingSheet.cs windows\PersonalSheet.cs
         if ($LASTEXITCODE -ne 0) { throw 'Windows build failed.' }
         # Settings shows the executable's product version. Refuse to ship
         # conflicting versions in Windows, the manifest and the npm package.

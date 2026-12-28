@@ -1,5 +1,37 @@
 # Windows verification
 
+## Windows 0.6.2-preview.1
+
+Windows file details show **0.6.2.0**. On December 28, 2026, TypeScript, all 85 unit tests and 34 targeted Windows and browser cases passed. The cases covered Meals, meal planning, family calendars, event moves, family colors, Settings, the offline guide and updates. Google tests used simulated accounts.
+
+- The [update tests](tests/windows/updates.spec.ts) verified that automatic updates start on for Setup installations. Turning them off stops checks and changes the wording in Settings. Turning them back on survives a restart. The tests also covered signature checks, installation during idle hours, portable copies and phone sharing after an update.
+- The [installer](tests/installer.ps1) and [self-update](tests/self-update.ts) trials passed. The trial reopened with its household after updating. Packaging verified 47 embedded files, 16 Windows archive entries and 10 Family lists archive entries.
+- The project key signed the update manifest and verified it against the public key used by installed displays. The installer has no Windows publisher certificate.
+
+## Moving events and family colors · December 27, 2026
+
+TypeScript, 85 unit tests and 29 distinct targeted Windows and browser cases passed, including reruns after accessibility fixes. Google write tests used the isolated host and simulated accounts.
+
+- [Move event](tests/windows/move-event.spec.ts) covered a canceled confirmation, a single move without duplication, a series with a renamed occurrence, a concurrent edit, a shared calendar displayed through another sign-in and a rejected split series. A rejected move sent no insert or delete requests.
+- [Family colors](tests/windows/colors.spec.ts) distinguished two people with the same first letter and checked the saved Pine background. The first accessibility run found that the visible two letters were missing from the accessible name. Both [layout checks](tests/windows/layout.spec.ts) passed after the label fix and the concurrent Meals update. The meal restart case passed on the same build.
+- The release verified 47 embedded files and 16 Windows and 10 Family lists archive entries. The per-user installation verified all 16 files and both shortcuts.
+
+## Breakfast, lunch and dinner · December 27, 2026
+
+TypeScript, all 85 unit tests and 16 targeted Windows and browser cases passed across the initial run and a two-case recheck. The [Meals cases](tests/windows/meals.spec.ts) saved three meals for one day, restarted the app and removed lunch without disturbing breakfast or dinner. They also checked the next meal on Home, recipe changes and weekly groceries. The [meal planning cases](tests/windows/meal-planning.spec.ts) covered swaps, sides, leftovers, servings and shopping totals.
+
+The [layout checks](tests/windows/layout.spec.ts) covered touch targets down to 800 × 450 and the in-app guide. The [portable guide](tests/windows/guide.spec.ts) worked offline. An early accessibility check found the Add buttons announced their words in a different order from the screen. After removing the custom labels and rebuilding, both the accessibility check and the three-meal restart case passed.
+
+## Family calendars · December 27, 2026
+
+TypeScript, all 85 unit tests and 50 targeted Windows and browser cases passed. The latter included six [Family calendars cases](tests/windows/family-calendars.spec.ts), 34 [Google calendar cases](tests/windows/google.spec.ts), nine [phone sign-in cases](tests/windows/phone-google.spec.ts) and the [offline guide](tests/windows/guide.spec.ts). These used isolated profiles and simulated Google responses. The Windows release build verified 47 embedded files, 16 Windows ZIP entries and 10 Family lists ZIP entries.
+
+- A personal calendar and a shared calendar survived a restart. Home chose the shared destination, and selecting a person chose theirs. A missing or view-only destination required an explicit choice. After a refresh, the personal filter included the shared appointment, and the shared filter excluded the personal one.
+- The app rejected a different owner during creation. An early run duplicated a calendar after a lost creation reply. The rebuilt app checked the live calendar list before retrying and found the original.
+- Phone sharing covered separate recipients and calendars, canceling a change, viewing, editing, removal, a concurrent change in Google, forgetting an address and protecting the owner. Automated accessibility checks passed on the setup and sharing screens at 800 × 450.
+
+Before relying on live sharing, use two consenting test accounts. Verify the creation and sharing consent screens, accept a calendar invitation on a phone, check viewing and editing with the PC asleep, then remove direct access and check again. Confirm that another calendar stays unchanged. Review any group access separately.
+
 ## Windows 0.6.1-preview.1
 
 Windows file details show **0.6.1.0**. On December 25, 2026, TypeScript, all 85 unit tests and all 295 Windows and browser cases passed on the Fujitsu, in two groups at once.

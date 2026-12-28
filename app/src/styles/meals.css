@@ -44,6 +44,47 @@
   grid-template-rows: minmax(0, 1fr);
   gap: var(--gap);
 }
+.meal-day {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: calc(var(--gap) * 0.65);
+}
+.day-meals {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  padding: 0.36em;
+  gap: 0.24em;
+  font-size: 0.92rem;
+}
+.day-meals time,
+.day-meals button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.16em;
+  min-height: 44px;
+  padding: 0.48em 0.4em;
+  border-radius: 0.9em;
+}
+.day-meals time {
+  align-items: center;
+  padding-inline: 0.7em;
+  color: var(--muted);
+}
+.day-meals time strong {
+  color: var(--ink);
+}
+.day-meals .add-meal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  color: var(--accent);
+}
+.day-meals button[aria-pressed='true'] {
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+}
 .meal-hero {
   position: relative;
   padding: 0;
@@ -122,6 +163,36 @@
 .no-plan h2 {
   margin: 0.27em 0 0.57em;
   font-size: clamp(25px, 5.5cqw, 50px);
+}
+@container (max-height: 320px) {
+  .no-plan > div {
+    padding-block: 18px;
+  }
+  .meal-hero .hero-shade {
+    justify-content: end;
+    padding: 12px;
+  }
+  .meal-hero .hero-shade h2 {
+    font-size: 23px;
+    -webkit-line-clamp: 2;
+  }
+  .meal-hero .hero-actions {
+    margin-top: 0.5em;
+  }
+  .change-meal {
+    top: 8px;
+    right: 8px;
+  }
+}
+@media (max-height: 565px), (max-width: 799px) {
+  .day-meals {
+    padding: 4px;
+    font-size: 15px;
+  }
+  .day-meals time,
+  .day-meals button {
+    padding: 4px;
+  }
 }
 .meal-week {
   display: grid;
@@ -468,6 +539,7 @@
   background: #fae7c9;
 }
 @media (hover: hover) {
+  .day-meals button:not([aria-pressed='true']):hover,
   .meal-row:not([aria-pressed='true']):hover {
     background: var(--wash);
   }

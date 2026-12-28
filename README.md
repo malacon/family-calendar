@@ -8,7 +8,14 @@ A shared Windows dashboard for the kitchen or hallway. See who has practice, wha
 
 [![Home shows today’s appointments, tonight’s dinner and three chores for the sample Rivera family.](app/screenshots/home.png)](app/screenshots/home.png)
 
-## What’s new in 0.6.1-preview.1
+## What’s new in 0.6.2-preview.1
+
+- **Three meals a day.** See breakfast, lunch and dinner together. Tap **Add** under an empty mealtime to plan it.
+- **[Family calendars](app/GOOGLE.md#family-calendars).** Choose a calendar for each person and one for everyone. Manage viewing and editing access on family phones and [move events between calendars](app/GOOGLE.md#move-to-another-calendar).
+- **Family colors.** The first two letters of each name help tell people apart.
+- **[Automatic updates](app/SETUP.md#keep-it-up-to-date).** Check the current setting or change it in **Settings → Household → Updates**. For a ZIP or shortcut-only copy, run [Setup](https://github.com/malacon/family-calendar/releases/latest/download/FamilyCalendarSetup.exe) once.
+
+### Added in 0.6.1
 
 - **[A display that stays on](app/SETUP.md#make-this-pc-a-dedicated-display).** On a dedicated display that’s plugged in, the power button and a closed lid no longer turn the PC off. A new button opens the Windows page that keeps update restarts out of your day.
 - **A smaller download.** The installer shrank from 10.7 MB to 9.1 MB, and the app opens a little faster.

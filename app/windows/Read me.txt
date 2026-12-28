@@ -1,10 +1,9 @@
-Family Calendar for Windows                          0.6.1-preview.1
+Family Calendar for Windows                          0.6.2-preview.1
 
-This update keeps a dedicated display on when someone presses the power
-button or closes the lid. The download is smaller. Version 0.6.0 added
-an installer, automatic updates, calendars by private link, and Google
-sign-in and Family lists without your own Google project. See GOOGLE.md
-and CLOUD.md.
+Plan breakfast, lunch and dinner together in Meals. Choose personal and
+shared calendars, manage phone sharing and move events. See GOOGLE.md.
+For automatic updates, run FamilyCalendarSetup.exe once, then choose
+Settings > Household > Updates > Update automatically.
 Settings shows your running version below the list of sections.
 
 Before opening the preview, use the previous version to save a backup

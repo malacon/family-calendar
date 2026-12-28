@@ -22,6 +22,27 @@ type EventSave = {
   memberIds?: string[] | null;
 };
 export type GoogleCommand =
+  | {
+      action: 'calendarAccess';
+      key: string;
+      session: string;
+      personId: string;
+      email: string;
+      sourceKey?: string;
+      role?: string;
+      version?: string | null;
+    }
+  | { action: 'forgetRecipient'; key: string; session: string; personId: string }
+  | { action: 'endCalendarSetup'; session: string }
+  | {
+      action: 'createCalendar';
+      key: string;
+      session: string;
+      memberIds: string[];
+      name: string;
+      timeZone: string;
+      editable: boolean;
+    }
   | { action: 'createPersonal'; key: string; personId: string; meals: boolean }
   | { action: 'openPersonal' | 'unlinkPersonal'; key: string; file: string }
   | { action: 'shareDrive'; key: string; file?: string }
@@ -44,13 +65,31 @@ export type GoogleCommand =
   | { action: 'finishPhotos'; keys: string[]; replace: boolean }
   | { action: 'disconnect' | 'hide'; key: string }
   | { action: 'delete'; key: string; change: Pick<GoogleChange, 'id' | 'etag'> }
+  | {
+      action: 'move';
+      key: string;
+      destinationKey: string;
+      eventId: string;
+      series: boolean;
+      change: Pick<GoogleChange, 'id' | 'etag'>;
+      changeLabel: boolean;
+      memberIds?: string[] | null;
+    }
   | ({ action: 'create' | 'update' } & EventSave)
   | ({ action: 'updateSeries'; eventId: string } & EventSave)
   | { action: 'status' | 'configure' | 'useIncluded' | 'refresh' }
   | { action: 'connect'; editable: boolean; key?: string }
-  | { action: 'show'; key: string; editable: boolean; memberIds: string[]; name?: string }
+  | {
+      action: 'show';
+      key: string;
+      editable: boolean;
+      memberIds: string[];
+      name?: string;
+      familyDefault?: boolean;
+    }
   | { action: 'addLink'; content: string; name: string; memberIds: string[] };
 export type Connections = {
+  calendarAccess?: { key: string; role: string; version: string | null }[] | null;
   driveKey?: string | null;
   driveFromPhone?: boolean;
   shoppingSheet?: string | null;
