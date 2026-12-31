@@ -1,8 +1,15 @@
 import * as v from 'valibot';
 import type { OnlineReader } from '../host.ts';
 import { validClient, validPickerKey } from '../list-project.ts';
-import { colors, groceryChange, listSchema, phoneWriter, recipeMetadata } from '../domain/model.ts';
-import { isDay } from '../domain/dates.ts';
+import {
+  choreFields,
+  colors,
+  groceryChange,
+  listSchema,
+  phoneWriter,
+  recipeMetadata,
+} from '../domain/model.ts';
+import { isDay, type WeekStart } from '../domain/dates.ts';
 
 const label = (max: number) => v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(max));
 const token = v.pipe(v.string(), v.uuid());
@@ -135,6 +142,17 @@ export const phoneRequest = v.variant('action', [
   v.strictObject({ action: v.literal('pair'), token, name: label(40) }),
   v.strictObject({ action: v.literal('install'), token }),
   v.strictObject({ action: v.literal('open'), token }),
+  v.strictObject({
+    action: v.literal('choreOptions'),
+    token,
+    personId: v.optional(choreFields.personId),
+  }),
+  v.strictObject({
+    action: v.literal('addChore'),
+    token,
+    id: token,
+    ...choreFields,
+  }),
   v.strictObject({ action: v.literal('forget'), token }),
   v.strictObject({
     action: v.literal('sync'),
@@ -153,6 +171,14 @@ export const phoneRequest = v.variant('action', [
 ]);
 
 export type PhoneRequest = v.InferOutput<typeof phoneRequest>;
+export type ChoreOptions = {
+  status: 'choreOptions';
+  member: string;
+  today: string;
+  weekStart: WeekStart;
+  members: { id: string; name: string }[];
+  other?: { personId: string; chores: { title: string; done: boolean }[] };
+};
 export type RecipeUpload = Extract<PhoneRequest, { action: 'addRecipe' }>;
 export type MediaUpload = Extract<PhoneRequest, { action: 'addRecipe' | 'addPhoto' }>;
 export type SetupDetails = Omit<Extract<PhoneRequest, { action: 'create' }>, 'action' | 'token'>;
@@ -229,6 +255,7 @@ export type GoogleOptions =
       skipped: number;
     };
 export type PhoneResponse =
+  | ChoreOptions
   | { status: 'reading' | 'readerUnavailable' | 'readingFailed' | 'readerSignIn' | 'readerChanged' }
   | { status: 'transcription'; text: string }
   | GoogleOptions

@@ -137,6 +137,7 @@ export async function writeGuide() {
   <a href="#add-a-home-screen-icon-after-pairing">Add a Home Screen icon</a>
   <a href="#finish-setup-in-stages">Household setup</a>
   <a href="#at-the-store">At the store</a>
+  <a href="#assign-a-chore-from-a-paired-phone">Assign a chore</a>
   <a href="#bring-in-a-recipe-or-a-family-photo">Photos &amp; recipes</a>
   <a href="#read-a-page-with-chatgpt-or-claude">ChatGPT or Claude</a>
   <a href="#plan-a-shopping-trip-on-windows">Plan a shopping trip</a>

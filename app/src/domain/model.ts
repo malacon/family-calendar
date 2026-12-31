@@ -93,15 +93,21 @@ const eventSchema = v.pipe(
   v.check((e) => !e.until || (e.repeat !== 'once' && e.until >= e.day), 'Check the repeat end date.'),
 );
 
-const choreSchema = v.strictObject({
-  id,
+export const choreChoices = [
+  { value: 'once', name: 'Once' },
+  { value: 'wholeWeek', name: 'Whole week' },
+  { value: 'daily', name: 'Every day' },
+  { value: 'weekdays', name: 'Every weekday' },
+  { value: 'weekly', name: 'Every week' },
+] as const;
+export const choreFields = {
   title: name(90),
   personId: id,
-  repeat: v.picklist(['once', 'daily', 'weekdays', 'weekly', 'wholeWeek']),
+  repeat: v.picklist(choreChoices.map((choice) => choice.value)),
   start: day,
-  doneOn: v.nullable(day),
   pinned: v.boolean(),
-});
+};
+const choreSchema = v.strictObject({ id, ...choreFields, doneOn: v.nullable(day) });
 
 const itemSchema = v.strictObject({
   id,

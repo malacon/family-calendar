@@ -69,7 +69,17 @@ Tap a checkbox to move an item into the cart. Use the pencil for its name, quant
 
 Two people can change different details of one item. A removal wins over a late edit. Add the item again to buy it next time. **Settings → Phones → Grocery activity** on Windows shows the last 50 changes. Phone and PC clocks can differ.
 
-**My day** shows the household’s meals and your chores for the display’s date. Check off or reopen a chore here. Create, schedule or reassign it on the display. A late checkmark applies to its original day. Retrying a saved checkmark leaves a later correction on the display alone. With permission and calendar owners’ agreement, the live view also shows titles and times of your events and shared events. Those event details stay out of the phone’s saved offline list.
+## Assign a chore from a paired phone
+
+With the display awake and sharing on home Wi-Fi, open **My day** in the Companion. Under **Chores for**, choose a family member to see what’s due today and what they’ve finished. The list updates while you’re connected. You can check off or reopen only your own chores. Changing the person leaves your schedule and pairing alone.
+
+1. Tap **Add chore**. **Assigned to** starts with the person you’re viewing. Choose another name to review their chores or enter the new chore for the current person. Every paired device can do this without setup access.
+2. Check the date and **Repeat**. A new chore is due once, today on the display. **Whole week** uses the display’s week start and gives the person a fresh checkmark each day for seven days.
+3. Leave **Pin to Home when due** on to show the chore on the display’s Home screen. Tap **Save chore** and wait for confirmation. If the connection drops during the save, keep the form open and tap **Retry save** when reconnected.
+
+After saving, you’ll see the chosen person’s list. A future chore appears when due. Select your own name to return to your checkboxes. Offline, only your own chores are available. To change, reassign or delete a saved chore, use **Family → All chores** on the display. The separate **Family lists** app still shows only your personal week.
+
+You can check off or reopen your own chores offline. A late checkmark applies to its original day. Retrying a saved checkmark leaves a later correction on the display alone. My day also shows the household’s meals and, with permission and calendar owners’ agreement, titles and times of your events and shared events. Those event details stay out of the phone’s saved offline list.
 
 ## Bring in a recipe or a family photo
 

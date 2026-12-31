@@ -49,7 +49,14 @@ test('paired setup, shopping and cookbook review stay accessible on a narrow pho
   await checkPhone('Change amount');
   await button(phone, 'Cancel').click();
   await button(phone, 'My day').click();
+  await phone.getByLabel('Chores for').selectOption({ label: 'Devon' });
+  await expect(phone.getByText('No chores due today.')).toBeVisible();
   await checkPhone('My day');
+  await button(phone, 'Add chore').click();
+  await phone.getByLabel('Chore', { exact: true }).fill('Bring in the mail');
+  await phone.getByLabel('Repeat').selectOption('wholeWeek');
+  await checkPhone('Assign a whole-week chore');
+  await button(phone, 'Cancel').click();
   await button(phone, 'Photos').click();
   await phone.getByLabel('Choose cookbook pages').setInputFiles(await printedPage(phone));
   await button(phone, 'Read printed text').waitFor();

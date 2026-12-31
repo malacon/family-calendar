@@ -6,7 +6,7 @@ import { host, listenToPhones } from '../host.ts';
 import { blankCalendar } from '../domain/seed.ts';
 import { groceryId, writerId, type Dashboard } from '../domain/model.ts';
 import { groceryState, reconcile } from '../domain/grocery-sync.ts';
-import { clock } from '../domain/dates.ts';
+import { addDays, clock, isDay, weekStart } from '../domain/dates.ts';
 import { due, eventsOn, mealName } from '../domain/planner.ts';
 import type { ActiveApp } from '../context.ts';
 import {
@@ -265,6 +265,27 @@ export function usePhones() {
       icon.clear();
       return { status: 'saved' };
     }
+    if (body.action === 'choreOptions') {
+      const { personId } = body;
+      return {
+        status: 'choreOptions',
+        member: device.member,
+        today: app.today,
+        weekStart: app.data.preferences.weekStart,
+        members: app.data.members.map(({ id, name }) => ({ id, name })),
+        // Send only the selected person's due chores. Only the paired member
+        // receives IDs for checkmarks, through their usual My day response.
+        other:
+          personId && personId !== device.member && app.data.members.some((p) => p.id === personId)
+            ? {
+                personId,
+                chores: app.data.chores
+                  .filter((c) => c.personId === personId && due(c, app.today))
+                  .map((c) => ({ title: c.title, done: c.doneOn === app.today })),
+              }
+            : undefined,
+      };
+    }
     if (
       ((body.action === 'beginGoogle' && body.purpose === 'photos') ||
         body.action === 'shareGooglePhotos') &&
@@ -302,9 +323,26 @@ export function usePhones() {
         setupAccess: setup.progress(live.key, app),
       };
     };
-    if (body.action === 'sync') {
+    if (body.action === 'sync' || body.action === 'addChore') {
       if (app.busy || (['Lists', 'Family'].includes(app.page) && document.querySelector('dialog[open]')))
         return { status: 'retry' };
+      if (body.action === 'addChore') {
+        const { id, personId, title, start, repeat, pinned } = body;
+        if (!app.data.members.some((p) => p.id === personId)) return { status: 'changed' };
+        // A retry after a lost reply must never overwrite an edited chore.
+        if (app.data.chores.some((c) => c.id === id)) return ready(app.data);
+        if (
+          repeat === 'wholeWeek' &&
+          (start !== weekStart(start, app.data.preferences.weekStart) || !isDay(addDays(start, 6)))
+        )
+          return { status: 'invalid' };
+        let committed: Dashboard;
+        const ok = await app.change((d) => {
+          d.chores.push({ id, personId, title, start, repeat, pinned, doneOn: null });
+          committed = d;
+        }, 'Chore added');
+        return ok ? ready(committed!) : { status: 'retry' };
+      }
       const before = groceryState(app.data);
       const groceries = body.changes.filter((c) => c.kind !== 'chore');
       // One ordered queue per paired browser. Save its last chore sequence

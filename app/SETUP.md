@@ -91,6 +91,8 @@ Choose **Start sharing**. If the display has multiple connections, select your h
 
 If you agree, choose **Create address and share**. When Windows asks about network access, allow private networks only. Scan the display’s code with your phone camera. Give the browser a name, request pairing and compare the six digits on both screens. On the display, approve only a matching request. Turn on photo permission if you want to send cookbook or album pictures.
 
+While connected, open **My day** on the paired phone. Choose anyone under **Chores for** to see today’s chores and completion status. Tap **Add chore**, check **Assigned to**, the date and repeat options, then tap **Save chore**. Only the paired person’s checkmarks are editable. [More about assigning chores](COMPANION.md#assign-a-chore-from-a-paired-phone).
+
 On iPhone with iOS 17.2 or later, wait for **Synced** in the paired Chrome tab. Choose **Share → Add to Home Screen → Add** and open the new icon right away on home Wi-Fi while Windows is sharing. If an older icon asks to pair, keep your Windows pairing and [add a new icon from the paired browser](COMPANION.md#add-a-home-screen-icon-after-pairing). Sync any pending edits before removing an old icon.
 
 On Windows, check **Settings → Phones → Paired devices**. Look for **Home Screen linked** under the original phone. **Revoke** removes access for the browser and its linked icons together.

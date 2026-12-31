@@ -373,7 +373,10 @@ export function PhoneSettings() {
               allowPhotos={allowPhotos}
               allowEvents={allowEvents}
             />
-            <p>Approve only if the codes match. This browser will remember the pairing.</p>
+            <p>
+              Approve only if the codes match. This browser can view and add chores for anyone in the
+              family.
+            </p>
             <div class="backup-actions">
               <Button
                 kind="primary"

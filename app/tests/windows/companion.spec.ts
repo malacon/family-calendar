@@ -262,6 +262,142 @@ test('another tab can take over the unsent shopping list after an acknowledgemen
   await expect(button(wall, 'Edit Lost reply')).toHaveCount(1);
 });
 
+test('a paired phone can see and add another member’s chores while only the recipient checks them off', async ({
+  calendar,
+  phone,
+  guest: recipient,
+}) => {
+  const wall = calendar.page;
+  await household(wall, 'Maple', ['Kai', 'Liv']);
+  const address = await offerPairing(wall);
+  await pair(wall, phone, address);
+  await action(wall, 'Pair another device').click();
+  await recipient.goto(address);
+  await recipient.getByLabel('Device name').fill('Second phone');
+  await button(recipient, 'Request pairing').click();
+  await field(wall, 'Pair with').selectOption({ label: 'Liv' });
+  await action(wall, 'Approve device').click();
+  await action(wall, 'Close').click();
+  await action(wall, 'Close').click();
+  await button(recipient, 'My day').click();
+  await expect(recipient.getByRole('heading', { name: 'Liv’s day' })).toBeVisible();
+  await button(phone, 'My day').click();
+  const picker = phone.getByLabel('Chores for');
+  await picker.selectOption({ label: 'Liv' });
+  await button(phone, 'Add chore').click();
+  await expect(phone.getByLabel('Assigned to').locator('option:checked')).toHaveText('Liv');
+  await phone.getByLabel('Chore', { exact: true }).fill('Walk dog');
+  expect(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await button(phone, 'Save chore').click();
+  await expect(phone.getByText('Chore added for Liv.')).toBeVisible();
+  await expect(phone.getByText('Walk dog')).toBeVisible();
+  await expect(phone.getByRole('checkbox', { name: 'Walk dog' })).toHaveCount(0);
+  await expect(phone.getByText('To do', { exact: true })).toBeVisible();
+  await expect(wall.getByRole('checkbox', { name: /Walk dog.*Liv/ })).not.toBeChecked();
+  await recipient.getByRole('checkbox', { name: 'Walk dog' }).check();
+  await expect(wall.getByRole('checkbox', { name: /Walk dog.*Liv/ })).toBeChecked();
+  await expect(phone.getByText('Done', { exact: true })).toBeVisible({ timeout: 12000 });
+  await picker.selectOption({ label: 'Kai' });
+  await expect(phone.getByText('Walk dog')).toHaveCount(0);
+  await button(phone, 'Add chore').click();
+  await phone.getByLabel('Assigned to').selectOption({ label: 'Liv' });
+  await expect(phone.getByText('Walk dog')).toBeVisible();
+  await button(phone, 'Cancel').click();
+  const restarted = await calendar.restart();
+  await expect(restarted.getByRole('checkbox', { name: /Walk dog.*Liv/ })).toBeChecked();
+});
+
+test('a paired phone keeps the chore draft if the selected member has been removed', async ({
+  calendar,
+  phone,
+}) => {
+  const wall = calendar.page;
+  await household(wall, 'Maple', ['Kai', 'Liv']);
+  await pair(wall, phone, await offerPairing(wall));
+  await action(wall, 'Close').click();
+  await action(wall, 'Close').click();
+  await button(phone, 'My day').click();
+  await button(phone, 'Add chore').click();
+  const title = phone.getByLabel('Chore', { exact: true });
+  await title.fill('Sweep porch');
+  await phone.getByLabel('Assigned to').selectOption({ label: 'Liv' });
+  await nav(wall, 'Family');
+  await wall.getByTitle('Edit member Liv').click();
+  await action(wall, 'Delete').click();
+  await action(wall, 'Remove member').click();
+  await expect(wall.locator('dialog')).toHaveCount(0);
+  await button(phone, 'Save chore').click();
+  await expect(phone.getByText(/no longer in the household/)).toBeVisible();
+  await expect(title).toHaveValue('Sweep porch');
+  await expect(button(phone, 'Save chore')).toBeDisabled();
+  await expect(wall.getByText('Sweep porch')).toHaveCount(0);
+  await phone.getByLabel('Assigned to').selectOption({ label: 'Kai' });
+  await button(phone, 'Save chore').click();
+  await expect(wall.getByRole('checkbox', { name: 'Sweep porch' })).toHaveCount(1);
+});
+
+test('a paired phone schedules its own whole-week chore using the display date and week start', async ({
+  calendar,
+  phone,
+}) => {
+  const wall = calendar.page;
+  await household(wall, 'Maple', ['Kai', 'Liv']);
+  await wall.clock.install({ time: new Date('2026-12-16T11:00:00') });
+  await wall.reload();
+  await pair(wall, phone, await offerPairing(wall));
+  await action(wall, 'Close').click();
+  await action(wall, 'Close').click();
+  await button(phone, 'My day').click();
+  await button(phone, 'Add chore').click();
+  await expect(phone.getByLabel('Due date')).toHaveValue('2026-12-16');
+  await expect(button(phone, 'Save chore')).toBeDisabled();
+  await phone.getByLabel('Chore', { exact: true }).fill('Water plants');
+  await phone.getByLabel('Repeat').selectOption('wholeWeek');
+  await expect(phone.getByLabel('Week of')).toHaveValue('2026-12-13');
+  await phone.getByLabel('Pin to Home when due').uncheck();
+  await button(phone, 'Save chore').click();
+  await expect(phone.getByText('Chore added for Kai.')).toBeVisible();
+  await expect(wall.getByText('Water plants')).toHaveCount(0);
+  await nav(wall, 'Family');
+  await phone.getByRole('checkbox', { name: 'Water plants' }).check();
+  await expect(wall.getByRole('checkbox', { name: 'Water plants' })).toBeChecked();
+  await button(wall, 'All chores').click();
+  await expect(top(wall)).toContainText('Whole week · Dec 13, 2026 – Dec 19, 2026');
+});
+
+test('a paired phone can retry a lost chore save after visiting Shopping without duplicating it', async ({
+  calendar,
+  phone,
+}) => {
+  const wall = calendar.page;
+  await household(wall, 'Maple', ['Kai', 'Liv']);
+  await pair(wall, phone, await offerPairing(wall));
+  await action(wall, 'Close').click();
+  await action(wall, 'Close').click();
+  await button(phone, 'My day').click();
+  await button(phone, 'Add chore').click();
+  await phone.getByLabel('Chore', { exact: true }).fill('Feed fish');
+  await phone.getByLabel('Assigned to').selectOption({ label: 'Liv' });
+  await phone.route('**/exchange', async (route) => {
+    if (route.request().postDataJSON().action !== 'addChore') return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  await button(phone, 'Save chore').click();
+  await expect(button(phone, 'Retry save')).toBeVisible();
+  await phone.unroute('**/exchange');
+  await button(phone, 'Shopping').click();
+  const fish = wall.getByRole('checkbox', { name: /Feed fish.*Liv/ });
+  await fish.check();
+  await button(phone, 'My day').click();
+  await button(phone, 'Retry save').click();
+  await expect(phone.getByText('Chore added for Liv.')).toBeVisible();
+  await expect(fish).toHaveCount(1);
+  await expect(fish).toBeChecked();
+  await expect(phone.getByText('Feed fish')).toBeVisible();
+  await expect(phone.getByText('Done', { exact: true })).toBeVisible();
+});
+
 test('a paired member sees their own chores and a late completion never checks tomorrow', async ({
   calendar,
   phone,
@@ -298,7 +434,16 @@ test('a paired member sees their own chores and a late completion never checks t
   await fish.uncheck();
   await expect(wall.getByRole('checkbox', { name: /Feed fish/ })).not.toBeChecked();
   await expect(phone.getByRole('status')).toHaveText('Synced');
+  const picker = phone.getByLabel('Chores for');
+  await picker.selectOption({ label: 'Liv' });
+  await expect(phone.getByText('Walk dog')).toBeVisible();
+  await expect(fish).toHaveCount(0);
   await phone.context().setOffline(true);
+  await expect(picker).toHaveCount(0);
+  await expect(phone.getByText('Walk dog')).toHaveCount(0);
+  await phone.reload();
+  await button(phone, 'My day').click();
+  await expect(phone.getByText('Walk dog')).toHaveCount(0);
   await fish.check();
   await expect(phone.getByRole('status')).toHaveText(/Offline/);
   await wall.clock.fastForward(24 * 60 * 60 * 1000);
@@ -328,6 +473,19 @@ test('a pairing window expires without exposing the household, native commands o
     status: 'closed',
   });
   expect(await (await call({ action: 'open', token })).json()).toEqual({ status: 'denied' });
+  expect(await (await call({ action: 'choreOptions', token })).json()).toEqual({ status: 'denied' });
+  const chore = {
+    action: 'addChore',
+    token,
+    id: crypto.randomUUID(),
+    personId: 'member',
+    title: 'Sweep porch',
+    start: '2026-12-31',
+    repeat: 'once',
+    pinned: true,
+  };
+  expect(await (await call(chore)).json()).toEqual({ status: 'denied' });
+  expect(await (await call({ ...chore, doneOn: chore.start })).json()).toEqual({ status: 'invalid' });
   expect(await (await call({ action: 'open', workspace: 'family', token })).json()).toEqual({
     status: 'invalid',
   });

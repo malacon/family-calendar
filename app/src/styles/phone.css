@@ -336,6 +336,48 @@ footer.row small {
   color: var(--muted);
   margin-top: 24px;
 }
+.chore-heading {
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+.shopping .chore-heading h2,
+.chore-heading button.minimal {
+  margin: 0;
+}
+.shopping .chore-pin {
+  border-top: none;
+  font-size: 15px;
+  padding-bottom: 0;
+}
+.chore-person {
+  margin: 0 0 12px;
+}
+.other-chores {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.other-chores:has(+ form) {
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.other-chores li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.other-chores strong {
+  flex: none;
+  color: var(--muted);
+  font-size: 15px;
+}
+.other-chores .done {
+  color: #4a663a;
+}
 .setup-link.minimal {
   margin: 0 0 0 auto;
   font-size: 15px;

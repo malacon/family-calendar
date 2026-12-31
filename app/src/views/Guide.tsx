@@ -55,6 +55,7 @@ const topics: Topic[] = [
     tips: [
       'Tap Family members to add a person, set a calendar color or enter nicknames. Each circle uses the full calendar color and the first two letters of the name. Tap a used color to see who has it. With more than three people, use the arrows or scroll sideways.',
       'Tap Chore and choose a person. For seven daily checkoffs, set Repeat to Whole week. Choose This week, Next week or a date in another week. Pin the chore to show it on Home when due.',
+      'On a connected phone, open My day → Chores for. Choose anyone to see today’s chores, then tap Add chore to assign them another. You can check off only your own chores.',
       'The checkmark is shared between Home and Family. Recurring chores start fresh each day they’re due. Use All chores to find upcoming and completed chores.',
     ],
   },

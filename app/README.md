@@ -32,6 +32,8 @@ To [move an event](GOOGLE.md#move-to-another-calendar), open **Edit event** or *
 
 In **Family → Family members**, choose from 32 calendar colors. The colored circles show the first two letters of each name. Tap a color in use to see the full names. In **Family → Chore**, set **Repeat → Whole week** to assign seven days to one person. Check the date range before saving. Each morning starts with a fresh checkmark to fill in, and the chore stops after the seventh day.
 
+On a [paired phone](COMPANION.md#assign-a-chore-from-a-paired-phone), use **My day → Chores for** while connected to the display. Pick anyone to see today’s chores and tap **Add chore** to assign them another. You can check off your own chores.
+
 ## Weather
 
 In your household, tap **Set up weather** on Home or **Settings → Household → Weather location**. Search for a U.S. city or ZIP code and select a result. Tap the temperature for the next 24 hours, a seven-day forecast, UV, air quality, sunrise and sunset. Tap any day for its hourly forecast. Temperatures use Fahrenheit. Times follow the selected city. The percentages show the chance of precipitation, including snow. Calendar icons follow the forecast dates.

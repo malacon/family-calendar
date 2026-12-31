@@ -13,6 +13,7 @@ import { exchange } from './companion/client.ts';
 import { Checklist } from './companion/Checklist.tsx';
 import { Setup } from './companion/Setup.tsx';
 import { Shopping } from './companion/Shopping.tsx';
+import { AddChore } from './companion/AddChore.tsx';
 import { recordGroceryEdits } from './domain/grocery-sync.ts';
 import type { ListItem } from './domain/model.ts';
 import { fmt } from './domain/dates.ts';
@@ -180,6 +181,7 @@ function Phone() {
       const result = await exchange(request);
       offline(!navigator.onLine);
       verify(true);
+      if (request.action === 'addChore' && result.status === 'changed') return 'changed';
       if (result.status === 'invalid' || result.status === 'retry') {
         setError(
           result.status === 'retry'
@@ -225,6 +227,7 @@ function Phone() {
       if (request.action === 'sync' && result.status === 'ready')
         queue((old) => old.slice(request.changes.length));
       setScreen(result);
+      if (request.action === 'addChore' && result.status === 'ready') return 'ready';
     } catch {
       verify(true);
       if (request.action === 'install')
@@ -233,6 +236,7 @@ function Phone() {
         );
       else if (screen?.status === 'ready' || (token && pending.length)) offline(true);
       else setError('Couldn’t reach the display. Check sharing and your connection.');
+      if (request.action === 'addChore') return 'unconfirmed';
     } finally {
       setBusy(false);
     }
@@ -274,6 +278,7 @@ function Phone() {
     };
   }, [token, launch, busy, screen, error, pending, disconnected, verified, damaged]);
   const view = screen?.status === 'ready' ? withPending(screen, pending) : null;
+  const day = page === 'chores' ? view : null;
   // Keep an unfinished form only in memory for the same temporary grant.
   // A short outage hides it. Expiration, revocation or a new grant discards it.
   const grant = view?.setupAccess;
@@ -378,18 +383,22 @@ function Phone() {
           <div hidden={page !== 'shopping'}>
             <Shopping view={view} onChange={(items) => edit(view, items)} status={status} />
           </div>
-          {page === 'chores' && (
-            <section class="shopping">
-              <div class="eyebrow">{view.household}</div>
-              <h1>{view.person}’s day</h1>
-              <div class="row shopping-info">
-                <span>{fmt(view.today)}</span>
-                <span role="status">{status}</span>
-              </div>
-              {!!view.meals?.length && (
+          {token && (
+            <section class="shopping" hidden={!day}>
+              {day && (
+                <>
+                  <div class="eyebrow">{day.household}</div>
+                  <h1>{day.person}’s day</h1>
+                  <div class="row shopping-info">
+                    <span>{fmt(day.today)}</span>
+                    <span role="status">{status}</span>
+                  </div>
+                </>
+              )}
+              {!!day?.meals?.length && (
                 <>
                   <h2>Meals</h2>
-                  {view.meals.map((meal, i) => (
+                  {day.meals.map((meal, i) => (
                     <div class="day-plan" key={i}>
                       <small>{meal.when}</small>
                       <strong>{meal.title}</strong>
@@ -397,11 +406,11 @@ function Phone() {
                   ))}
                 </>
               )}
-              {view.agenda && live && (
+              {day?.agenda && live && (
                 <>
                   <h2>Schedule</h2>
-                  {!view.agenda.length && <p>No events to show.</p>}
-                  {view.agenda.map((event, i) => (
+                  {!day.agenda.length && <p>No events to show.</p>}
+                  {day.agenda.map((event, i) => (
                     <div class="day-plan" key={i}>
                       <small>{event.when}</small>
                       <strong>{event.title}</strong>
@@ -409,24 +418,32 @@ function Phone() {
                   ))}
                 </>
               )}
-              <h2>Chores</h2>
-              {view.chores.length === 0 && <p>No chores due for this day.</p>}
-              {view.chores.map((c) => (
-                <label key={c.id} class="row purchase">
-                  <input
-                    type="checkbox"
-                    checked={c.done}
-                    onChange={(e) => {
-                      const done = e.currentTarget.checked;
-                      queue((old) => [
-                        ...old,
-                        { kind: 'chore', n: view.choreClock + 1, id: c.id, day: view.today, done },
-                      ]);
-                    }}
-                  />
-                  <span>{c.title}</span>
-                </label>
-              ))}
+              {/* Keep the draft and its retry ID while switching tabs. */}
+              <AddChore
+                token={token}
+                live={live}
+                snapshot={day && screen?.status === 'ready' ? screen : undefined}
+                busy={busy}
+                save={(chore) => send({ action: 'addChore', token, ...chore })}
+              >
+                {day?.chores.length === 0 && <p>No chores due for this day.</p>}
+                {day?.chores.map((c) => (
+                  <label key={c.id} class="row purchase">
+                    <input
+                      type="checkbox"
+                      checked={c.done}
+                      onChange={(e) => {
+                        const done = e.currentTarget.checked;
+                        queue((old) => [
+                          ...old,
+                          { kind: 'chore', n: day.choreClock + 1, id: c.id, day: day.today, done },
+                        ]);
+                      }}
+                    />
+                    <span>{c.title}</span>
+                  </label>
+                ))}
+              </AddChore>
             </section>
           )}
           {!saved && (

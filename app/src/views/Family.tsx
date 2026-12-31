@@ -1,7 +1,16 @@
 import { useRef, useState } from 'preact/hooks';
 import { useApp } from '../context.ts';
 import { addDays, fmt, isDay, weekStart, type Day } from '../domain/dates.ts';
-import { colors, newId, palette, put, without, type Chore, type Member } from '../domain/model.ts';
+import {
+  choreChoices,
+  colors,
+  newId,
+  palette,
+  put,
+  without,
+  type Chore,
+  type Member,
+} from '../domain/model.ts';
 import {
   currentOrNext,
   due,
@@ -15,14 +24,6 @@ import { DayField } from './Pickers.tsx';
 import { Admin } from './Admin.tsx';
 import { Icon } from '../icons.tsx';
 import { EventDetails, eventTime } from './Events.tsx';
-
-const choreChoices = [
-  { value: 'once', name: 'Once' },
-  { value: 'wholeWeek', name: 'Whole week' },
-  { value: 'daily', name: 'Every day' },
-  { value: 'weekdays', name: 'Every weekday' },
-  { value: 'weekly', name: 'Every week' },
-] as const;
 
 function weekRange(start: Day) {
   return fmt(start, 'shortYear') + ' – ' + fmt(addDays(start, 6), 'shortYear');

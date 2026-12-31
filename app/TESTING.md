@@ -1,5 +1,27 @@
 # Windows verification
 
+## View family chores on a paired phone · December 31, 2026
+
+TypeScript, 85 unit tests and 12 Windows and browser cases passed. After `pnpm run build:test`, repeat with `pnpm exec playwright test companion.spec windows/guide.spec layout.spec -g "chore|a pairing window expires|approval is one-time|F1 opens|portable setup guide|Windows shows the linked Home Screen|paired setup, shopping"`.
+
+The [two-phone test](tests/windows/companion.spec.ts) first stopped at the missing **Chores for** selector. With the selector in place, the sender chose a family member, opened **Add chore** with that member selected and saw the new chore change from **To do** to **Done** when the recipient checked it off. The sender had no checkbox for that chore. Switching back hid the other person’s list. Changing **Assigned to** inside the form also switched the list.
+
+Disconnecting while viewing another person hid their chores. After an offline reload the paired person could check off their own chore. The display received that checkmark for its original day after reconnecting.
+
+The picker and form passed the 320 × 640 accessibility and width checks. The local update preserved the household file and resumed sharing. All 16 installed files, both shortcuts and the running Companion and dashboard assets matched the build. Physical phones remain untested.
+
+## Assign chores from a paired phone · December 31, 2026
+
+TypeScript, 85 unit tests and 15 targeted Windows and browser cases passed. After `pnpm run build:test`, run `pnpm exec playwright test companion.spec household.spec windows/guide.spec layout.spec -g "chore|a pairing window expires|approval is one-time|F1 opens|portable setup guide|Windows shows the linked Home Screen|paired setup, shopping"`.
+
+The [paired Companion tests](tests/windows/companion.spec.ts) used two phone-sized Edge browsers and the Windows test build. One assigned a chore to the other without showing it in the sender’s My day. The recipient checked it off and Home kept the checkmark after a restart. Removing the selected member while the form was open kept the draft and required a new choice.
+
+The first retry test lost the form when switching to Shopping. Keeping My day open in the background then caused two pairing checks to find the household name twice. Only the form now stays open between tabs. Retrying after a lost reply preserved a checkmark made on the display and created no duplicate.
+
+The [narrow phone check](tests/windows/phone-layout.spec.ts) covered accessibility and horizontal overflow with the whole-week form open at 320 × 640. On a physical phone, check the date picker and keyboard on home Wi-Fi, then confirm a new chore appears on the assigned person’s My day. This step remains unverified.
+
+The local Windows build verified 47 embedded files and both archives. Setup updated the open display at the existing version. All 16 installed files, both shortcuts and the running dashboard and Companion assets matched the build. The household file stayed unchanged and phone sharing resumed. The local installer has no Windows publisher certificate. No release was published.
+
 ## Windows 0.6.3-preview.1
 
 Windows file details show **0.6.3.0**. On December 28, 2026, TypeScript, all 85 unit tests and 26 release cases passed. The cases covered calendar colors, QR approval, family calendars, the Family lists site, updates and the offline guide. To repeat after the test build, run `pnpm exec playwright test calendar-colors.spec phone-colors.spec lists-site.spec updates.spec windows/guide.spec family-calendars.spec`.
@@ -274,6 +296,7 @@ Run `pnpm test` from this folder. This type-checks the TypeScript, builds a Wind
 | [Narrow screens](tests/windows/phone-layout.spec.ts) | Check pairing at 960 × 540 and scan setup, shopping, My day and cookbook review for accessibility issues and horizontal overflow at 320 × 640. |
 | [Setup](tests/windows/phone-setup.spec.ts) | Create a household from another browser, adjust display defaults, preserve conflicting wall edits, choose a weather location, expire setup access, restore a damaged household and verify event visibility and credential boundaries. |
 | [Home Screen pairing](tests/windows/companion.spec.ts) | Start an isolated icon with only the launch address’s cookies, including over private HTTPS. Verify one Windows pairing, access to cookbook pages, permission changes, separate offline edits, one-use transfer, offline forgetting, revocation and guidance for an older icon. Playwright models the cookie copy. Actual iPhone installation is a separate check. |
+| [Assigning chores](tests/windows/companion.spec.ts) | Choose another member, assign a chore, check it off from their phone and verify the first phone’s read-only list updates. Restart the display, remove a member during entry and retry a lost reply after a wall checkmark. Verify that a whole-week chore follows the display’s date and week start and can stay off Home. Reject unpaired requests and attempts to include a completion in a new chore. |
 | [Shopping and chores](tests/windows/companion.spec.ts) and [long shopping queue](tests/windows/offline-trip.spec.ts) | Stop the Windows listener, check off an item, reload, close the last tab and reopen the pending change. Separately, change an amount on the wall, lose an acknowledgment, open another tab, simulate damaged storage, revoke a device and send a late chore completion. Retry a 53-item queue across two batches, preserve a purchase through an open wall confirmation, repeat a chore delivery after a correction and read the most recent 50 changes by keyboard. |
 | [Drive](tests/windows/drive.spec.ts) and [merge rules](tests/unit/ledger.test.ts) | Simulate consent, 401 and 429 responses, token renewal, the wrong owner, interrupted writes including the first report, changes during a list edit, changed history, a replaced report and a restart. Reconcile two independent replicas in memory. No household data goes to Google. |
 | [Cookbook transfer](tests/windows/phone-photos.spec.ts) | Read generated English print with the packaged OCR engine, flag suspect amounts, correct a flagged line on the phone and display, check a corrected multipage draft, compare an original download byte for byte, interrupt the hundredth slideshow upload, retry it, preserve a different caption draft and carry a four-person dinner through an offline shopping trip. |
